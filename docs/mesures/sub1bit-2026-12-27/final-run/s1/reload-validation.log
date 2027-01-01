@@ -1,0 +1,19 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1261.57it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3368.92it/s]
+[    7.8] 358 tensors of 28 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/N9_channels_s1/global/recon
+[    9.5] before window 4/20: running ppl 16.1500, 0.4 s a window
+[   11.0] before window 8/20: running ppl 15.2508, 0.4 s a window
+[   12.6] before window 12/20: running ppl 16.8373, 0.4 s a window
+[   14.2] before window 16/20: running ppl 18.4916, 0.4 s a window
+[   15.8] before window 20/20: running ppl 19.1568, 0.4 s a window
+[   15.8] perplexity before 19.156826
+[   15.8] 28 coded blocks, 544768 scale values, 115712 norm values
+[   16.0] step 0: held-out KL 0.51972
+[   17.6] after window 4/20: running ppl 16.1500, 0.4 s a window
+[   19.2] after window 8/20: running ppl 15.2508, 0.4 s a window
+[   20.8] after window 12/20: running ppl 16.8373, 0.4 s a window
+[   22.5] after window 16/20: running ppl 18.4916, 0.4 s a window
+[   24.2] after window 20/20: running ppl 19.1568, 0.4 s a window
+[   24.2] perplexity 19.156826 -> 19.156826 on 20 windows (FP 11.817640); held-out KL 0.51972 -> 0.51972
+[   24.2] rates null
+[   24.2] 0.0 s a step, total 24.2 s, peak RSS 3.05 GB

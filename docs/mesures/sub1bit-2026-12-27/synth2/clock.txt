@@ -1,0 +1,25 @@
+Sat Dec 26 21:37:19 CET 2026
+PREDICT-0 frozen
+Sat Dec 26 21:42:52 CET 2026 PREDICT-lam frozen
+Sat Dec 26 21:43:52 CET 2026 PREDICT-T-rtn2.md frozen e75ddc294588
+Sat Dec 26 21:49:49 CET 2026 PREDICT-T-rtn3.md frozen f95f78e8dd86
+Sat Dec 26 21:51:14 CET 2026 PREDICT-N frozen
+Sat Dec 26 22:14:46 CET 2026 PREDICT-T-rtn4.md frozen b8d29c6ad658
+Sat Dec 26 22:15:44 CET 2026 RIVAL-T-rtn4.md frozen
+Sat Dec 26 22:17:00 CET 2026 PREDICT-PA frozen
+Sat Dec 26 22:22:50 CET 2026 PREDICT-K frozen
+Sat Dec 26 22:31:47 CET 2026 DEVIATION-K frozen
+Sat Dec 26 22:32:15 CET 2026 PREDICT-N2 frozen
+Sat Dec 26 22:41:59 CET 2026 PREDICT-T-gptqh8.md frozen 055ebc07e73c
+Sat Dec 26 22:42:51 CET 2026 RIVAL-T-gptqh8.md frozen
+Sat Dec 26 22:57:02 CET 2026 DEVIATION-R frozen
+Sat Dec 26 22:59:52 CET 2026 PREDICT-FA frozen
+Sat Dec 26 23:00:25 CET 2026 DEVIATION-R2 frozen
+Sat Dec 26 23:20:32 CET 2026 PREDICT-G-rtn2.md frozen e446774efe1a
+Sat Dec 26 23:20:32 CET 2026 PREDICT-G-rtn3.md frozen a33574bffe2d
+Sat Dec 26 23:20:32 CET 2026 PREDICT-G-rtn4.md frozen c26fc470052a
+Sat Dec 26 23:21:43 CET 2026 RIVAL-G-rtn2.md frozen
+Sat Dec 26 23:22:08 CET 2026 RIVAL-G-rtn3.md frozen
+Sat Dec 26 23:22:31 CET 2026 RIVAL-G-rtn4.md frozen
+Sun Dec 27 00:34:23 CET 2026 PREDICT-G-neurons.md frozen ca6712caeea6
+Sun Dec 27 00:35:24 CET 2026 RIVAL-G-neurons.md frozen

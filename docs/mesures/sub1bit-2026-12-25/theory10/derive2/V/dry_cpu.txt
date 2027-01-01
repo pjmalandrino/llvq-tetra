@@ -1,0 +1,289 @@
+---- I. float64 toy
+[    0] toy 0: L of {'REAL': np.float64(2.8712), 'FS': np.float64(3.2499), 'CUT': np.float64(2.6844), 'RECON': np.float64(3.3996), 'CUT_perm': np.float64(0.6134), 'CUT_next': np.float64(0.507)} J -0.037 after the head 0.0844 before -0.1214 logit defect 0.27
+[    0] ok   planted, coded = CUT, 8 toys x 5 sets: CUT = REAL, RECON = FS, J = 0, z_add = z_REAL, worst 8.3e-15
+[    0] ok   the split of J closes a position, slices of 5 against the losses of the networks, worst of 8 toys 2.2e-15 nat
+[    0] ok   the coder keeps the high-energy neurons: CUT_perm is farther from REAL than CUT in every toy, D ratio 6.68 to 24.00
+[    0] ok   the same on the loss, |rel(CUT_perm)| - |rel(CUT)| +0.649 to +0.737
+---- II. tiny random Qwen3, coded by the real builder
+[   20] container coded and S's parts written by the real builder
+[   22] gate ok   MLP: neurons kept here and not in the container, or the reverse, worst block 0.00e+00 (tolerance 5e-01)
+[   22] gate ok   MLP: kept rows of gate and up are the original's, largest difference 0.00e+00 (tolerance 1e-30)
+[   22] gate ok   MLP: refitted down outside the kept neurons, largest value 0.00e+00 (tolerance 1e-30)
+[   22] gate ok   MLP: neurons of S/w/parts not found here, or the reverse, worst block 0.00e+00 (tolerance 5e-01)
+[   22] gate ok   MLP: the first neurons by the score computed here are not the coder's, worst block 0.00e+00 (tolerance 5e-01)
+[   22] gate ok   MLP: down of REFIT against S/w/parts, relative, worst block 0.00e+00 (tolerance 1e-06)
+[   22] gate ok   attention: the gauge undone on the uncut o gives the original o, relative, worst block 3.07e-15 (tolerance 1e-06)
+[   22] gate ok   attention: q of CUT against S/w/parts, relative, worst block 0.00e+00 (tolerance 1e-06)
+[   22] gate ok   attention: k of CUT against S/w/parts, relative, worst block 0.00e+00 (tolerance 1e-06)
+[   22] gate ok   attention: v of CUT against S/w/parts, relative, worst block 0.00e+00 (tolerance 1e-06)
+[   22] gate ok   attention: o of CUT against S/w/parts, relative, worst block 0.00e+00 (tolerance 1e-06)
+[   22] gate ok   attention: q, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block 5.67e-08 (tolerance 1e-05)
+[   22] gate ok   attention: directions 1 to 2r orthonormal, largest gap 1.78e-14 (tolerance 1e-06)
+[   22] gate ok   attention: the way back gives the original matrix, relative, worst 3.09e-15 (tolerance 1e-06)
+[   22] gate ok   attention: k, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block 5.37e-08 (tolerance 1e-05)
+[   22] gate ok   attention: v, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block 8.87e-08 (tolerance 1e-05)
+[   22] gate ok   attention: o, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block 8.02e-08 (tolerance 1e-05)
+[   22] ok   stage build: CUT comes back, score and decomposition are the coder's
+[   25] ok   another calibration text: the build must fail
+[   25] ranks {'q': 24, 'k': 24, 'v': 24, 'o': 24} neurons 96 of 288; score held by CUT / CUT_perm / CUT_next, MLP, mean [0.873 0.356 0.093]
+[   25] sizes: neurons a block [96] ranks {'q': 24, 'k': 24, 'v': 24, 'o': 24}
+[   25] structure 0 s
+[   38] time, block-local sums on 55 groups 1.72 s
+[   46] time, the 40 networks 6.1 s
+[   46] MPS memory, GB n/a
+[   46] gate ok   MLP: blocks where CUT, CUT_perm or CUT_next does not keep the coder's number of neurons, the same in gate, up and down 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   attention, 27 blocks, three stand-ins: singular value r + 1 over value r, worst of 324 1.52e-07 (tolerance 1e-02)
+[   46] gate ok   MLP: blocks where CUT keeps other neurons than the coded model 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   MLP: neurons common to CUT and CUT_next, 28 blocks 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   MLP: blocks where CUT_perm is not the draw of the seed 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   MLP: kept weights of the three against the original's, largest difference 0.00e+00 (tolerance 1e-30)
+[   46] gate ok   MLP: removed weights of the three, largest value 0.00e+00 (tolerance 1e-30)
+[   46] gate ok   attention: o of CUT_perm against Q Q^T of the original o, relative, worst block 2.57e-08 (tolerance 1e-05)
+[   46] gate ok   CUT rebuilt by the builder against S/w/parts, relative, worst 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   full: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   full: R = Q against REAL of H/derived.py, nat 4.67e-08 (tolerance 1e-06)
+[   46] gate ok   full: R = F against FS of H/derived.py, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   attn: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   attn: R = Q against REAL of H/derived.py, nat 1.94e-08 (tolerance 1e-06)
+[   46] gate ok   attn: R = F against FS of H/derived.py, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   mlp: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   mlp: R = Q against REAL of H/derived.py, nat 1.70e-08 (tolerance 1e-06)
+[   46] gate ok   mlp: R = F against FS of H/derived.py, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   early: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   early: R = Q against REAL of H/derived.py, nat 1.66e-08 (tolerance 1e-06)
+[   46] gate ok   early: R = F against FS of H/derived.py, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   late: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   late: R = Q against REAL of H/derived.py, nat 1.83e-08 (tolerance 1e-06)
+[   46] gate ok   late: R = F against FS of H/derived.py, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   part C: the split of J closes, slices against the losses of the networks, nat 0.00e+00 (tolerance 1e-05)
+[   46] gate ok   part C: the four losses by slices, worst position, nat 0.00e+00 (tolerance 1e-04)
+[   46] gate ok   part C: L_add by the sum of logits against L_add by the sum of normed states, nat 2.09e-07 (tolerance 1e-04)
+[   46] gate ok   part C: slices of 64 against slices of 37, worst entry, relative 0.00e+00 (tolerance 1e-02)
+[   46] gate ok   planted, coded = CUT: CUT against REAL, RECON against FS, J against 0, five sets, worst, nat 1.29e-07 (tolerance 1e-05)
+[   46] gate ok   planted, coded = CUT: L_add against L_REAL, KL(REAL || add), worst, nat 1.06e-07 (tolerance 1e-04)
+[   46] gate ok   planted, coded = CUT: logit defect of z_add, worst position 6.85e-07 (tolerance 1e-02)
+[   46] gate ok   CUT_perm_s and CUT_next_s with c = 1 against CUT_perm and CUT_next, full, worst, nat 0.00e+00 (tolerance 1e-06)
+[   46] gate ok   block-local: the factors c finite and positive, 1 for group 1 (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   block-local: gains of the coded groups against H/derived.py's own measure, three probes, worst of 165 7.55e-10 (tolerance 1e-03)
+[   46] gate ok   block-local: gains and sizes finite on groups 1 to 55 (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   full: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   attn: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   mlp: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   early: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   46] gate ok   late: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   46] gate note full: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   46] gate note attn: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   46] gate note mlp: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   46] gate note early: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   46] gate note late: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   46] ok   gate passes
+[   46] sizes: neurons a block [96] ranks {'q': 24, 'k': 24, 'v': 24, 'o': 24}
+[   46] structure 0 s
+[   58] time, block-local sums on 55 groups 1.44 s
+[   65] time, the 40 networks 5.8 s
+[   65] MPS memory, GB n/a
+[   65] gate ok   MLP: blocks where CUT, CUT_perm or CUT_next does not keep the coder's number of neurons, the same in gate, up and down 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   attention, 27 blocks, three stand-ins: singular value r + 1 over value r, worst of 324 1.52e-07 (tolerance 1e-02)
+[   65] gate ok   MLP: blocks where CUT keeps other neurons than the coded model 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   MLP: neurons common to CUT and CUT_next, 28 blocks 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   MLP: blocks where CUT_perm is not the draw of the seed 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   MLP: kept weights of the three against the original's, largest difference 0.00e+00 (tolerance 1e-30)
+[   65] gate ok   MLP: removed weights of the three, largest value 0.00e+00 (tolerance 1e-30)
+[   65] gate ok   attention: o of CUT_perm against Q Q^T of the original o, relative, worst block 2.57e-08 (tolerance 1e-05)
+[   65] gate ok   CUT rebuilt by the builder against S/w/parts, relative, worst 0.00e+00 (tolerance 1e-06)
+[   65] gate ok   full: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   65] gate FAIL full: R = Q against REAL of H/derived.py, nat 1.43e-02 (tolerance 1e-06)
+[   65] gate FAIL full: R = F against FS of H/derived.py, nat 2.09e-02 (tolerance 1e-06)
+[   65] gate ok   attn: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   65] gate FAIL attn: R = Q against REAL of H/derived.py, nat 1.30e-04 (tolerance 1e-06)
+[   65] gate FAIL attn: R = F against FS of H/derived.py, nat 1.48e-01 (tolerance 1e-06)
+[   65] gate ok   mlp: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   65] gate FAIL mlp: R = Q against REAL of H/derived.py, nat 2.58e-03 (tolerance 1e-06)
+[   65] gate FAIL mlp: R = F against FS of H/derived.py, nat 3.58e-03 (tolerance 1e-06)
+[   65] gate ok   early: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   65] gate FAIL early: R = Q against REAL of H/derived.py, nat 1.44e-02 (tolerance 1e-06)
+[   65] gate FAIL early: R = F against FS of H/derived.py, nat 3.46e-02 (tolerance 1e-06)
+[   65] gate ok   late: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   65] gate FAIL late: R = Q against REAL of H/derived.py, nat 1.01e-02 (tolerance 1e-06)
+[   65] gate FAIL late: R = F against FS of H/derived.py, nat 1.53e-03 (tolerance 1e-06)
+[   65] gate ok   part C: the split of J closes, slices against the losses of the networks, nat 0.00e+00 (tolerance 1e-05)
+[   65] gate ok   part C: the four losses by slices, worst position, nat 0.00e+00 (tolerance 1e-04)
+[   65] gate ok   part C: L_add by the sum of logits against L_add by the sum of normed states, nat 2.02e-08 (tolerance 1e-04)
+[   65] gate ok   part C: slices of 64 against slices of 37, worst entry, relative 0.00e+00 (tolerance 1e-02)
+[   65] gate FAIL planted, coded = CUT: CUT against REAL, RECON against FS, J against 0, five sets, worst, nat 2.56e-01 (tolerance 1e-05)
+[   65] gate FAIL planted, coded = CUT: L_add against L_REAL, KL(REAL || add), worst, nat 3.02e-03 (tolerance 1e-04)
+[   65] gate FAIL planted, coded = CUT: logit defect of z_add, worst position 5.13e-02 (tolerance 1e-02)
+[   65] gate ok   CUT_perm_s and CUT_next_s with c = 1 against CUT_perm and CUT_next, full, worst, nat 0.00e+00 (tolerance 1e-06)
+[   65] gate ok   block-local: the factors c finite and positive, 1 for group 1 (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   block-local: gains of the coded groups against H/derived.py's own measure, three probes, worst of 165 7.55e-10 (tolerance 1e-03)
+[   65] gate ok   block-local: gains and sizes finite on groups 1 to 55 (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   full: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   attn: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   mlp: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   early: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   65] gate ok   late: REAL and FS run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   65] gate note full: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   65] gate note attn: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   65] gate note mlp: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   65] gate note early: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   65] gate note late: run to the end; REAL finite, FS finite, CUT finite, RECON finite, CUT_perm finite, CUT_next finite, CUT_perm_s finite, CUT_next_s finite
+[   65] ok   planted fault, the last group of the set forgotten: the gate must fail
+[   65] sizes: neurons a block [-1, 96] ranks {'q': 24, 'k': 24, 'v': 24, 'o': 24}
+[   65] ok   planted fault, one neuron of CUT_perm half lost (its gate row at 0): the gate must fail
+[   74] fit window 0 2 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   76] fit window 1 5 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   79] fit window 2 7 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   79] DONE fit
+[   87] window 0 8 s, largest identity gap 1.1e-07 nat, finite True
+[   97] window 1 18 s, largest identity gap 2.0e-07 nat, finite True
+[  106] window 2 27 s, largest identity gap 5.9e-08 nat, finite True
+[  106] DONE run
+V0 windows 3. By construction, worst window and set, nat: R = Q - REAL: 2.0e-07; R = F - FS: 0.0e+00; plain coded forward of F/fixed.py - REAL: 0.0e+00; fixed sources of F/fixed.py - FS: 0.0e+00; REAL and FS finite: True; sizes: neurons [96] (coder 96), ranks 24/24/24/24, singular value r + 1 over r, worst 1.5e-07; CUT against S/, relative 0.0e+00; new networks finite: True: HOLDS
+rel = (L_X - L_REAL) / L_REAL, L = mean KL(original || X), nat. D = mean KL(REAL || X). PREDICTS: bracket of rel inside [-.15, +.15]; FAILS: wholly outside [-.30, +.30]; else PARTIAL
+full
+  REAL       L 4.410 [3.522, 5.704]  top-1 with the original 0.126  cross-entropy 10.627
+  FS         L 9.977 [8.973, 10.592]  top-1 with the original 0.022  cross-entropy 10.415  rel  +1.262 [+0.857, +1.590]  FAILS      D 4.399  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.077
+  CUT        L 5.134 [4.029, 6.173]  top-1 with the original 0.112  cross-entropy 10.316  rel  +0.164 [+0.082, +0.299]  PARTIAL    D 1.062  D / D_FS 0.241 [0.194, 0.267]  top-1 with REAL 0.436
+  RECON      L 7.424 [6.733, 8.522]  top-1 with the original 0.042  cross-entropy 10.575  rel  +0.684 [+0.494, +0.992]  (FAILS)    D 5.212  D / D_FS 1.185 [0.897, 1.486]  top-1 with REAL 0.092
+  CUT_perm   L 2.674 [2.453, 2.873]  top-1 with the original 0.203  cross-entropy 10.150  rel  -0.394 [-0.496, -0.304]  FAILS      D 1.537  D / D_FS 0.349 [0.287, 0.469]  top-1 with REAL 0.466
+  CUT_next   L 3.101 [2.619, 3.651]  top-1 with the original 0.216  cross-entropy 10.110  rel  -0.297 [-0.468, -0.088]  PARTIAL    D 1.756  D / D_FS 0.399 [0.291, 0.572]  top-1 with REAL 0.380
+  CUT_perm_s L 4.704 [4.115, 5.151]  top-1 with the original 0.053  cross-entropy 10.567  rel  +0.067 [-0.097, +0.376]  PARTIAL    D 2.583  D / D_FS 0.587 [0.524, 0.707]  top-1 with REAL 0.237
+  CUT_next_s L 7.745 [7.462, 7.895]  top-1 with the original 0.009  cross-entropy 10.167  rel  +0.756 [+0.384, +1.237]  FAILS      D 5.223  D / D_FS 1.187 [0.735, 1.547]  top-1 with REAL 0.155
+  L_FS / L_REAL 2.262 [1.857, 2.590]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) -1.828 [-2.435, -1.449] nat, positive on 0 windows of 3
+attn
+  REAL       L 4.298 [3.442, 5.489]  top-1 with the original 0.117  cross-entropy 10.599
+  FS         L 9.951 [8.640, 10.913]  top-1 with the original 0.025  cross-entropy 10.436  rel  +1.315 [+0.988, +1.598]  FAILS      D 4.319  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.089
+  CUT        L 5.112 [3.921, 6.265]  top-1 with the original 0.116  cross-entropy 10.318  rel  +0.189 [+0.139, +0.299]  PARTIAL    D 1.090  D / D_FS 0.252 [0.210, 0.292]  top-1 with REAL 0.426
+  RECON      L 7.169 [6.350, 8.572]  top-1 with the original 0.042  cross-entropy 10.524  rel  +0.668 [+0.562, +0.845]  (FAILS)    D 4.733  D / D_FS 1.096 [0.828, 1.424]  top-1 with REAL 0.086
+  CUT_perm   L 2.771 [2.518, 3.208]  top-1 with the original 0.191  cross-entropy 10.180  rel  -0.355 [-0.416, -0.268]  PARTIAL    D 1.556  D / D_FS 0.360 [0.316, 0.422]  top-1 with REAL 0.423
+  CUT_next   L 3.200 [2.727, 3.496]  top-1 with the original 0.194  cross-entropy 10.179  rel  -0.255 [-0.385, -0.118]  PARTIAL    D 1.825  D / D_FS 0.423 [0.316, 0.561]  top-1 with REAL 0.358
+  CUT_perm_s L 4.965 [4.076, 5.736]  top-1 with the original 0.049  cross-entropy 10.751  rel  +0.155 [+0.028, +0.477]  PARTIAL    D 2.757  D / D_FS 0.638 [0.548, 0.768]  top-1 with REAL 0.216
+  CUT_next_s L 7.866 [7.532, 8.189]  top-1 with the original 0.007  cross-entropy 10.131  rel  +0.830 [+0.492, +1.289]  FAILS      D 4.872  D / D_FS 1.128 [0.739, 1.423]  top-1 with REAL 0.133
+  L_FS / L_REAL 2.315 [1.988, 2.598]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) -1.969 [-2.532, -1.565] nat, positive on 0 windows of 3
+mlp
+  REAL       L 0.060 [0.041, 0.095]  top-1 with the original 0.832  cross-entropy 10.209
+  FS         L 0.060 [0.046, 0.088]  top-1 with the original 0.829  cross-entropy 10.214  rel  +0.012 [-0.069, +0.136]  PREDICTS   D 0.003  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.944
+  CUT        L 0.060 [0.045, 0.090]  top-1 with the original 0.828  cross-entropy 10.208  rel  +0.007 [-0.053, +0.119]  PREDICTS   D 0.002  D / D_FS 0.656 [0.547, 0.826]  top-1 with REAL 0.951
+  RECON      L 0.060 [0.043, 0.093]  top-1 with the original 0.822  cross-entropy 10.213  rel  +0.007 [-0.016, +0.043]  (PREDICTS) D 0.001  D / D_FS 0.308 [0.239, 0.530]  top-1 with REAL 0.969
+  CUT_perm   L 0.055 [0.041, 0.079]  top-1 with the original 0.842  cross-entropy 10.200  rel  -0.087 [-0.165, +0.055]  PARTIAL    D 0.004  D / D_FS 1.301 [1.017, 1.526]  top-1 with REAL 0.948
+  CUT_next   L 0.052 [0.038, 0.080]  top-1 with the original 0.852  cross-entropy 10.193  rel  -0.131 [-0.153, -0.090]  PARTIAL    D 0.006  D / D_FS 1.825 [1.404, 2.694]  top-1 with REAL 0.928
+  CUT_perm_s L 0.057 [0.043, 0.082]  top-1 with the original 0.835  cross-entropy 10.206  rel  -0.044 [-0.137, +0.143]  PREDICTS   D 0.006  D / D_FS 1.628 [1.352, 2.105]  top-1 with REAL 0.939
+  CUT_next_s L 0.057 [0.041, 0.087]  top-1 with the original 0.839  cross-entropy 10.198  rel  -0.047 [-0.080, +0.045]  PREDICTS   D 0.011  D / D_FS 3.350 [2.711, 5.409]  top-1 with REAL 0.910
+  L_FS / L_REAL 1.012 [0.931, 1.136]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) +0.000 [-0.001, +0.001] nat, positive on 1 windows of 3
+early
+  REAL       L 3.986 [3.067, 5.323]  top-1 with the original 0.095  cross-entropy 11.296
+  FS         L 7.999 [7.270, 9.052]  top-1 with the original 0.047  cross-entropy 10.415  rel  +1.007 [+0.442, +1.537]  FAILS      D 4.008  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.087
+  CUT        L 4.226 [3.377, 4.733]  top-1 with the original 0.167  cross-entropy 10.427  rel  +0.060 [-0.111, +0.280]  PARTIAL    D 1.537  D / D_FS 0.384 [0.346, 0.479]  top-1 with REAL 0.288
+  RECON      L 6.760 [5.684, 8.813]  top-1 with the original 0.060  cross-entropy 11.292  rel  +0.696 [+0.086, +1.469]  (PARTIAL)  D 3.076  D / D_FS 0.768 [0.672, 1.009]  top-1 with REAL 0.299
+  CUT_perm   L 1.970 [1.523, 2.554]  top-1 with the original 0.277  cross-entropy 10.167  rel  -0.506 [-0.714, -0.167]  PARTIAL    D 3.425  D / D_FS 0.855 [0.794, 0.940]  top-1 with REAL 0.150
+  CUT_next   L 2.358 [1.831, 3.020]  top-1 with the original 0.229  cross-entropy 10.118  rel  -0.409 [-0.656, -0.015]  PARTIAL    D 3.839  D / D_FS 0.958 [0.607, 1.113]  top-1 with REAL 0.159
+  CUT_perm_s L 4.065 [2.569, 4.897]  top-1 with the original 0.125  cross-entropy 10.515  rel  +0.020 [-0.517, +0.597]  PARTIAL    D 4.792  D / D_FS 1.196 [1.058, 1.610]  top-1 with REAL 0.094
+  CUT_next_s L 6.818 [6.753, 6.927]  top-1 with the original 0.034  cross-entropy 10.231  rel  +0.711 [+0.301, +1.202]  FAILS      D 7.764  D / D_FS 1.937 [1.684, 2.474]  top-1 with REAL 0.027
+  L_FS / L_REAL 2.007 [1.442, 2.537]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) -0.999 [-2.484, +0.761] nat, positive on 1 windows of 3
+late
+  REAL       L 1.758 [1.559, 2.049]  top-1 with the original 0.294  cross-entropy 9.945
+  FS         L 2.771 [2.445, 2.998]  top-1 with the original 0.220  cross-entropy 9.877  rel  +0.576 [+0.401, +0.923]  FAILS      D 0.464  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.527
+  CUT        L 1.763 [1.672, 1.921]  top-1 with the original 0.267  cross-entropy 9.857  rel  +0.003 [-0.172, +0.232]  PARTIAL    D 0.196  D / D_FS 0.422 [0.243, 0.522]  top-1 with REAL 0.689
+  RECON      L 2.596 [2.302, 3.083]  top-1 with the original 0.267  cross-entropy 9.948  rel  +0.477 [+0.381, +0.542]  (FAILS)    D 0.222  D / D_FS 0.477 [0.445, 0.523]  top-1 with REAL 0.749
+  CUT_perm   L 1.656 [1.406, 2.017]  top-1 with the original 0.285  cross-entropy 10.074  rel  -0.058 [-0.246, +0.293]  PARTIAL    D 0.284  D / D_FS 0.613 [0.436, 0.788]  top-1 with REAL 0.608
+  CUT_next   L 1.890 [1.640, 2.031]  top-1 with the original 0.259  cross-entropy 10.037  rel  +0.075 [-0.025, +0.303]  PARTIAL    D 0.356  D / D_FS 0.766 [0.622, 0.904]  top-1 with REAL 0.578
+  CUT_perm_s L 2.188 [1.738, 2.758]  top-1 with the original 0.270  cross-entropy 10.084  rel  +0.245 [-0.152, +0.769]  PARTIAL    D 0.556  D / D_FS 1.198 [0.883, 1.515]  top-1 with REAL 0.530
+  CUT_next_s L 4.106 [3.377, 4.589]  top-1 with the original 0.109  cross-entropy 10.067  rel  +1.336 [+1.125, +1.754]  FAILS      D 1.970  D / D_FS 4.244 [2.964, 5.580]  top-1 with REAL 0.247
+  L_FS / L_REAL 1.576 [1.401, 1.923]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) -0.170 [-0.232, -0.139] nat, positive on 0 windows of 3
+VERDICTS
+  A1   FS over REAL above 1.5 in the five sets: DOES NOT HOLD (2 of 5; missing: mlp, early, late)
+  A2   CUT on full: PARTIAL
+  A2c  CUT DOES NOT COMPOSE (1 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PARTIAL, late PARTIAL)
+  A3   J above 0 in the five sets: DOES NOT HOLD (0 of 5; missing: full, attn, mlp, early, late)
+  B1   loss, full: |rel(CUT_perm)| - |rel(CUT)| +0.229 [+0.027, +0.414]: HOLDS
+  B2   outputs, full: D(CUT_perm) / D(CUT) 1.447 [1.109, 1.754]: HOLDS
+  B1n  loss, full: |rel(CUT_next)| - |rel(CUT)| +0.132 [-0.211, +0.386]: UNDECIDED
+  B2n  outputs, full: D(CUT_next) / D(CUT) 1.654 [1.344, 2.138]: HOLDS
+  B4   loss, full: |rel(CUT_perm_s)| - |rel(CUT)| -0.097 [-0.271, +0.232]: UNDECIDED
+  B3   outputs, full: D(CUT_perm_s) / D(CUT) 2.432 [2.026, 3.635]: HOLDS
+  B4n  loss, full: |rel(CUT_next_s)| - |rel(CUT)| +0.592 [+0.302, +1.093]: HOLDS
+  B3n  outputs, full: D(CUT_next_s) / D(CUT) 4.918 [3.783, 5.785]: HOLDS
+PART C, set full, no verdict. z_add = z_CUT + z_RECON - z_FS, position by position
+  J                                              -1.828 [-2.435, -1.449] nat
+  after the head,  L_CUT + L_RECON - L_FS - L_add  -0.709 [-2.038, +0.893] nat, positive on 1 windows of 3, over J not defined (J too close to 0)
+  before the head, L_add - L_REAL                  -1.119 [-2.493, -0.396] nat, positive on 0 windows of 3
+  the split closes, worst window                 0.0e+00 nat; the four losses formed again by slices, worst position 0.0e+00 nat
+  L_add 3.290 [3.054, 3.606], L_REAL 4.410 [3.522, 5.704]
+  KL(REAL || add) 2.584 [2.173, 3.163], KL(REAL || CUT) 1.062 [0.799, 1.299], ratio 2.433 [1.998, 3.022]
+  logit defect |z_add - z_REAL| / |z_FS - z_REAL|, centred: mean over positions 0.689 [0.617, 0.732], median 0.694, ratio of the mean norms 0.691 [0.618, 0.734]
+EXPLORATORY, no verdict. Share of the coder's own score held by each structure on its calibration windows, mean over blocks: CUT / CUT_perm / CUT_next
+  MLP, energy of the neurons 0.873 / 0.356 / 0.093; q 0.869 / 0.121 / 0.087; k 0.900 / 0.252 / 0.078; v 0.986 / 0.254 / 0.011; o 0.987 / 0.238 / 0.009
+  neurons common to CUT and CUT_perm, mean of 28 blocks: 33 of 96
+  Each group alone, groups 2 to 55, means over groups, 8 fit windows. CLEAN: values in place of changes. size = |dR| / |dF|; gain = <dR - dF, dF> / <dF, dF>; cosines of dR with dF and with dQ. Same size and another cosine = a difference of direction
+  probe    groups       n |               coded Q               |                 CUT                 |              CUT_perm               |              CUT_next              
+                          |   size    gain  cos(dF)  cos(dQ)   |   size    gain  cos(dF)  cos(dQ)   |   size    gain  cos(dF)  cos(dQ)   |   size    gain  cos(dF)  cos(dQ)  
+  CLEAN    all         54 |  0.917  -0.268    0.797    1.000   |  0.900  -0.192    0.897    0.867   |  0.428  -0.782    0.413    0.331   |  0.286  -0.914    0.279    0.030  
+  CLEAN    attention   27 |  0.916  -0.275    0.789    1.000   |  0.893  -0.208    0.885    0.882   |  0.253  -0.941    0.227    0.177   |  0.224  -0.951    0.211   -0.009  
+  CLEAN    MLP         27 |  0.919  -0.262    0.804    1.000   |  0.906  -0.177    0.908    0.851   |  0.603  -0.622    0.600    0.485   |  0.348  -0.877    0.347    0.068  
+  CLEAN    early       26 |  0.921  -0.233    0.833    1.000   |  0.916  -0.167    0.910    0.892   |  0.420  -0.794    0.401    0.342   |  0.262  -0.928    0.253    0.038  
+  CLEAN    late        28 |  0.914  -0.301    0.763    1.000   |  0.885  -0.216    0.884    0.844   |  0.436  -0.771    0.424    0.321   |  0.309  -0.901    0.303    0.022  
+  ISO_0.5  all         54 |  0.879  -0.390    0.685    1.000   |  0.846  -0.297    0.821    0.812   |  0.423  -0.794    0.387    0.290   |  0.319  -0.912    0.264    0.007  
+  ISO_0.5  attention   27 |  0.839  -0.472    0.617    1.000   |  0.788  -0.411    0.740    0.802   |  0.250  -0.955    0.178    0.129   |  0.289  -0.948    0.180   -0.010  
+  ISO_0.5  MLP         27 |  0.920  -0.307    0.753    1.000   |  0.903  -0.184    0.903    0.821   |  0.595  -0.633    0.595    0.450   |  0.349  -0.877    0.349    0.024  
+  ISO_0.5  early       26 |  0.857  -0.403    0.680    1.000   |  0.839  -0.314    0.802    0.817   |  0.412  -0.808    0.367    0.284   |  0.311  -0.923    0.240    0.009  
+  ISO_0.5  late        28 |  0.900  -0.377    0.689    1.000   |  0.852  -0.282    0.839    0.807   |  0.432  -0.781    0.405    0.295   |  0.327  -0.902    0.287    0.006  
+  NAT_0.5  all         54 |  0.927  -0.265    0.791    1.000   |  0.903  -0.192    0.893    0.866   |  0.425  -0.782    0.411    0.326   |  0.284  -0.918    0.268    0.020  
+  NAT_0.5  attention   27 |  0.929  -0.261    0.793    1.000   |  0.896  -0.209    0.881    0.889   |  0.240  -0.947    0.221    0.176   |  0.216  -0.957    0.197   -0.004  
+  NAT_0.5  MLP         27 |  0.925  -0.270    0.789    1.000   |  0.911  -0.176    0.905    0.844   |  0.611  -0.618    0.602    0.477   |  0.351  -0.879    0.340    0.043  
+  NAT_0.5  early       26 |  0.909  -0.281    0.788    1.000   |  0.898  -0.203    0.885    0.867   |  0.414  -0.800    0.392    0.321   |  0.277  -0.923    0.259    0.027  
+  NAT_0.5  late        28 |  0.943  -0.251    0.794    1.000   |  0.908  -0.182    0.901    0.866   |  0.436  -0.766    0.429    0.331   |  0.290  -0.913    0.276    0.013  
+  Matched size: c = |dCUT| / |dR| under NAT_0.5, one number a group, group 1 at 1. In brackets, smallest and largest. Then the same ratio under ISO_0.5, not used
+  stand-in   groups     n |            c, NAT_0.5            c, ISO_0.5
+  CUT_perm_s att early 13 |   3.65 [  2.96,   4.89]     3.11 [  2.47,   3.92]
+  CUT_perm_s att late  14 |   3.93 [  3.23,   5.23]     3.26 [  2.77,   4.69]
+  CUT_perm_s MLP early 13 |   1.62 [  1.14,   1.98]     1.64 [  1.13,   1.95]
+  CUT_perm_s MLP late  14 |   1.47 [  1.13,   1.93]     1.50 [  1.15,   2.01]
+  CUT_next_s att early 13 |   4.02 [  3.10,   4.96]     2.68 [  2.14,   3.29]
+  CUT_next_s att late  14 |   4.40 [  3.16,   5.24]     2.82 [  2.17,   3.30]
+  CUT_next_s MLP early 13 |   2.82 [  2.23,   4.20]     2.76 [  2.37,   3.64]
+  CUT_next_s MLP late  14 |   2.51 [  1.93,   3.49]     2.50 [  2.09,   3.18]
+  With c in place: size = c |dR| / |dF| and gain = c <dR, dF> / <dF, dF> - 1, means over groups. Do equal sizes give equal gains? Under NAT_0.5 the sizes are those of CUT by construction
+  probe    groups     n |  CUT: size    gain | CUT_perm_s: size    gain | CUT_next_s: size    gain | rms gain difference to CUT: perm_s  next_s
+  ISO_0.5  all       54 |       0.846  -0.297 |             0.916  -0.649 |             1.062  -0.731 |                              0.372   0.448
+  ISO_0.5  att early 13 |       0.766  -0.460 |             0.898  -0.855 |             1.152  -0.831 |                              0.412   0.391
+  ISO_0.5  att late  14 |       0.809  -0.365 |             0.982  -0.803 |             1.267  -0.731 |                              0.448   0.381
+  ISO_0.5  MLP early 13 |       0.912  -0.168 |             0.904  -0.479 |             0.928  -0.690 |                              0.327   0.524
+  ISO_0.5  MLP late  14 |       0.895  -0.199 |             0.875  -0.461 |             0.898  -0.676 |                              0.277   0.481
+  NAT_0.5  all       54 |       0.903  -0.192 |             0.903  -0.626 |             0.903  -0.758 |                              0.472   0.572
+  NAT_0.5  att early 13 |       0.881  -0.244 |             0.881  -0.817 |             0.881  -0.835 |                              0.580   0.595
+  NAT_0.5  att late  14 |       0.910  -0.176 |             0.910  -0.788 |             0.910  -0.813 |                              0.615   0.638
+  NAT_0.5  MLP early 13 |       0.916  -0.162 |             0.916  -0.470 |             0.916  -0.696 |                              0.323   0.538
+  NAT_0.5  MLP late  14 |       0.906  -0.188 |             0.906  -0.432 |             0.906  -0.687 |                              0.267   0.506
+[  106] ok   V0 holds end to end
+[  106] ok   c times the size of each stand-in is the size of CUT under NAT_0.5, groups 2 to 55
+[  106] ok   CUT is not REAL when the coded group is not the cut group
+[  106] ok   the coder keeps the high-energy neurons: CUT_perm farther from REAL than CUT, sets mlp and full (B2 HOLDS)
+[  108] fit window 0 2 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[  110] fit window 1 4 s, gains of the coded groups and of CUT against S/fit.npz, worst 3.5e-01
+[  110] the gains are not those of S/fit.npz: other probes or other weights. Nothing is written
+[  110] ok   S/fit.npz moved: fit stops and writes nothing
+---- II b. planted: coded = CUT exactly
+[  118] fit window 0 2 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[  120] fit window 1 5 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[  123] fit window 2 7 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[  123] DONE fit
+[  132] window 0 10 s, largest identity gap 2.5e-07 nat, finite True
+[  141] window 1 18 s, largest identity gap 1.7e-07 nat, finite True
+[  150] window 2 27 s, largest identity gap 9.0e-08 nat, finite True
+[  150] DONE run
+[  150] ok   CUT = REAL 2.5e-07, RECON = FS 0.0e+00, J = 0 2.5e-07 nat, five sets, worst window; L_add = L_REAL 1.7e-07
+[  150] ok   reader: A2 PREDICTS, A2c COMPOSES, B2 UNDECIDED, B2n UNDECIDED
+---- II c. planted: CUT_perm and CUT_next are CUT with the last matrix times .5 and .25, so c must be 2 and 4 and the scaled stand-ins must be CUT
+[  159] fit window 0 2 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[  161] fit window 1 4 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[  163] fit window 2 6 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[  163] DONE fit
+[  173] window 0 10 s, largest identity gap 1.1e-07 nat, finite True
+[  182] window 1 19 s, largest identity gap 2.0e-07 nat, finite True
+[  191] window 2 28 s, largest identity gap 5.9e-08 nat, finite True
+[  191] DONE run
+[  191] ok   c = 2 and 4, worst relative gap 2.2e-16; scaled stand-ins against CUT, five sets, worst 3.2e-07 nat; unscaled ones 3.3e+00 nat
+[  194] ok   an identity off: run stops and writes nothing
+[  194] NOT SEALED: LINES.md is missing
+[  194] ok   no seal: refused
+ALL OK

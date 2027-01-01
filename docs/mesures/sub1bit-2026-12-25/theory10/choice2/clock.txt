@@ -1,0 +1,12 @@
+Tue Dec 29 06:26:25 CET 2026 LINES-CHOICE2.md and PREDICT-CHOICE2.md hashed 5331fc494d68dc1f c68e46aff27c8d0b 
+Tue Dec 29 06:29:29 CET 2026 lots.json written ddf533c6bf8b3787
+Tue Dec 29 09:00:17 CET 2026 code check passed at 08:59:55 (lock held by another job, PID 58815, from 06:30 to 08:59); HARD STOP 09:00 reached before any measured stage: nothing of PROPOSE, VERIFY or EVALUATE was read; container untarred copy removed (the launcher untars it again). choice2.py 6ba20d1ad7de2435 run2.sh 7e4047ab1f4af8d8 log/check.log ee7b57d62fa2e4f3
+Tue Dec 29 09:00:56 CET 2026 hard stop lifted by main (new stop 11:30); measured stages launched unchanged: choice2.py 6ba20d1ad7de2435 run2.sh 7e4047ab1f4af8d8
+Tue Dec 29 09:04:50 CET 2026 fit done; typeconst.json 1a457ddef22d0bda
+Tue Dec 29 09:12:57 CET 2026 prices.npz written 0eba8e3e87cf20d2
+Tue Dec 29 09:14:37 CET 2026 DECISIONS-A.json written 032edb73c44d3819
+Tue Dec 29 09:16:24 CET 2026 DECISIONS.json written 971d15a905363592
+Tue Dec 29 09:16:48 CET 2026 EVALUATE opened
+Tue Dec 29 09:27:32 CET 2026 eval.npz written 1894de4d59a63bbf
+Tue Dec 29 09:29:48 CET 2026 RESULTS.md written 41825e22533b0556; untarred weights and cm2.pt removed
+Tue Dec 29 09:29:54 CET 2026 RESULTS.md final 976bd390d7876857

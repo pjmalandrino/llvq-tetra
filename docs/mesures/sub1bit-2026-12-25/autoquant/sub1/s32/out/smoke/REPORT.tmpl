@@ -1,0 +1,46 @@
+# OUT: a price read at the output of a rehearsed build (S3.2, output sensitivity)
+
+@@VERDICT@@
+
+## The formula
+Let x be a table of levels and N(x) the REHEARSED network (below). For group i and level m,
+
+    OUT_i(m) = KL(p || N(x with i at m)) - KL(p || N(x)),   mean over the first 12 train price windows, every 4th position.
+
+Derivation from agent 2's proposal g_i' u_i(m) + 1/2 Var_q[T_i u_i(m)]:
+1. With logits z, the exact change of KL is -(p - q)'dz + KL(q || q'), q the base output. IDENTITY.
+2. To second order KL(q || q') = 1/2 Var_q[dz], and dz = T_i u + curvature. So his price is the expansion of OUT, to order 2, without the curvature.
+3. The Jacobian-vector product T_i u costs a forward pass through the blocks after i. The finite pass costs the same, and is exact. So OUT replaces the expansion.
+4. It matters: on HAND the slope R is 2.17 times the true fall and R - GN/2 is within 14 % (M2, section 3, *measured* there); the fall is what OUT reads.
+5. u_i(m) is taken with the builder's readjustment: the group's own writer (`o` or `down`) is solved again at level m on the damaged stream, and with `--follow 1` the next writer too.
+6. At the last MLP this is agent 2's exact conditional test of the four candidates.
+
+The rehearsed network, block after block, on 20 calibration windows (4 more choose ridge and dose), from the original weights:
+- gate, up, v: the original plus Gaussian error, white in the metric of the input, with the relative energy the coder made on the stored cells. The same draw serves the four levels.
+- neurons: the builder's output-energy order. Channels: each value head turned to its principal output channels, then the energy order. The four levels are nested.
+- `o`, `down`: closed form against the original state, on the damaged stream, ridge and dose chosen as the builder does; then an error of the relative size logged when the cells were coded.
+- q, k: the stored cells at the hand level. Another level multiplies the error by sqrt(s(m)/s(h)), s the S1 curve.
+It uses no coder, no HAND weight and no validation token.
+
+## Departures
+1. From the brief: the trajectory is not Lost Response's prediction. LR's level is 33 % high even on the right codes, and its cells have writers solved on the clean stream (M2, sections 1, 2, 4). The rehearsal solves both by running the damaged network. So it IS an assembled model, but of surrogate weights. It needs about the price of a few hundred passes, not a build.
+2. From the builder: no pre-coding of `o`/`down`; 20 fit windows and not 124; four ridges and not ten; orders and bases read on the clean stream; G of v from the norm of `o` alone; ridge and dose of a changed level are those of the base.
+3. `--follow 1` at block 0's MLP keeps the base's one-token term in block 1.
+4. Blocks 0 to 2 are NOT priced by OUT (`--blocks 3-27`): they take the S3 price scaled to OUT's range, by the rule written before check R2 was run.
+5. It still reads S1's artefacts: the cells (sizes of errors, q and k) and the S1 curve for q+k. So the 101 minutes of S1 are not saved yet. The sizes vary little, and one block in four would probably give them: not tested.
+6. Additivity: each option is read alone around a base. OUT2 reads them again around OUT1, 60 or so groups away from HAND.
+
+## CPU checks (smokes: few windows, 2 threads; *measured* unless said)
+@@CHECKS@@
+
+## Commands for the main session
+    cd ~/llvq-sub1bit-runs/autoquant/sub1/s32/out
+    ./launch_price.sh                                    # GPU lock, writes run/; BUDGET=1e9 ./launch_price.sh forces OUT2
+    grep -A30 "SEALED RULE" run/price.log                # main and second, tables, account
+    ../../build/run_arm.sh S32OUT <absolute path of run/tables/MAIN.json>
+To solve again from a price file: `~/llvq-sub1bit-runs/venv/bin/python -B solve_s32.py run/auto_P1.npz DIR`.
+
+@@GPU@@
+
+## Risks
+@@RISKS@@

@@ -1,0 +1,56 @@
+Thu Dec 31 12:33:27 CET 2026
+12:33  up 42 days,  5:55, 1 user, load averages: 1.71 1.75 1.25
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1055.97it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3792.89it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   16] sizes of the sets {'full': 55, 'attn': 27, 'mlp': 28, 'early': 27, 'late': 28}
+[   39] time, SHR and six probes on 55 groups 3.55 s
+[   47] time, the 50 networks 8.3 s
+[   47] MPS memory, GB 7.8
+[   47] gate ok   the sets are 55, 27, 28, 27, 28 groups; attn + mlp = early + late = full (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   47] gate ok   (i) full REAL against G/gain.py, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (i) the same, final state, relative: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) REAL of a set given as 55 separate groups against F/fixed.py, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (i) full FS against G/gain.py, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (i) full FS, final state, relative: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (i) full TRAJ against G/gain.py, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (i) full TRAJ, final state, relative: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) no group coded, REAL, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) no group coded, gain network, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) full: gains 0 against FS, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) full: exact dE against REAL, nat: 1.96e-07 (tolerance 1e-06)
+[   47] gate ok   (ii) attn: gains 0 against FS, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) attn: exact dE against REAL, nat: 7.57e-08 (tolerance 1e-06)
+[   47] gate ok   (ii) mlp: gains 0 against FS, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) mlp: exact dE against REAL, nat: 3.16e-07 (tolerance 1e-06)
+[   47] gate ok   (ii) early: gains 0 against FS, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) early: exact dE against REAL, nat: 1.13e-07 (tolerance 1e-06)
+[   47] gate ok   (ii) late: gains 0 against FS, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) late: exact dE against REAL, nat: 1.75e-07 (tolerance 1e-06)
+[   47] gate ok   (ii) attn: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) mlp: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) early: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   (ii) late: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   47] gate ok   probe size: |d| / |h*| - eps, worst position: 5.96e-08 (tolerance 1e-05)
+[   47] gate ok   probe at the first position: 0.00e+00 (tolerance 1e-30)
+[   47] gate ok   (iii) planted gains, SHR: worst error of the 55 measured gains: 5.44e-08 (tolerance 1e-03)
+[   47] gate ok   (iii) planted gains, ISO_0.25: worst error of the 55 measured gains: 5.44e-08 (tolerance 1e-03)
+[   47] gate ok   (iii) planted gains, ISO_0.5: worst error of the 55 measured gains: 5.44e-08 (tolerance 1e-03)
+[   47] gate ok   (iii) planted gains, ISO_1: worst error of the 55 measured gains: 5.44e-08 (tolerance 1e-03)
+[   47] gate ok   (iii) planted gains, NAT_0.25: worst error of the 55 measured gains: 5.43e-08 (tolerance 1e-03)
+[   47] gate ok   (iii) planted gains, NAT_0.5: worst error of the 55 measured gains: 5.45e-08 (tolerance 1e-03)
+[   47] gate ok   (iii) planted gains, NAT_1: worst error of the 55 measured gains: 5.44e-08 (tolerance 1e-03)
+[   47] gate ok   (iii) planted gains, full: worst of the seven networks against its REAL, nat: 1.70e-07 (tolerance 1e-04)
+[   47] gate ok   (iii) planted gains, attn: worst of the seven networks against its REAL, nat: 2.34e-07 (tolerance 1e-04)
+[   47] gate ok   (iii) planted gains, mlp: worst of the seven networks against its REAL, nat: 1.85e-07 (tolerance 1e-04)
+[   47] gate ok   (iii) planted gains, early: worst of the seven networks against its REAL, nat: 1.45e-07 (tolerance 1e-04)
+[   47] gate ok   (iii) planted gains, late: worst of the seven networks against its REAL, nat: 3.40e-08 (tolerance 1e-04)
+[   47] gate ok   (iv) the measured gains and the damage are finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   47] gate ok   (iv) full: the ten networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   47] gate ok   (iv) attn: the ten networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   47] gate ok   (iv) mlp: the ten networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   47] gate ok   (iv) early: the ten networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   47] gate ok   (iv) late: the ten networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   47] GATE PASS on mps
+rc=0 Thu Dec 31 12:34:19 CET 2026

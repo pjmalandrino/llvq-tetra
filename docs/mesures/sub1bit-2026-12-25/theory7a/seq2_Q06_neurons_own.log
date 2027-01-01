@@ -1,0 +1,30 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 780.46it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   23] 0 block error over stream: map's down 0.0403 refit 0.0407
+[   35] 1 block error over stream: map's down 0.0238 refit 0.024
+[   47] 2 block error over stream: map's down 0.0318 refit 0.0319
+[   58] 3 block error over stream: map's down 0.034 refit 0.0342
+[   69] 4 block error over stream: map's down 0.0286 refit 0.0287
+[   81] 5 block error over stream: map's down 0.0268 refit 0.0269
+[   93] 6 block error over stream: map's down 0.0258 refit 0.0259
+[  105] 7 block error over stream: map's down 0.0241 refit 0.0242
+[  117] 8 block error over stream: map's down 0.0218 refit 0.0218
+[  128] 9 block error over stream: map's down 0.0175 refit 0.0176
+[  140] 10 block error over stream: map's down 0.0147 refit 0.0148
+[  151] 11 block error over stream: map's down 0.0116 refit 0.0116
+[  163] 12 block error over stream: map's down 0.0113 refit 0.0114
+[  174] 13 block error over stream: map's down 0.011 refit 0.011
+[  185] 14 block error over stream: map's down 0.0109 refit 0.011
+[  195] 15 block error over stream: map's down 0.0123 refit 0.0124
+[  206] 16 block error over stream: map's down 0.0147 refit 0.0148
+[  216] 17 block error over stream: map's down 0.0127 refit 0.0128
+[  227] 18 block error over stream: map's down 0.013 refit 0.0131
+[  240] 19 block error over stream: map's down 0.0154 refit 0.0155
+[  250] 20 block error over stream: map's down 0.0126 refit 0.0127
+[  260] 21 block error over stream: map's down 0.011 refit 0.0111
+[  270] 22 block error over stream: map's down 0.009 refit 0.0091
+[  281] 23 block error over stream: map's down 0.0087 refit 0.0088
+[  291] 24 block error over stream: map's down 0.008 refit 0.0081
+[  301] 25 block error over stream: map's down 0.0078 refit 0.0079
+[  311] 26 block error over stream: map's down 0.0081 refit 0.0082
+[  325] 27 block error over stream: map's down 0.0067 refit 0.0074

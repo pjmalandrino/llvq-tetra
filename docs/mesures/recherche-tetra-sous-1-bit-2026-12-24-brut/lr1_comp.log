@@ -1,0 +1,293 @@
+[    0.0] spec *=lr:1.0:mq:tetrak10:44, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; test split: 146 windows of 2048
+[    0.0] evaluation on 20 windows, 40960 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1684.91it/s]
+[    7.4] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.26 GB
+[    7.4] FP perplexity 12.272925
+[   25.0] block 0 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0371 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0320 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.2185 b/w 0.969 | 5.4 s
+[   42.3] block 0 phase q+k+v: train 0.18243 -> 0.16811 / 0.18244 -> 0.16812, held out 0.16240 -> 0.14865 / 0.16251 -> 0.14875 (all positions / without the first), 1.23 s a step
+[   55.8] block 0 o: o lr:1.0:mq:tetrak10:44 E 0.0624 b/w 0.982 | 4.1 s
+[   72.0] block 0 phase o: train 0.21116 -> 0.20147 / 0.21107 -> 0.20138, held out 0.18899 -> 0.17965 / 0.18904 -> 0.17970 (all positions / without the first), 1.09 s a step
+[   85.4] block 0 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0162 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0623 b/w 0.994 | 6.5 s
+[  100.9] block 0 phase gate+up: train 0.21982 -> 0.21468 / 0.21973 -> 0.21458, held out 0.19656 -> 0.19245 / 0.19662 -> 0.19250 (all positions / without the first), 1.08 s a step
+[  125.9] block 0 down: down lr:1.0:mq:tetrak10:44 E 0.1533 b/w 0.981 | 7.7 s
+[  149.7] block 0 phase down: train 0.24269 -> 0.24175 / 0.24255 -> 0.24162, held out 0.21832 -> 0.21738 / 0.21833 -> 0.21740 (all positions / without the first), 1.71 s a step
+[  162.5] block 0 done: |student - teacher|^2 / |teacher|^2 0.2230, clock {"teacher": 11.6, "capture": 45.7, "compress lr:1.0:mq:tetrak10:44": 23.8, "losses": 11.5, "train": 61.3}, peak RSS 4.35 GB
+[  185.0] block 1 phase 0 float: train 0.19500 -> 0.18577 / 0.19437 -> 0.18516, held out 0.17377 -> 0.16502 / 0.17312 -> 0.16457 (all positions / without the first), 0.86 s a step
+[  192.1] block 1 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0235 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0238 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1003 b/w 0.969 | 6.2 s
+[  210.7] block 1 phase q+k+v: train 0.19247 -> 0.18608 / 0.19189 -> 0.18552, held out 0.17170 -> 0.16583 / 0.17124 -> 0.16538 (all positions / without the first), 1.28 s a step
+[  224.6] block 1 o: o lr:1.0:mq:tetrak10:44 E 0.0681 b/w 0.982 | 4.6 s
+[  243.2] block 1 phase o: train 0.19001 -> 0.18731 / 0.18941 -> 0.18672, held out 0.16951 -> 0.16573 / 0.16906 -> 0.16528 (all positions / without the first), 1.27 s a step
+[  259.1] block 1 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0083 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0781 b/w 0.994 | 7.0 s
+[  276.1] block 1 phase gate+up: train 0.20541 -> 0.20234 / 0.20485 -> 0.20179, held out 0.18322 -> 0.17968 / 0.18264 -> 0.17911 (all positions / without the first), 1.15 s a step
+[  300.8] block 1 down: down lr:1.0:mq:tetrak10:44 E 0.1163 b/w 0.981 | 7.4 s
+[  317.3] block 1 phase down: train 0.21703 -> 0.21638 / 0.21647 -> 0.21582, held out 0.19411 -> 0.19358 / 0.19338 -> 0.19285 (all positions / without the first), 1.12 s a step
+[  330.1] block 1 done: |student - teacher|^2 / |teacher|^2 0.1977, clock {"teacher": 24.1, "capture": 93.8, "compress lr:1.0:mq:tetrak10:44": 48.9, "losses": 27.5, "train": 126.0}, peak RSS 4.51 GB
+[  356.2] block 2 phase 0 float: train 0.73887 -> 0.67936 / 0.20034 -> 0.19430, held out 0.44701 -> 0.36065 / 0.17518 -> 0.17036 (all positions / without the first), 1.26 s a step
+[  362.5] block 2 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0290 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0252 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1134 b/w 0.969 | 5.4 s
+[  380.2] block 2 phase q+k+v: train 0.72906 -> 0.69186 / 0.20120 -> 0.19878, held out 0.46966 -> 0.39044 / 0.17683 -> 0.17304 (all positions / without the first), 1.21 s a step
+[  394.4] block 2 o: o lr:1.0:mq:tetrak10:44 E 0.0748 b/w 0.982 | 5.3 s
+[  412.3] block 2 phase o: train 0.71808 -> 0.69384 / 0.20175 -> 0.19909, held out 0.42447 -> 0.39055 / 0.17662 -> 0.17407 (all positions / without the first), 1.22 s a step
+[  427.5] block 2 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0136 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0997 b/w 0.994 | 6.5 s
+[  443.9] block 2 phase gate+up: train 0.72726 -> 0.72764 / 0.21645 -> 0.21472, held out 0.45275 -> 0.45397 / 0.19072 -> 0.18902 (all positions / without the first), 1.09 s a step
+[  468.3] block 2 down: down lr:1.0:mq:tetrak10:44 E 0.0016 b/w 0.981 | 7.3 s
+[  484.3] block 2 phase down: train 0.72800 -> 0.69909 / 0.23428 -> 0.23495, held out 0.45524 -> 0.41617 / 0.20785 -> 0.20755 (all positions / without the first), 1.06 s a step
+[  497.1] block 2 done: |student - teacher|^2 / |teacher|^2 0.5822, clock {"teacher": 37.0, "capture": 141.0, "compress lr:1.0:mq:tetrak10:44": 73.5, "losses": 43.5, "train": 191.2}, peak RSS 4.52 GB
+[  524.2] block 3 phase 0 float: train 0.69694 -> 0.69678 / 0.21645 -> 0.20403, held out 0.41509 -> 0.41498 / 0.18670 -> 0.17746 (all positions / without the first), 1.31 s a step
+[  531.4] block 3 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0263 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0447 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1441 b/w 0.969 | 6.3 s
+[  549.2] block 3 phase q+k+v: train 0.69707 -> 0.69686 / 0.23585 -> 0.21796, held out 0.41521 -> 0.41505 / 0.20363 -> 0.19032 (all positions / without the first), 1.22 s a step
+[  563.3] block 3 o: o lr:1.0:mq:tetrak10:44 E 0.0789 b/w 0.982 | 4.8 s
+[  581.1] block 3 phase o: train 0.69689 -> 0.69683 / 0.22069 -> 0.21515, held out 0.41508 -> 0.41501 / 0.19251 -> 0.18678 (all positions / without the first), 1.21 s a step
+[  596.9] block 3 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0161 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0965 b/w 0.994 | 7.0 s
+[  614.0] block 3 phase gate+up: train 0.69706 -> 0.69699 / 0.23513 -> 0.22900, held out 0.41523 -> 0.41519 / 0.20596 -> 0.20237 (all positions / without the first), 1.15 s a step
+[  638.7] block 3 down: down lr:1.0:mq:tetrak10:44 E 0.1239 b/w 0.981 | 7.8 s
+[  654.9] block 3 phase down: train 0.69716 -> 0.69714 / 0.24338 -> 0.24184, held out 0.41535 -> 0.41534 / 0.21584 -> 0.21481 (all positions / without the first), 1.07 s a step
+[  667.9] block 3 done: |student - teacher|^2 / |teacher|^2 0.5807, clock {"teacher": 50.2, "capture": 188.8, "compress lr:1.0:mq:tetrak10:44": 99.5, "losses": 59.8, "train": 257.5}, peak RSS 4.54 GB
+[  694.9] block 4 phase 0 float: train 0.69511 -> 0.69491 / 0.21360 -> 0.20122, held out 0.41423 -> 0.41409 / 0.18840 -> 0.17929 (all positions / without the first), 1.35 s a step
+[  702.4] block 4 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0259 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0266 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1411 b/w 0.969 | 6.5 s
+[  720.4] block 4 phase q+k+v: train 0.69520 -> 0.69500 / 0.22433 -> 0.21154, held out 0.41440 -> 0.41414 / 0.20269 -> 0.18623 (all positions / without the first), 1.24 s a step
+[  733.4] block 4 o: o lr:1.0:mq:tetrak10:44 E 0.1104 b/w 0.982 | 4.2 s
+[  751.3] block 4 phase o: train 0.69502 -> 0.69487 / 0.21429 -> 0.20452, held out 0.41418 -> 0.41411 / 0.18896 -> 0.18509 (all positions / without the first), 1.23 s a step
+[  766.6] block 4 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0188 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1056 b/w 0.994 | 6.6 s
+[  783.0] block 4 phase gate+up: train 0.69517 -> 0.69513 / 0.22376 -> 0.22130, held out 0.41439 -> 0.41436 / 0.20289 -> 0.20071 (all positions / without the first), 1.10 s a step
+[  808.8] block 4 down: down lr:1.0:mq:tetrak10:44 E 0.1418 b/w 0.981 | 8.8 s
+[  825.2] block 4 phase down: train 0.69534 -> 0.69533 / 0.23468 -> 0.23391, held out 0.41455 -> 0.41454 / 0.21311 -> 0.21244 (all positions / without the first), 1.10 s a step
+[  838.1] block 4 done: |student - teacher|^2 / |teacher|^2 0.5793, clock {"teacher": 63.2, "capture": 236.0, "compress lr:1.0:mq:tetrak10:44": 125.6, "losses": 76.0, "train": 324.1}, peak RSS 4.54 GB
+[  864.5] block 5 phase 0 float: train 0.69291 -> 0.69270 / 0.23230 -> 0.22389, held out 0.41341 -> 0.41326 / 0.20738 -> 0.20081 (all positions / without the first), 1.30 s a step
+[  870.3] block 5 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0279 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0324 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1375 b/w 0.969 | 4.9 s
+[  881.5] block 5 phase q+k+v: train 0.69324 -> 0.69294 / 0.25025 -> 0.23578, held out 0.41376 -> 0.41347 / 0.22529 -> 0.21143 (all positions / without the first), 0.77 s a step
+[  889.2] block 5 o: o lr:1.0:mq:tetrak10:44 E 0.1063 b/w 0.982 | 2.9 s
+[  901.0] block 5 phase o: train 0.69303 -> 0.69286 / 0.23943 -> 0.23162, held out 0.41356 -> 0.41345 / 0.21546 -> 0.21006 (all positions / without the first), 0.82 s a step
+[  910.4] block 5 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0284 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1114 b/w 0.994 | 4.4 s
+[  921.2] block 5 phase gate+up: train 0.69316 -> 0.69312 / 0.24583 -> 0.24399, held out 0.41374 -> 0.41370 / 0.22424 -> 0.22209 (all positions / without the first), 0.72 s a step
+[  941.0] block 5 down: down lr:1.0:mq:tetrak10:44 E 0.1548 b/w 0.981 | 5.4 s
+[  949.5] block 5 phase down: train 0.69333 -> 0.69331 / 0.25391 -> 0.25277, held out 0.41391 -> 0.41389 / 0.23221 -> 0.23147 (all positions / without the first), 0.57 s a step
+[  956.2] block 5 done: |student - teacher|^2 / |teacher|^2 0.5779, clock {"teacher": 76.0, "capture": 267.2, "compress lr:1.0:mq:tetrak10:44": 143.1, "losses": 86.8, "train": 369.2}, peak RSS 4.54 GB
+[  973.9] block 6 phase 0 float: train 0.69211 -> 0.69192 / 0.26456 -> 0.25701, held out 0.41339 -> 0.41320 / 0.23182 -> 0.22430 (all positions / without the first), 1.06 s a step
+[  978.7] block 6 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0239 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0368 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1508 b/w 0.969 | 4.0 s
+[  993.7] block 6 phase q+k+v: train 0.69227 -> 0.69165 / 0.27936 -> 0.25468, held out 0.41362 -> 0.41325 / 0.24745 -> 0.23260 (all positions / without the first), 1.09 s a step
+[ 1006.5] block 6 o: o lr:1.0:mq:tetrak10:44 E 0.0687 b/w 0.982 | 4.1 s
+[ 1023.2] block 6 phase o: train 0.69174 -> 0.69169 / 0.25743 -> 0.25545, held out 0.41332 -> 0.41323 / 0.23469 -> 0.23122 (all positions / without the first), 1.16 s a step
+[ 1035.8] block 6 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0234 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1184 b/w 0.994 | 5.7 s
+[ 1049.6] block 6 phase gate+up: train 0.69204 -> 0.69200 / 0.26947 -> 0.26783, held out 0.41355 -> 0.41349 / 0.24406 -> 0.24184 (all positions / without the first), 0.94 s a step
+[ 1074.6] block 6 down: down lr:1.0:mq:tetrak10:44 E 0.1409 b/w 0.981 | 7.9 s
+[ 1089.8] block 6 phase down: train 0.69220 -> 0.69218 / 0.27615 -> 0.27535, held out 0.41368 -> 0.41367 / 0.24964 -> 0.24917 (all positions / without the first), 1.03 s a step
+[ 1103.0] block 6 done: |student - teacher|^2 / |teacher|^2 0.5771, clock {"teacher": 82.8, "capture": 313.1, "compress lr:1.0:mq:tetrak10:44": 164.8, "losses": 99.2, "train": 428.3}, peak RSS 4.54 GB
+[ 1130.1] block 7 phase 0 float: train 0.69184 -> 0.69153 / 0.28926 -> 0.27917, held out 0.41371 -> 0.41342 / 0.25622 -> 0.24627 (all positions / without the first), 1.37 s a step
+[ 1136.2] block 7 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0280 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0337 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1701 b/w 0.969 | 5.2 s
+[ 1146.9] block 7 phase q+k+v: train 0.69213 -> 0.69159 / 0.30330 -> 0.28408, held out 0.41403 -> 0.41364 / 0.27128 -> 0.25676 (all positions / without the first), 0.75 s a step
+[ 1154.5] block 7 o: o lr:1.0:mq:tetrak10:44 E 0.0885 b/w 0.982 | 2.8 s
+[ 1164.2] block 7 phase o: train 0.69166 -> 0.69156 / 0.28599 -> 0.28271, held out 0.41370 -> 0.41356 / 0.25867 -> 0.25343 (all positions / without the first), 0.67 s a step
+[ 1173.8] block 7 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0231 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1093 b/w 0.994 | 4.2 s
+[ 1183.9] block 7 phase gate+up: train 0.69193 -> 0.69182 / 0.29558 -> 0.29206, held out 0.41389 -> 0.41382 / 0.26579 -> 0.26320 (all positions / without the first), 0.66 s a step
+[ 1200.4] block 7 down: down lr:1.0:mq:tetrak10:44 E 0.1167 b/w 0.981 | 5.6 s
+[ 1211.9] block 7 phase down: train 0.69202 -> 0.69198 / 0.29925 -> 0.29820, held out 0.41400 -> 0.41397 / 0.27006 -> 0.26916 (all positions / without the first), 0.75 s a step
+[ 1219.1] block 7 done: |student - teacher|^2 / |teacher|^2 0.5770, clock {"teacher": 95.7, "capture": 341.6, "compress lr:1.0:mq:tetrak10:44": 182.7, "losses": 110.5, "train": 473.3}, peak RSS 4.54 GB
+[ 1236.9] block 8 phase 0 float: train 0.69058 -> 0.69008 / 0.30006 -> 0.28655, held out 0.41360 -> 0.41321 / 0.26650 -> 0.25564 (all positions / without the first), 0.95 s a step
+[ 1242.3] block 8 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0343 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0483 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1422 b/w 0.969 | 4.8 s
+[ 1254.4] block 8 phase q+k+v: train 0.69057 -> 0.68988 / 0.30995 -> 0.28918, held out 0.41386 -> 0.41329 / 0.28348 -> 0.26580 (all positions / without the first), 0.86 s a step
+[ 1266.3] block 8 o: o lr:1.0:mq:tetrak10:44 E 0.0574 b/w 0.982 | 4.2 s
+[ 1276.9] block 8 phase o: train 0.69001 -> 0.68991 / 0.29042 -> 0.28772, held out 0.41339 -> 0.41326 / 0.26690 -> 0.26309 (all positions / without the first), 0.68 s a step
+[ 1285.9] block 8 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0225 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1068 b/w 0.994 | 4.2 s
+[ 1297.1] block 8 phase gate+up: train 0.69024 -> 0.69010 / 0.29767 -> 0.29387, held out 0.41358 -> 0.41350 / 0.27284 -> 0.27069 (all positions / without the first), 0.73 s a step
+[ 1319.9] block 8 down: down lr:1.0:mq:tetrak10:44 E 0.1058 b/w 0.981 | 6.8 s
+[ 1330.4] block 8 phase down: train 0.69029 -> 0.69026 / 0.29966 -> 0.29923, held out 0.41368 -> 0.41364 / 0.27639 -> 0.27571 (all positions / without the first), 0.73 s a step
+[ 1337.1] block 8 done: |student - teacher|^2 / |teacher|^2 0.5758, clock {"teacher": 104.0, "capture": 376.5, "compress lr:1.0:mq:tetrak10:44": 202.8, "losses": 120.7, "train": 516.9}, peak RSS 4.54 GB
+[ 1356.1] block 9 phase 0 float: train 0.68691 -> 0.68623 / 0.28244 -> 0.26770, held out 0.41174 -> 0.41143 / 0.24670 -> 0.24003 (all positions / without the first), 1.09 s a step
+[ 1362.5] block 9 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0243 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0360 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1621 b/w 0.969 | 5.6 s
+[ 1373.3] block 9 phase q+k+v: train 0.68681 -> 0.68629 / 0.29152 -> 0.27944, held out 0.41220 -> 0.41147 / 0.26666 -> 0.24928 (all positions / without the first), 0.71 s a step
+[ 1381.1] block 9 o: o lr:1.0:mq:tetrak10:44 E 0.0596 b/w 0.982 | 3.1 s
+[ 1390.5] block 9 phase o: train 0.68632 -> 0.68616 / 0.28111 -> 0.27748, held out 0.41149 -> 0.41125 / 0.25062 -> 0.24503 (all positions / without the first), 0.64 s a step
+[ 1399.8] block 9 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0210 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0900 b/w 0.994 | 4.6 s
+[ 1410.1] block 9 phase gate+up: train 0.68654 -> 0.68647 / 0.28636 -> 0.28506, held out 0.41163 -> 0.41157 / 0.25416 -> 0.25301 (all positions / without the first), 0.65 s a step
+[ 1426.1] block 9 down: down lr:1.0:mq:tetrak10:44 E 0.1098 b/w 0.981 | 6.9 s
+[ 1436.6] block 9 phase down: train 0.68669 -> 0.68665 / 0.29027 -> 0.28959, held out 0.41177 -> 0.41174 / 0.25791 -> 0.25726 (all positions / without the first), 0.73 s a step
+[ 1444.5] block 9 done: |student - teacher|^2 / |teacher|^2 0.5728, clock {"teacher": 111.7, "capture": 403.1, "compress lr:1.0:mq:tetrak10:44": 222.9, "losses": 131.4, "train": 558.5}, peak RSS 4.54 GB
+[ 1459.5] block 10 phase 0 float: train 0.67763 -> 0.67707 / 0.26066 -> 0.25219, held out 0.40736 -> 0.40692 / 0.22874 -> 0.22182 (all positions / without the first), 0.78 s a step
+[ 1464.0] block 10 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0232 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0331 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1369 b/w 0.969 | 4.0 s
+[ 1476.3] block 10 phase q+k+v: train 0.67801 -> 0.67707 / 0.26676 -> 0.25134, held out 0.40792 -> 0.40720 / 0.23806 -> 0.22611 (all positions / without the first), 0.82 s a step
+[ 1488.1] block 10 o: o lr:1.0:mq:tetrak10:44 E 0.0652 b/w 0.982 | 3.3 s
+[ 1500.1] block 10 phase o: train 0.67718 -> 0.67695 / 0.25268 -> 0.24895, held out 0.40730 -> 0.40713 / 0.22743 -> 0.22473 (all positions / without the first), 0.81 s a step
+[ 1511.4] block 10 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0227 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0664 b/w 0.994 | 5.5 s
+[ 1521.2] block 10 phase gate+up: train 0.67751 -> 0.67718 / 0.25811 -> 0.25266, held out 0.40761 -> 0.40756 / 0.23268 -> 0.23189 (all positions / without the first), 0.66 s a step
+[ 1539.2] block 10 down: down lr:1.0:mq:tetrak10:44 E 0.1082 b/w 0.981 | 6.4 s
+[ 1553.6] block 10 phase down: train 0.67751 -> 0.67748 / 0.25803 -> 0.25778, held out 0.40782 -> 0.40780 / 0.23637 -> 0.23603 (all positions / without the first), 0.99 s a step
+[ 1564.7] block 10 done: |student - teacher|^2 / |teacher|^2 0.5658, clock {"teacher": 118.5, "capture": 439.9, "compress lr:1.0:mq:tetrak10:44": 242.1, "losses": 142.4, "train": 604.0}, peak RSS 4.55 GB
+[ 1582.6] block 11 phase 0 float: train 0.66766 -> 0.66698 / 0.24735 -> 0.23976, held out 0.40333 -> 0.40276 / 0.22529 -> 0.21866 (all positions / without the first), 0.74 s a step
+[ 1588.2] block 11 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0162 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0276 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1203 b/w 0.969 | 5.1 s
+[ 1601.6] block 11 phase q+k+v: train 0.66814 -> 0.66725 / 0.25784 -> 0.24710, held out 0.40384 -> 0.40320 / 0.23530 -> 0.22736 (all positions / without the first), 0.86 s a step
+[ 1614.3] block 11 o: o lr:1.0:mq:tetrak10:44 E 0.0497 b/w 0.982 | 3.5 s
+[ 1624.6] block 11 phase o: train 0.66748 -> 0.66697 / 0.24963 -> 0.24354, held out 0.40344 -> 0.40310 / 0.23016 -> 0.22607 (all positions / without the first), 0.72 s a step
+[ 1633.6] block 11 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0218 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0770 b/w 0.994 | 4.2 s
+[ 1643.2] block 11 phase gate+up: train 0.66747 -> 0.66743 / 0.24947 -> 0.24908, held out 0.40358 -> 0.40343 / 0.23187 -> 0.23023 (all positions / without the first), 0.66 s a step
+[ 1660.9] block 11 down: down lr:1.0:mq:tetrak10:44 E 0.0916 b/w 0.981 | 6.4 s
+[ 1672.8] block 11 phase down: train 0.66772 -> 0.66767 / 0.25272 -> 0.25226, held out 0.40369 -> 0.40364 / 0.23341 -> 0.23294 (all positions / without the first), 0.82 s a step
+[ 1684.4] block 11 done: |student - teacher|^2 / |teacher|^2 0.5584, clock {"teacher": 128.3, "capture": 476.6, "compress lr:1.0:mq:tetrak10:44": 261.2, "losses": 153.0, "train": 646.7}, peak RSS 4.55 GB
+[ 1706.8] block 12 phase 0 float: train 0.66625 -> 0.66521 / 0.26110 -> 0.25024, held out 0.40347 -> 0.40267 / 0.23892 -> 0.23023 (all positions / without the first), 0.83 s a step
+[ 1712.8] block 12 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0232 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0334 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1058 b/w 0.969 | 5.2 s
+[ 1727.6] block 12 phase q+k+v: train 0.66571 -> 0.66510 / 0.25744 -> 0.25058, held out 0.40318 -> 0.40266 / 0.23720 -> 0.23131 (all positions / without the first), 1.03 s a step
+[ 1741.3] block 12 o: o lr:1.0:mq:tetrak10:44 E 0.0359 b/w 0.982 | 4.7 s
+[ 1758.9] block 12 phase o: train 0.66511 -> 0.66495 / 0.25128 -> 0.24958, held out 0.40268 -> 0.40254 / 0.23188 -> 0.23043 (all positions / without the first), 1.20 s a step
+[ 1774.0] block 12 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0222 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0886 b/w 0.994 | 6.6 s
+[ 1788.5] block 12 phase gate+up: train 0.66547 -> 0.66540 / 0.25545 -> 0.25483, held out 0.40308 -> 0.40293 / 0.23666 -> 0.23509 (all positions / without the first), 1.00 s a step
+[ 1813.0] block 12 down: down lr:1.0:mq:tetrak10:44 E 0.0783 b/w 0.981 | 7.2 s
+[ 1827.8] block 12 phase down: train 0.66569 -> 0.66565 / 0.25805 -> 0.25777, held out 0.40318 -> 0.40317 / 0.23797 -> 0.23793 (all positions / without the first), 1.02 s a step
+[ 1840.7] block 12 done: |student - teacher|^2 / |teacher|^2 0.5566, clock {"teacher": 140.9, "capture": 524.1, "compress lr:1.0:mq:tetrak10:44": 284.8, "losses": 166.9, "train": 704.3}, peak RSS 4.55 GB
+[ 1866.9] block 13 phase 0 float: train 0.66067 -> 0.65975 / 0.26132 -> 0.25278, held out 0.40148 -> 0.40046 / 0.24139 -> 0.23156 (all positions / without the first), 1.28 s a step
+[ 1872.5] block 13 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0212 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0293 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1140 b/w 0.969 | 4.8 s
+[ 1890.1] block 13 phase q+k+v: train 0.65978 -> 0.65914 / 0.25731 -> 0.25110, held out 0.40059 -> 0.40022 / 0.23640 -> 0.23274 (all positions / without the first), 1.25 s a step
+[ 1903.3] block 13 o: o lr:1.0:mq:tetrak10:44 E 0.0400 b/w 0.982 | 4.2 s
+[ 1920.1] block 13 phase o: train 0.65924 -> 0.65909 / 0.25200 -> 0.25056, held out 0.40032 -> 0.39998 / 0.23344 -> 0.23013 (all positions / without the first), 1.14 s a step
+[ 1931.0] block 13 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0250 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0911 b/w 0.994 | 5.2 s
+[ 1944.9] block 13 phase gate+up: train 0.65958 -> 0.65950 / 0.25543 -> 0.25466, held out 0.40045 -> 0.40037 / 0.23485 -> 0.23413 (all positions / without the first), 0.95 s a step
+[ 1969.6] block 13 down: down lr:1.0:mq:tetrak10:44 E 0.0986 b/w 0.981 | 8.2 s
+[ 1985.5] block 13 phase down: train 0.65977 -> 0.65973 / 0.25726 -> 0.25705, held out 0.40062 -> 0.40058 / 0.23661 -> 0.23638 (all positions / without the first), 1.05 s a step
+[ 1998.3] block 13 done: |student - teacher|^2 / |teacher|^2 0.5521, clock {"teacher": 153.6, "capture": 568.0, "compress lr:1.0:mq:tetrak10:44": 307.2, "losses": 181.7, "train": 767.2}, peak RSS 4.55 GB
+[ 2024.5] block 14 phase 0 float: train 0.65501 -> 0.65414 / 0.25215 -> 0.24543, held out 0.39907 -> 0.39810 / 0.23531 -> 0.22704 (all positions / without the first), 1.29 s a step
+[ 2031.4] block 14 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0214 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0262 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1265 b/w 0.969 | 6.0 s
+[ 2049.5] block 14 phase q+k+v: train 0.65473 -> 0.65387 / 0.25410 -> 0.24650, held out 0.39861 -> 0.39805 / 0.23453 -> 0.22951 (all positions / without the first), 1.25 s a step
+[ 2062.9] block 14 o: o lr:1.0:mq:tetrak10:44 E 0.0579 b/w 0.982 | 4.5 s
+[ 2079.9] block 14 phase o: train 0.65391 -> 0.65370 / 0.24699 -> 0.24523, held out 0.39809 -> 0.39793 / 0.23008 -> 0.22864 (all positions / without the first), 1.15 s a step
+[ 2095.5] block 14 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0263 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0788 b/w 0.994 | 7.0 s
+[ 2112.0] block 14 phase gate+up: train 0.65420 -> 0.65393 / 0.24966 -> 0.24742, held out 0.39845 -> 0.39830 / 0.23338 -> 0.23218 (all positions / without the first), 1.10 s a step
+[ 2135.2] block 14 down: down lr:1.0:mq:tetrak10:44 E 0.0990 b/w 0.981 | 7.3 s
+[ 2151.1] block 14 phase down: train 0.65429 -> 0.65425 / 0.25047 -> 0.25031, held out 0.39860 -> 0.39856 / 0.23488 -> 0.23464 (all positions / without the first), 1.06 s a step
+[ 2164.0] block 14 done: |student - teacher|^2 / |teacher|^2 0.5485, clock {"teacher": 166.3, "capture": 614.3, "compress lr:1.0:mq:tetrak10:44": 331.9, "losses": 197.6, "train": 832.4}, peak RSS 4.55 GB
+[ 2190.6] block 15 phase 0 float: train 0.64765 -> 0.64639 / 0.26761 -> 0.25879, held out 0.39744 -> 0.39672 / 0.25250 -> 0.24751 (all positions / without the first), 1.30 s a step
+[ 2197.9] block 15 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0205 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0280 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1457 b/w 0.969 | 6.5 s
+[ 2216.1] block 15 phase q+k+v: train 0.64802 -> 0.64694 / 0.27009 -> 0.26198, held out 0.39770 -> 0.39664 / 0.25476 -> 0.24662 (all positions / without the first), 1.25 s a step
+[ 2230.1] block 15 o: o lr:1.0:mq:tetrak10:44 E 0.0512 b/w 0.982 | 5.0 s
+[ 2247.2] block 15 phase o: train 0.64697 -> 0.64676 / 0.26265 -> 0.26120, held out 0.39670 -> 0.39657 / 0.24733 -> 0.24638 (all positions / without the first), 1.17 s a step
+[ 2257.6] block 15 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0215 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0638 b/w 0.994 | 5.7 s
+[ 2273.5] block 15 phase gate+up: train 0.64749 -> 0.64729 / 0.26678 -> 0.26531, held out 0.39724 -> 0.39707 / 0.25159 -> 0.25030 (all positions / without the first), 1.11 s a step
+[ 2296.0] block 15 down: down lr:1.0:mq:tetrak10:44 E 0.0951 b/w 0.981 | 6.6 s
+[ 2311.3] block 15 phase down: train 0.64775 -> 0.64765 / 0.26870 -> 0.26815, held out 0.39747 -> 0.39742 / 0.25337 -> 0.25312 (all positions / without the first), 1.02 s a step
+[ 2323.9] block 15 done: |student - teacher|^2 / |teacher|^2 0.5434, clock {"teacher": 179.1, "capture": 656.2, "compress lr:1.0:mq:tetrak10:44": 355.7, "losses": 212.8, "train": 897.4}, peak RSS 4.55 GB
+[ 2346.4] block 16 phase 0 float: train 0.61633 -> 0.61489 / 0.26560 -> 0.25940, held out 0.38520 -> 0.38445 / 0.24972 -> 0.24649 (all positions / without the first), 1.07 s a step
+[ 2352.2] block 16 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0196 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0285 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1153 b/w 0.969 | 4.9 s
+[ 2366.8] block 16 phase q+k+v: train 0.61877 -> 0.61539 / 0.27624 -> 0.25964, held out 0.38824 -> 0.38551 / 0.26365 -> 0.25006 (all positions / without the first), 0.96 s a step
+[ 2376.5] block 16 o: o lr:1.0:mq:tetrak10:44 E 0.0319 b/w 0.982 | 3.1 s
+[ 2390.0] block 16 phase o: train 0.61563 -> 0.61540 / 0.26067 -> 0.25965, held out 0.38569 -> 0.38491 / 0.25082 -> 0.24699 (all positions / without the first), 0.92 s a step
+[ 2403.6] block 16 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0162 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0440 b/w 0.994 | 6.1 s
+[ 2416.9] block 16 phase gate+up: train 0.61827 -> 0.61791 / 0.27383 -> 0.27213, held out 0.38754 -> 0.38708 / 0.26012 -> 0.25788 (all positions / without the first), 0.87 s a step
+[ 2442.3] block 16 down: down lr:1.0:mq:tetrak10:44 E 0.0797 b/w 0.981 | 8.5 s
+[ 2458.3] block 16 phase down: train 0.61928 -> 0.61911 / 0.27881 -> 0.27804, held out 0.38836 -> 0.38820 / 0.26430 -> 0.26351 (all positions / without the first), 1.07 s a step
+[ 2471.2] block 16 done: |student - teacher|^2 / |teacher|^2 0.5231, clock {"teacher": 190.4, "capture": 700.0, "compress lr:1.0:mq:tetrak10:44": 378.3, "losses": 227.2, "train": 951.8}, peak RSS 4.55 GB
+[ 2496.4] block 17 phase 0 float: train 0.58067 -> 0.57837 / 0.26501 -> 0.25778, held out 0.37272 -> 0.37063 / 0.25257 -> 0.24563 (all positions / without the first), 1.15 s a step
+[ 2502.8] block 17 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0192 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0202 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1336 b/w 0.969 | 5.6 s
+[ 2518.1] block 17 phase q+k+v: train 0.58125 -> 0.57925 / 0.26816 -> 0.26115, held out 0.37366 -> 0.37115 / 0.25675 -> 0.24786 (all positions / without the first), 1.07 s a step
+[ 2531.8] block 17 o: o lr:1.0:mq:tetrak10:44 E 0.0428 b/w 0.982 | 4.8 s
+[ 2548.7] block 17 phase o: train 0.57946 -> 0.57771 / 0.26201 -> 0.25590, held out 0.37138 -> 0.37074 / 0.24875 -> 0.24652 (all positions / without the first), 1.19 s a step
+[ 2563.2] block 17 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0189 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0390 b/w 0.994 | 6.2 s
+[ 2575.5] block 17 phase gate+up: train 0.57963 -> 0.57903 / 0.26255 -> 0.26054, held out 0.37237 -> 0.37205 / 0.25230 -> 0.25121 (all positions / without the first), 0.79 s a step
+[ 2600.8] block 17 down: down lr:1.0:mq:tetrak10:44 E 0.1101 b/w 0.981 | 8.4 s
+[ 2613.9] block 17 phase down: train 0.58075 -> 0.58059 / 0.26657 -> 0.26612, held out 0.37356 -> 0.37347 / 0.25659 -> 0.25632 (all positions / without the first), 0.88 s a step
+[ 2622.5] block 17 done: |student - teacher|^2 / |teacher|^2 0.4949, clock {"teacher": 203.2, "capture": 742.5, "compress lr:1.0:mq:tetrak10:44": 403.4, "losses": 240.8, "train": 1008.2}, peak RSS 4.55 GB
+[ 2648.1] block 18 phase 0 float: train 0.53433 -> 0.53252 / 0.25319 -> 0.24877, held out 0.35075 -> 0.34908 / 0.23748 -> 0.23330 (all positions / without the first), 1.31 s a step
+[ 2655.1] block 18 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0173 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0270 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1112 b/w 0.969 | 6.0 s
+[ 2673.1] block 18 phase q+k+v: train 0.54094 -> 0.53556 / 0.26925 -> 0.25491, held out 0.35839 -> 0.35278 / 0.25592 -> 0.24092 (all positions / without the first), 1.23 s a step
+[ 2686.0] block 18 o: o lr:1.0:mq:tetrak10:44 E 0.0405 b/w 0.982 | 4.2 s
+[ 2702.0] block 18 phase o: train 0.53571 -> 0.53264 / 0.25558 -> 0.24772, held out 0.35275 -> 0.35191 / 0.24115 -> 0.23894 (all positions / without the first), 1.09 s a step
+[ 2713.4] block 18 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0179 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0330 b/w 0.994 | 4.9 s
+[ 2725.3] block 18 phase gate+up: train 0.53556 -> 0.53530 / 0.25499 -> 0.25433, held out 0.35458 -> 0.35415 / 0.24602 -> 0.24487 (all positions / without the first), 0.78 s a step
+[ 2746.8] block 18 down: down lr:1.0:mq:tetrak10:44 E 0.1148 b/w 0.981 | 8.0 s
+[ 2762.1] block 18 phase down: train 0.53788 -> 0.53770 / 0.26089 -> 0.26042, held out 0.35630 -> 0.35602 / 0.25054 -> 0.24982 (all positions / without the first), 1.03 s a step
+[ 2774.5] block 18 done: |student - teacher|^2 / |teacher|^2 0.4607, clock {"teacher": 215.1, "capture": 783.4, "compress lr:1.0:mq:tetrak10:44": 426.5, "losses": 255.8, "train": 1068.2}, peak RSS 4.55 GB
+[ 2800.7] block 19 phase 0 float: train 0.48720 -> 0.48201 / 0.26596 -> 0.25673, held out 0.33691 -> 0.33581 / 0.25109 -> 0.24892 (all positions / without the first), 1.28 s a step
+[ 2807.4] block 19 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0195 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0263 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1162 b/w 0.969 | 5.9 s
+[ 2825.4] block 19 phase q+k+v: train 0.48944 -> 0.48582 / 0.27053 -> 0.26423, held out 0.34381 -> 0.33831 / 0.26400 -> 0.25274 (all positions / without the first), 1.23 s a step
+[ 2838.7] block 19 o: o lr:1.0:mq:tetrak10:44 E 0.0583 b/w 0.982 | 4.7 s
+[ 2856.1] block 19 phase o: train 0.48650 -> 0.48482 / 0.26523 -> 0.26195, held out 0.33870 -> 0.33698 / 0.25355 -> 0.25007 (all positions / without the first), 1.18 s a step
+[ 2872.7] block 19 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0167 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0320 b/w 0.994 | 7.8 s
+[ 2915.7] block 19 phase gate+up: train 0.48963 -> 0.48867 / 0.27188 -> 0.27015, held out 0.34136 -> 0.34060 / 0.25905 -> 0.25754 (all positions / without the first), 2.89 s a step
+[ 2964.6] block 19 down: down lr:1.0:mq:tetrak10:44 E 0.1145 b/w 0.981 | 11.8 s
+[ 3007.1] block 19 phase down: train 0.49262 -> 0.49217 / 0.27780 -> 0.27702, held out 0.34403 -> 0.34367 / 0.26452 -> 0.26384 (all positions / without the first), 2.82 s a step
+[ 3037.1] block 19 done: |student - teacher|^2 / |teacher|^2 0.4280, clock {"teacher": 227.8, "capture": 866.5, "compress lr:1.0:mq:tetrak10:44": 456.7, "losses": 282.4, "train": 1175.9}, peak RSS 4.55 GB
+[ 3064.7] block 20 phase 0 float: train 0.44778 -> 0.44256 / 0.29136 -> 0.28304, held out 0.31503 -> 0.31242 / 0.24917 -> 0.24502 (all positions / without the first), 1.21 s a step
+[ 3071.6] block 20 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0221 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0339 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1102 b/w 0.969 | 6.0 s
+[ 3089.0] block 20 phase q+k+v: train 0.45320 -> 0.44034 / 0.29983 -> 0.27927, held out 0.32812 -> 0.31889 / 0.27021 -> 0.25509 (all positions / without the first), 1.21 s a step
+[ 3103.0] block 20 o: o lr:1.0:mq:tetrak10:44 E 0.0573 b/w 0.982 | 4.9 s
+[ 3120.8] block 20 phase o: train 0.44033 -> 0.43848 / 0.27927 -> 0.27693, held out 0.31890 -> 0.31719 / 0.25521 -> 0.25241 (all positions / without the first), 1.21 s a step
+[ 3137.0] block 20 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0191 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0364 b/w 0.994 | 7.5 s
+[ 3151.7] block 20 phase gate+up: train 0.44377 -> 0.44106 / 0.28510 -> 0.28070, held out 0.32146 -> 0.32020 / 0.25936 -> 0.25730 (all positions / without the first), 0.99 s a step
+[ 3175.5] block 20 down: down lr:1.0:mq:tetrak10:44 E 0.1044 b/w 0.981 | 7.0 s
+[ 3191.6] block 20 phase down: train 0.44503 -> 0.44445 / 0.28725 -> 0.28634, held out 0.32392 -> 0.32347 / 0.26340 -> 0.26267 (all positions / without the first), 1.09 s a step
+[ 3204.3] block 20 done: |student - teacher|^2 / |teacher|^2 0.3898, clock {"teacher": 242.6, "capture": 913.5, "compress lr:1.0:mq:tetrak10:44": 482.1, "losses": 297.7, "train": 1239.5}, peak RSS 4.55 GB
+[ 3229.3] block 21 phase 0 float: train 0.40634 -> 0.40127 / 0.29648 -> 0.28988, held out 0.28928 -> 0.28645 / 0.23942 -> 0.23565 (all positions / without the first), 1.28 s a step
+[ 3236.8] block 21 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0296 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0406 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1187 b/w 0.969 | 6.6 s
+[ 3255.4] block 21 phase q+k+v: train 0.41490 -> 0.40471 / 0.30819 -> 0.29445, held out 0.31200 -> 0.30240 / 0.27074 -> 0.25740 (all positions / without the first), 1.28 s a step
+[ 3269.4] block 21 o: o lr:1.0:mq:tetrak10:44 E 0.0662 b/w 0.982 | 4.9 s
+[ 3286.2] block 21 phase o: train 0.40416 -> 0.39834 / 0.29330 -> 0.28535, held out 0.30210 -> 0.29948 / 0.25686 -> 0.25321 (all positions / without the first), 1.16 s a step
+[ 3300.9] block 21 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0193 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0453 b/w 0.994 | 7.5 s
+[ 3317.7] block 21 phase gate+up: train 0.40374 -> 0.40154 / 0.29242 -> 0.28941, held out 0.30378 -> 0.30207 / 0.25918 -> 0.25681 (all positions / without the first), 1.13 s a step
+[ 3343.2] block 21 down: down lr:1.0:mq:tetrak10:44 E 0.0892 b/w 0.981 | 8.2 s
+[ 3359.1] block 21 phase down: train 0.40512 -> 0.40399 / 0.29438 -> 0.29282, held out 0.30531 -> 0.30415 / 0.26132 -> 0.25971 (all positions / without the first), 1.07 s a step
+[ 3372.8] block 21 done: |student - teacher|^2 / |teacher|^2 0.3572, clock {"teacher": 254.2, "capture": 960.5, "compress lr:1.0:mq:tetrak10:44": 509.4, "losses": 313.4, "train": 1305.4}, peak RSS 4.55 GB
+[ 3399.5] block 22 phase 0 float: train 0.36048 -> 0.34265 / 0.28210 -> 0.26003, held out 0.26096 -> 0.26052 / 0.22241 -> 0.22187 (all positions / without the first), 1.28 s a step
+[ 3406.2] block 22 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0289 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0375 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1134 b/w 0.969 | 5.9 s
+[ 3426.8] block 22 phase q+k+v: train 0.35535 -> 0.34819 / 0.27559 -> 0.26707, held out 0.27953 -> 0.27170 / 0.24534 -> 0.23557 (all positions / without the first), 1.38 s a step
+[ 3440.2] block 22 o: o lr:1.0:mq:tetrak10:44 E 0.0711 b/w 0.982 | 4.2 s
+[ 3456.4] block 22 phase o: train 0.34773 -> 0.34474 / 0.26639 -> 0.26275, held out 0.27113 -> 0.26641 / 0.23482 -> 0.22895 (all positions / without the first), 1.09 s a step
+[ 3472.2] block 22 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0202 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0571 b/w 0.994 | 7.4 s
+[ 3489.1] block 22 phase gate+up: train 0.34877 -> 0.34735 / 0.26735 -> 0.26561, held out 0.26945 -> 0.26878 / 0.23272 -> 0.23189 (all positions / without the first), 1.13 s a step
+[ 3513.6] block 22 down: down lr:1.0:mq:tetrak10:44 E 0.0817 b/w 0.981 | 7.5 s
+[ 3528.3] block 22 phase down: train 0.35041 -> 0.34974 / 0.26922 -> 0.26838, held out 0.27121 -> 0.27025 / 0.23494 -> 0.23374 (all positions / without the first), 0.95 s a step
+[ 3540.0] block 22 done: |student - teacher|^2 / |teacher|^2 0.3140, clock {"teacher": 267.7, "capture": 1006.6, "compress lr:1.0:mq:tetrak10:44": 534.3, "losses": 330.3, "train": 1370.2}, peak RSS 4.55 GB
+[ 3565.6] block 23 phase 0 float: train 0.34272 -> 0.32819 / 0.28723 -> 0.27086, held out 0.25071 -> 0.25040 / 0.22267 -> 0.22233 (all positions / without the first), 1.31 s a step
+[ 3573.2] block 23 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0222 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0336 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1247 b/w 0.969 | 6.7 s
+[ 3591.4] block 23 phase q+k+v: train 0.33655 -> 0.33257 / 0.28023 -> 0.27576, held out 0.26875 -> 0.25861 / 0.24359 -> 0.23175 (all positions / without the first), 1.25 s a step
+[ 3605.1] block 23 o: o lr:1.0:mq:tetrak10:44 E 0.0894 b/w 0.982 | 4.9 s
+[ 3623.0] block 23 phase o: train 0.33169 -> 0.32618 / 0.27459 -> 0.26847, held out 0.25799 -> 0.25713 / 0.23102 -> 0.23001 (all positions / without the first), 1.22 s a step
+[ 3639.1] block 23 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0213 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0624 b/w 0.994 | 7.5 s
+[ 3655.4] block 23 phase gate+up: train 0.32979 -> 0.32870 / 0.27203 -> 0.27076, held out 0.25936 -> 0.25778 / 0.23261 -> 0.23076 (all positions / without the first), 1.10 s a step
+[ 3680.6] block 23 down: down lr:1.0:mq:tetrak10:44 E 0.0805 b/w 0.981 | 8.4 s
+[ 3696.7] block 23 phase down: train 0.33077 -> 0.32992 / 0.27330 -> 0.27232, held out 0.25942 -> 0.25873 / 0.23266 -> 0.23186 (all positions / without the first), 1.07 s a step
+[ 3709.3] block 23 done: |student - teacher|^2 / |teacher|^2 0.2944, clock {"teacher": 279.7, "capture": 1053.1, "compress lr:1.0:mq:tetrak10:44": 561.7, "losses": 346.4, "train": 1436.2}, peak RSS 4.55 GB
+[ 3735.9] block 24 phase 0 float: train 0.29776 -> 0.28447 / 0.25703 -> 0.24257, held out 0.21618 -> 0.21668 / 0.19473 -> 0.19530 (all positions / without the first), 1.33 s a step
+[ 3741.7] block 24 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0189 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0291 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1109 b/w 0.969 | 4.9 s
+[ 3759.7] block 24 phase q+k+v: train 0.29023 -> 0.28634 / 0.24878 -> 0.24456, held out 0.23488 -> 0.22614 / 0.21533 -> 0.20567 (all positions / without the first), 1.24 s a step
+[ 3771.4] block 24 o: o lr:1.0:mq:tetrak10:44 E 0.0757 b/w 0.982 | 3.8 s
+[ 3789.1] block 24 phase o: train 0.28515 -> 0.28381 / 0.24319 -> 0.24177, held out 0.22512 -> 0.22265 / 0.20452 -> 0.20179 (all positions / without the first), 1.22 s a step
+[ 3805.0] block 24 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0241 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0732 b/w 0.994 | 7.3 s
+[ 3821.4] block 24 phase gate+up: train 0.28562 -> 0.28424 / 0.24363 -> 0.24211, held out 0.22424 -> 0.22332 / 0.20353 -> 0.20252 (all positions / without the first), 1.09 s a step
+[ 3847.7] block 24 down: down lr:1.0:mq:tetrak10:44 E 0.0681 b/w 0.981 | 9.2 s
+[ 3867.3] block 24 phase down: train 0.28569 -> 0.28471 / 0.24365 -> 0.24256, held out 0.22425 -> 0.22363 / 0.20355 -> 0.20286 (all positions / without the first), 1.22 s a step
+[ 3876.9] block 24 done: |student - teacher|^2 / |teacher|^2 0.2530, clock {"teacher": 292.6, "capture": 1096.0, "compress lr:1.0:mq:tetrak10:44": 586.9, "losses": 364.1, "train": 1504.0}, peak RSS 4.55 GB
+[ 3891.6] block 25 phase 0 float: train 0.28652 -> 0.28283 / 0.25630 -> 0.25239, held out 0.20717 -> 0.20392 / 0.19090 -> 0.18746 (all positions / without the first), 0.72 s a step
+[ 3895.8] block 25 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0203 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0301 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1043 b/w 0.969 | 3.7 s
+[ 3906.0] block 25 phase q+k+v: train 0.28839 -> 0.27835 / 0.25826 -> 0.24754, held out 0.22569 -> 0.22009 / 0.21080 -> 0.20478 (all positions / without the first), 0.70 s a step
+[ 3919.0] block 25 o: o lr:1.0:mq:tetrak10:44 E 0.0631 b/w 0.982 | 4.2 s
+[ 3934.1] block 25 phase o: train 0.27665 -> 0.27101 / 0.24565 -> 0.23957, held out 0.21901 -> 0.21393 / 0.20363 -> 0.19816 (all positions / without the first), 1.00 s a step
+[ 3949.5] block 25 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0278 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0687 b/w 0.994 | 6.8 s
+[ 3964.2] block 25 phase gate+up: train 0.27302 -> 0.27009 / 0.24174 -> 0.23858, held out 0.21537 -> 0.21356 / 0.19971 -> 0.19777 (all positions / without the first), 0.96 s a step
+[ 3983.5] block 25 down: down lr:1.0:mq:tetrak10:44 E 0.1027 b/w 0.981 | 6.3 s
+[ 3994.2] block 25 phase down: train 0.27125 -> 0.27005 / 0.23988 -> 0.23859, held out 0.21434 -> 0.21368 / 0.19860 -> 0.19790 (all positions / without the first), 0.73 s a step
+[ 4006.8] block 25 done: |student - teacher|^2 / |teacher|^2 0.2387, clock {"teacher": 299.8, "capture": 1138.6, "compress lr:1.0:mq:tetrak10:44": 607.9, "losses": 375.7, "train": 1550.6}, peak RSS 4.55 GB
+[ 4033.4] block 26 phase 0 float: train 0.25918 -> 0.24591 / 0.23489 -> 0.22115, held out 0.18987 -> 0.19125 / 0.17385 -> 0.17545 (all positions / without the first), 1.29 s a step
+[ 4039.8] block 26 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0361 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0322 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.0997 b/w 0.969 | 5.6 s
+[ 4058.0] block 26 phase q+k+v: train 0.25037 -> 0.23893 / 0.22564 -> 0.21382, held out 0.20128 -> 0.19575 / 0.18573 -> 0.18010 (all positions / without the first), 1.25 s a step
+[ 4071.9] block 26 o: o lr:1.0:mq:tetrak10:44 E 0.0682 b/w 0.982 | 4.8 s
+[ 4089.5] block 26 phase o: train 0.23853 -> 0.23646 / 0.21338 -> 0.21131, held out 0.19575 -> 0.19362 / 0.18016 -> 0.17798 (all positions / without the first), 1.21 s a step
+[ 4102.8] block 26 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0227 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0445 b/w 0.994 | 6.2 s
+[ 4118.8] block 26 phase gate+up: train 0.23750 -> 0.23607 / 0.21263 -> 0.21119, held out 0.19426 -> 0.19245 / 0.17919 -> 0.17740 (all positions / without the first), 1.07 s a step
+[ 4140.5] block 26 down: down lr:1.0:mq:tetrak10:44 E 0.0832 b/w 0.981 | 7.5 s
+[ 4155.5] block 26 phase down: train 0.23666 -> 0.23605 / 0.21192 -> 0.21136, held out 0.19289 -> 0.19221 / 0.17802 -> 0.17747 (all positions / without the first), 1.03 s a step
+[ 4168.3] block 26 done: |student - teacher|^2 / |teacher|^2 0.2089, clock {"teacher": 312.7, "capture": 1181.6, "compress lr:1.0:mq:tetrak10:44": 632.1, "losses": 391.2, "train": 1615.7}, peak RSS 4.55 GB
+[ 4189.7] block 27 phase 0 float: train 0.38337 -> 0.37933 / 0.32974 -> 0.32263, held out 0.33944 -> 0.32107 / 0.24966 -> 0.23096 (all positions / without the first), 1.07 s a step
+[ 4196.6] block 27 q+k+v: q lr:1.0:mq:tetrak10:44 E 0.0215 b/w 0.988 | k lr:1.0:mq:tetrak10:44 E 0.0166 b/w 0.969 | v lr:1.0:mq:tetrak10:44 E 0.1484 b/w 0.969 | 6.0 s
+[ 4215.0] block 27 phase q+k+v: train 0.37984 -> 0.32875 / 0.31967 -> 0.29402, held out 0.34969 -> 0.28629 / 0.24826 -> 0.23814 (all positions / without the first), 1.27 s a step
+[ 4227.4] block 27 o: o lr:1.0:mq:tetrak10:44 E 0.0535 b/w 0.982 | 3.6 s
+[ 4243.2] block 27 phase o: train 0.32752 -> 0.32267 / 0.29248 -> 0.29167, held out 0.28742 -> 0.28318 / 0.23824 -> 0.23763 (all positions / without the first), 1.05 s a step
+[ 4257.2] block 27 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0069 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0260 b/w 0.994 | 6.6 s
+[ 4273.5] block 27 phase gate+up: train 0.34853 -> 0.34021 / 0.29299 -> 0.29133, held out 0.31861 -> 0.30742 / 0.23828 -> 0.23599 (all positions / without the first), 1.14 s a step
+[ 4295.3] block 27 down: down lr:1.0:mq:tetrak10:44 E 0.0037 b/w 0.981 | 7.8 s
+[ 4306.6] block 27 phase down: train 0.34044 -> 0.33786 / 0.29226 -> 0.29185, held out 0.30699 -> 0.30269 / 0.23656 -> 0.23577 (all positions / without the first), 0.79 s a step
+[ 4318.3] block 27 done: |student - teacher|^2 / |teacher|^2 0.5252, clock {"teacher": 322.5, "capture": 1223.5, "compress lr:1.0:mq:tetrak10:44": 656.2, "losses": 404.9, "train": 1675.3}, peak RSS 4.55 GB
+[ 4364.6] compressed window 4/20: running ppl 164.4768, 11.6 s a window
+[ 4396.2] compressed window 8/20: running ppl 122.5729, 9.7 s a window
+[ 4448.3] compressed window 12/20: running ppl 129.8098, 10.8 s a window
+[ 4499.3] compressed window 16/20: running ppl 125.6815, 11.3 s a window
+[ 4545.7] compressed window 20/20: running ppl 126.0222, 11.4 s a window
+[ 4545.7] perplexity 126.022156 on 20 windows (FP 12.272925)
+[ 4545.7] rates {"bpw_compressed": 0.9876, "bpw_compressed_code_only": 0.9705, "bpw_all_projections": 0.9876, "bpw_all_projections_code_only": 0.9705, "whole_model_bpp_embed16": 4.9078, "whole_model_bpp_embed4.5": 1.9061}
+[ 4545.7] E_fit {"q": 0.02432, "k": 0.03117, "v": 0.12986, "o": 0.06403, "gate": 0.02006, "up": 0.07162, "down": 0.09888}
+[ 4545.7] seconds {"teacher": 322.5, "capture": 1223.5, "compress lr:1.0:mq:tetrak10:44": 656.2, "losses": 404.9, "train": 1675.3, "evaluation": 227.3, "total": 4545.7}, peak RSS 4.55 GB

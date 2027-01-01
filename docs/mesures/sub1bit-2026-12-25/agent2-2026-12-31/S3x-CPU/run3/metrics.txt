@@ -1,0 +1,22 @@
+n 48 ref 0.124969 [0.122827, 0.127117] oracle gain 0.012618 [0.011399, 0.013846]
+PAIR median rho 0.816610 [0.795796, 0.860355] mean regret 0.003024 [0.002134, 0.003992] mean gain 0.009594 wins/abstain/loss 43 0 5
+frozen median rho 0.800273 [0.758886, 0.822693] mean regret 0.003203 [0.002420, 0.004013] mean gain 0.009415 wins/abstain/loss 43 0 5
+original median rho 0.798599 [0.763226, 0.819275] mean regret 0.003204 [0.002424, 0.004012] mean gain 0.009414 wins/abstain/loss 43 0 5
+identity median rho 0.810185 [0.755024, 0.820711] mean regret 0.003154 [0.002360, 0.003978] mean gain 0.009465 wins/abstain/loss 43 0 5
+solo_float median rho 0.801948 [0.780314, 0.844908] mean regret 0.003473 [0.002595, 0.004401] mean gain 0.009145 wins/abstain/loss 42 0 6
+solo_round median rho 0.802973 [0.786774, 0.846206] mean regret 0.003155 [0.002289, 0.004068] mean gain 0.009463 wins/abstain/loss 43 0 5
+local_float median rho 0.833049 [0.793233, 0.859398] mean regret 0.003267 [0.002401, 0.004212] mean gain 0.009351 wins/abstain/loss 44 0 4
+S1 median rho 0.796206 [0.761586, 0.819891] mean regret 0.003669 [0.002695, 0.004675] mean gain 0.008949 wins/abstain/loss 43 0 5
+S2 median rho 0.659604 [0.608749, 0.713602] mean regret 0.005448 [0.004112, 0.006805] mean gain 0.007170 wins/abstain/loss 38 0 10
+S4 median rho 0.432980 [0.340670, 0.531716] mean regret 0.007427 [0.005887, 0.009026] mean gain 0.005191 wins/abstain/loss 35 0 13
+S4_raw median rho 0.417772 [0.308612, 0.499385] mean regret 0.007792 [0.006190, 0.009426] mean gain 0.004826 wins/abstain/loss 33 0 15
+PAIR minus frozen delta gain 0.000179 [-0.000563, 0.000934] wins/draw/loss 13 23 12 median delta rho 0.031921 [0.025871, 0.037355]
+PAIR minus original delta gain 0.000180 [-0.000558, 0.000937] wins/draw/loss 13 24 11 median delta rho 0.032194 [0.020369, 0.042586]
+PAIR minus identity delta gain 0.000129 [-0.000619, 0.000887] wins/draw/loss 12 24 12 median delta rho 0.027820 [0.018729, 0.040533]
+PAIR minus solo_float delta gain 0.000449 [-0.000479, 0.001383] wins/draw/loss 15 20 13 median delta rho 0.010014 [-0.001025, 0.017908]
+PAIR minus solo_round delta gain 0.000131 [-0.000815, 0.001067] wins/draw/loss 14 19 15 median delta rho 0.012611 [0.005332, 0.021840]
+PAIR minus local_float delta gain 0.000243 [-0.000608, 0.001136] wins/draw/loss 9 32 7 median delta rho -0.002085 [-0.009091, 0.007177]
+PAIR minus S1 delta gain 0.000645 [-0.000497, 0.001738] wins/draw/loss 21 16 11 median delta rho 0.032878 [0.009638, 0.053999]
+PAIR minus S2 delta gain 0.002424 [0.000854, 0.003984] wins/draw/loss 27 8 13 median delta rho 0.148599 [0.114901, 0.217430]
+PAIR minus S4 delta gain 0.004403 [0.002866, 0.005978] wins/draw/loss 35 3 10 median delta rho 0.381750 [0.321326, 0.458031]
+PAIR minus S4_raw delta gain 0.004767 [0.003154, 0.006433] wins/draw/loss 36 1 11 median delta rho 0.411312 [0.325632, 0.483390]

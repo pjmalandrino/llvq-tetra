@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 901.29it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   56] attention S' [0.31501856 0.15960011] A0 [0.24849784 0.2297779 ]
+[  103] Q06 half_product   MLP S 1.6855 S' 2.0005 | joint(A0 orig) KL 1.7345 CE 1.6214 ratio 0.867 | all KL 1.7783 CE 1.6645 | mlp joint 1.3465 ratio 0.799

@@ -1,0 +1,18 @@
+posF/Se 0.984 PR 0.81 N {'m': 30, 'r': 8, 'ra': 12} S 0.124 S-/S 0.79 neff 2.0 sumL/S 0.134 predicted_by_Cor3a 0.126
+   raw Z 0.190 k 1.534 F/S 0.986 Z/lam 1.10 L/Z 0.19 | rep Z 0.201 k 1.620 Z/lam 1.25 | sat 0.107 sat/Se 0.959 F/Se 0.987 lam_sat 0.053 lam_sum 0.060
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 1.53 1.56 1.54 1.15 1.44 | signs 0.96 0.97 0.96 0.91 0.94
+posF/Se 0.965 PR 0.87 P {'m': 30, 'r': 8, 'ra': 12} S 0.124 S-/S 3.14 neff 2.7 sumL/S 0.118 predicted_by_Cor3a 0.113
+   raw Z 0.329 k 2.666 F/S 0.986 Z/lam 1.04 L/Z 0.39 | rep Z 0.366 k 2.962 Z/lam 1.54 | sat 0.277 sat/Se 1.082 F/Se 0.971 lam_sat 0.148 lam_sum 0.152
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 2.67 2.76 2.77 1.70 1.84 | signs 1.08 1.11 1.09 1.06 0.97
+posF/Se 0.969 PR 0.82 N {'m': 8, 'r': 3, 'ra': 6} S 0.210 S-/S 1.06 neff 2.5 sumL/S 0.090 predicted_by_Cor3a 0.085
+   raw Z 0.375 k 1.784 F/S 0.976 Z/lam 1.56 L/Z 0.19 | rep Z 0.384 k 1.827 Z/lam 1.62 | sat 0.181 sat/Se 0.837 F/Se 0.975 lam_sat 0.087 lam_sum 0.134
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 1.78 1.85 1.80 1.26 1.59 | signs 0.84 0.85 0.84 0.68 0.81
+posF/Se 0.938 PR 0.86 P {'m': 8, 'r': 3, 'ra': 6} S 0.253 S-/S 2.58 neff 2.4 sumL/S 0.094 predicted_by_Cor3a 0.090
+   raw Z 0.533 k 2.113 F/S 0.971 Z/lam 1.18 L/Z 0.53 | rep Z 0.544 k 2.155 Z/lam 1.48 | sat 0.413 sat/Se 0.914 F/Se 0.950 lam_sat 0.180 lam_sum 0.248
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 2.11 2.23 2.30 1.93 1.09 | signs 0.91 0.96 0.92 0.83 0.81
+posF/Se 0.949 PR 0.82 N {'m': 2, 'r': 1, 'ra': 3} S 0.314 S-/S 1.28 neff 2.3 sumL/S 0.035 predicted_by_Cor3a 0.033
+   raw Z 0.431 k 1.372 F/S 0.965 Z/lam 2.20 L/Z 0.11 | rep Z 0.412 k 1.311 Z/lam 2.04 | sat 0.392 sat/Se 1.096 F/Se 0.960 lam_sat 0.230 lam_sum 0.192
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 1.37 1.42 1.41 1.65 1.27 | signs 1.10 1.14 1.13 1.36 0.90
+posF/Se 0.915 PR 0.87 P {'m': 2, 'r': 1, 'ra': 3} S 0.344 S-/S 2.69 neff 2.5 sumL/S 0.069 predicted_by_Cor3a 0.066
+   raw Z 0.625 k 1.820 F/S 0.961 Z/lam 1.38 L/Z 0.46 | rep Z 0.586 k 1.707 Z/lam 1.41 | sat 0.650 sat/Se 1.026 F/Se 0.930 lam_sat 0.262 lam_sum 0.322
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 1.82 1.93 2.01 1.88 1.06 | signs 1.03 1.11 1.03 0.95 0.89

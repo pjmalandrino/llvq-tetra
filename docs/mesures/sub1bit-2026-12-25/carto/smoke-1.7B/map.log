@@ -1,0 +1,16 @@
+[    69] Qwen/Qwen3-1.7B-Base loaded, 28 blocks, hidden 2048, MLP 6144, heads 16/8 of 128; 8 windows for the moments, 2 train windows for the KL; peak RSS 7.46 GB
+[    95] block 20 attn: moments in 2.4 s; heads [0, 1, 4, 5, 6, 7, 13] on key-value heads [0, 2, 3, 6], 0.740 of the energy; cap 12526464 bits
+[   182] block 20 attn product float  KL 0.0110 +- 0.0023  E 0.1885  0.9955 b/w  rank 552/360/360/552 kept 0  3.9 + 4.1 s
+[   182] block 20 attn product coded  KL 0.0214 +- 0.0043  E 0.3677  0.9955 b/w  rank 552/360/360/552 kept 0  19.6 + 4.1 s
+[   182] block 20 attn heads   float  KL 0.0147 +- 0.0009  E 0.2921  0.9318 b/w  rank 0 kept 7  0.6 + 4.1 s
+[   182] block 20 attn heads   coded  KL 0.0181 +- 0.0008  E 0.3757  0.9318 b/w  rank 0 kept 7  46.3 + 4.1 s
+[   182] block 20 done in 90 s; peak RSS 9.27 GB
+[    40] Qwen/Qwen3-1.7B-Base loaded, 28 blocks, hidden 2048, MLP 6144, heads 16/8 of 128; 8 windows for the moments, 2 train windows for the KL; peak RSS 7.45 GB
+[    73] block 20 mlp: moments in 0.8 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.936 of the energy
+[   486] block 20 mlp  product float  KL 0.0745 +- 0.0244  E 0.3506  0.9823 b/w  rank 816 kept 0  11.5 + 2.6 s
+[   486] block 20 mlp  product coded  KL 0.1086 +- 0.0349  E 0.5169  0.9823 b/w  rank 816 kept 0  56.5 + 2.6 s
+[   486] block 20 mlp  mixed   float  KL 0.0698 +- 0.0216  E 0.2981  0.9772 b/w  rank 192 kept 2472  25.2 + 2.6 s
+[   486] block 20 mlp  mixed   coded  KL 0.0933 +- 0.0279  E 0.4203  0.9772 b/w  rank 192 kept 2472  130.8 + 2.6 s
+[   486] block 20 mlp  neurons float  KL 0.0621 +- 0.0197  E 0.2703  0.9782 b/w  rank 0 kept 2976  7.2 + 2.6 s
+[   486] block 20 mlp  neurons coded  KL 0.0823 +- 0.0284  E 0.3962  0.9782 b/w  rank 0 kept 2976  166.4 + 2.6 s
+[   486] block 20 done in 415 s; peak RSS 11.62 GB

@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1195.47it/s]
+q E0 first=all KL 1.9879 CE excess 1.9450 se 0.046
+q E0 first=S KL 1.9960 CE excess 1.9532 se 0.044
+q SEQ first=all KL 1.4121 CE excess 1.3628 se 0.037

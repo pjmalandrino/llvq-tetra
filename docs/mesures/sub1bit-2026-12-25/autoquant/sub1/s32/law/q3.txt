@@ -1,0 +1,79 @@
+F realised {'S2': np.float64(0.0901), 'S3': np.float64(0.0664), 'S3ROB': np.float64(0.0967), 'X': np.float64(-0.0847), 'S2vo': np.float64(0.0259), 'PAIRvo': np.float64(0.0213)}
+
+NO FITTED NUMBER: predicted by arm; rms error on F as is; then one scale FITTED (leave one arm out), Spearman
+M0 S1(1-r)                          +0.162 +0.133 +0.197 -0.126 +0.061 +0.051 | as is 0.0626 | one scale 0.53 in 0.0091 out 0.0112 (V20 out 0.0159) rho +1.00
+M0 R(1-r)                           +0.274 +0.139 +0.219 -0.080 +0.084 +0.060 | as is 0.0993 | one scale 0.41 in 0.0239 out 0.0288 (V20 out 0.0236) rho +0.94
+M1 nested (R-S1)(1-r)               +0.112 +0.006 +0.022 +0.046 +0.024 +0.009 | as is 0.0670 | one scale 0.60 in 0.0638 out 0.0822 (V20 out 0.0772) rho -0.03
+M2 colinear R(1-t)-S1(1-t)^2        +0.121 +0.053 +0.088 -0.049 +0.034 +0.022 | as is 0.0206 | one scale 0.97 in 0.0206 out 0.0296 (V20 out 0.0223) rho +0.94
+M2' slope only R(1-t)               +0.167 +0.099 +0.143 -0.021 +0.054 +0.044 | as is 0.0493 | one scale 0.62 in 0.0303 out 0.0319 (V20 out 0.0283) rho +0.94
+M0 L(1-r)                           +0.315 +0.417 +0.397 -0.251 +0.192 +0.191 | as is 0.2407 | one scale 0.22 in 0.0213 out 0.0259 (V20 out 0.0268) rho +0.83
+M1 nested (L-S1)(1-r)               +0.153 +0.283 +0.200 -0.125 +0.132 +0.140 | as is 0.1215 | one scale 0.35 in 0.0316 out 0.0396 (V20 out 0.0383) rho +0.77
+M2 colinear L(1-t)-S1(1-t)^2        +0.155 +0.214 +0.196 -0.119 +0.105 +0.105 | as is 0.0917 | one scale 0.43 in 0.0239 out 0.0288 (V20 out 0.0290) rho +0.83
+M2' slope only L(1-t)               +0.201 +0.261 +0.252 -0.091 +0.125 +0.126 | as is 0.1259 | one scale 0.35 in 0.0281 out 0.0318 (V20 out 0.0317) rho +0.77
+M0 REP(1-r)                         +0.312 +0.315 +0.407 -0.122 +0.090 +0.057 | as is 0.1890 | one scale 0.26 in 0.0232 out 0.0257 (V20 out 0.0285) rho +0.94
+M1 nested (REP-S1)(1-r)             +0.150 +0.182 +0.210 +0.003 +0.029 +0.006 | as is 0.0792 | one scale 0.46 in 0.0380 out 0.0394 (V20 out 0.0396) rho +0.94
+M2 colinear REP(1-t)-S1(1-t)^2      +0.150 +0.161 +0.203 -0.059 +0.044 +0.028 | as is 0.0643 | one scale 0.53 in 0.0240 out 0.0268 (V20 out 0.0295) rho +0.94
+M2' slope only REP(1-t)             +0.197 +0.207 +0.258 -0.031 +0.064 +0.049 | as is 0.1020 | one scale 0.40 in 0.0308 out 0.0320 (V20 out 0.0331) rho +0.94
+M0 HLR(1-r)                         +0.371 +0.281 +0.325 -0.102 +0.115 +0.071 | as is 0.1768 | one scale 0.28 in 0.0243 out 0.0262 (V20 out 0.0245) rho +0.94
+M1 nested (HLR-S1)(1-r)             +0.209 +0.147 +0.127 +0.023 +0.055 +0.021 | as is 0.0753 | one scale 0.48 in 0.0422 out 0.0443 (V20 out 0.0394) rho +0.77
+M2 colinear HLR(1-t)-S1(1-t)^2      +0.178 +0.136 +0.151 -0.053 +0.055 +0.034 | as is 0.0539 | one scale 0.58 in 0.0237 out 0.0260 (V20 out 0.0241) rho +0.94
+M2' slope only HLR(1-t)             +0.224 +0.183 +0.206 -0.024 +0.075 +0.055 | as is 0.0919 | one scale 0.42 in 0.0311 out 0.0318 (V20 out 0.0302) rho +0.94
+M2 with b=R-TRUE (X)                +0.134 +0.078 +0.117 -0.078 +0.044 +0.031 | as is 0.0221 | one scale 0.79 in 0.0123 out 0.0160 (V20 out 0.0128) rho +0.94
+S4 TRUE(1-r)                        +0.102 +0.019 +0.063 -0.006 +0.018 +0.013 | as is 0.0404 | one scale 1.17 in 0.0395 out 0.0539 (V20 out 0.0425) rho +0.94
+S1 slope 2 s(1-t)-s(1-t)^2 = S1     +0.162 +0.133 +0.197 -0.126 +0.061 +0.051 | as is 0.0626 | one scale 0.53 in 0.0091 out 0.0112 (V20 out 0.0159) rho +1.00
+bits: sum |Mbit| (size only)        +85.642 +106.551 +101.756 +85.642 +16.428 +20.907 | as is 78.5780 | one scale 0.00 in 0.0594 out 0.0748 (V20 out 0.0685) rho +0.37
+M5 R capped by TRUE on ups          +0.187 +0.022 +0.102 -0.100 +0.029 -0.000 | as is 0.0447 | one scale 0.66 in 0.0303 out 0.0456 (V20 out 0.0351) rho +0.89
+reference: predict each arm by the mean of the others, out 0.0733; without X 0.0394
+
+TWO OR MORE NUMBERS, all fitted on F
+S1   M0 one scale                 in 0.0091 out 0.0112  numbers [0.53]  worst left-out arm X -0.021
+S1   M3 + size of the move        in 0.0046 out 0.0097  numbers [ 0.59 -0.04]  worst left-out arm X -0.018
+S1   M4 share by kind (3)         in 0.0055 out 0.0289  numbers [0.98 0.51 0.61]  worst left-out arm X -0.065
+S1   M6 + neighbours in depth     in 0.0056 out 0.0098  numbers [ 0.61 -0.12]  worst left-out arm X -0.017
+S1   M6b + groups inside a block  in 0.0073 out 0.0136  numbers [ 0.57 -0.08]  worst left-out arm S3 +0.022
+S1   M6c + all pairs              in 0.0090 out 0.0148  numbers [ 0.5  -0.02]  worst left-out arm X -0.024
+S1   M7 ups and downs             in 0.0046 out 0.0097  numbers [0.55 0.62]  worst left-out arm X -0.018
+S1   depth: 0-6, 7-27             in 0.0079 out 0.0105  numbers [0.5  0.63]  worst left-out arm X -0.020
+S1   + constant                   in 0.0042 out 0.0072  numbers [ 0.58 -0.01]  worst left-out arm S3ROB -0.011
+R    M0 one scale                 in 0.0239 out 0.0288  numbers [0.41]  worst left-out arm X -0.054
+R    M3 + size of the move        in 0.0179 out 0.0496  numbers [ 0.53 -0.09]  worst left-out arm X -0.102
+R    M4 share by kind (3)         in 0.0111 out 0.0678  numbers [1.7  0.29 0.71]  worst left-out arm X -0.161
+R    M6 + neighbours in depth     in 0.0238 out 0.0414  numbers [ 0.43 -0.04]  worst left-out arm X -0.068
+R    M6b + groups inside a block  in 0.0239 out 0.0377  numbers [0.41 0.01]  worst left-out arm X -0.062
+R    M6c + all pairs              in 0.0126 out 0.0228  numbers [ 0.21 -0.16]  worst left-out arm X -0.037
+R    M7 ups and downs             in 0.0174 out 0.0484  numbers [0.46 0.6 ]  worst left-out arm X -0.100
+R    depth: 0-6, 7-27             in 0.0229 out 0.0343  numbers [0.46 0.32]  worst left-out arm S2 -0.060
+R    + constant                   in 0.0172 out 0.0345  numbers [ 0.51 -0.02]  worst left-out arm X -0.059
+REP  M0 one scale                 in 0.0232 out 0.0257  numbers [0.26]  worst left-out arm X -0.055
+REP  M3 + size of the move        in 0.0094 out 0.0291  numbers [ 0.38 -0.13]  worst left-out arm X -0.065
+REP  M4 share by kind (3)         in 0.0058 out 0.0751  numbers [1.79 0.35 0.22]  worst left-out arm X -0.182
+REP  M6 + neighbours in depth     in 0.0104 out 0.0190  numbers [ 0.46 -0.53]  worst left-out arm X -0.036
+REP  M6b + groups inside a block  in 0.0156 out 0.0338  numbers [ 0.36 -0.33]  worst left-out arm S3 +0.065
+REP  M6c + all pairs              in 0.0182 out 0.0383  numbers [ 0.13 -0.15]  worst left-out arm X -0.070
+REP  M7 ups and downs             in 0.0091 out 0.0214  numbers [0.32 0.43]  worst left-out arm X -0.044
+REP  depth: 0-6, 7-27             in 0.0228 out 0.0262  numbers [0.26 0.32]  worst left-out arm X -0.054
+REP  + constant                   in 0.0181 out 0.0335  numbers [ 0.32 -0.02]  worst left-out arm X -0.065
+TRUE M0 one scale                 in 0.0395 out 0.0539  numbers [1.17]  worst left-out arm S2 -0.091
+TRUE M3 + size of the move        in 0.0392 out 0.0840  numbers [ 1.28 -0.03]  worst left-out arm X -0.132
+TRUE M4 share by kind (3)         in 0.0260 out 0.1113  numbers [9.91 1.24 1.06]  worst left-out arm X -0.232
+TRUE M6 + neighbours in depth     in 0.0360 out 0.0516  numbers [0.83 0.23]  worst left-out arm X -0.090
+TRUE M6b + groups inside a block  in 0.0360 out 0.0515  numbers [0.98 0.21]  worst left-out arm X -0.088
+TRUE M6c + all pairs              in 0.0114 out 0.0196  numbers [ 0.52 -0.21]  worst left-out arm X -0.034
+TRUE M7 ups and downs             in 0.0392 out 0.0838  numbers [1.24 1.37]  worst left-out arm X -0.132
+TRUE depth: 0-6, 7-27             in 0.0295 out 0.0335  numbers [2.14 0.49]  worst left-out arm X -0.069
+TRUE + constant                   in 0.0390 out 0.0734  numbers [ 1.29 -0.01]  worst left-out arm S2 -0.122
+
+WITHOUT X (five improving arms): one scale, leave one out, F
+M0 S1(1-r)                         scale 0.51 in 0.0049 out 0.0065
+M0 R(1-r)                          scale 0.38 in 0.0110 out 0.0171
+M0 L(1-r)                          scale 0.21 in 0.0187 out 0.0242
+M0 REP(1-r)                        scale 0.25 in 0.0087 out 0.0115
+M2 colinear R(1-t)-S1(1-t)^2       scale 0.91 in 0.0145 out 0.0241
+S4 TRUE(1-r)                       scale 1.14 in 0.0260 out 0.0447
+
+TWO WITNESSES TOGETHER: TRUE(1-r) with its own scale 1, what is left over, and by depth of the isolated price
+  S1 gain in blocks 0-6 {'S2': np.float64(0.074), 'S3': np.float64(0.144), 'S3ROB': np.float64(0.14), 'X': np.float64(-0.084), 'S2vo': np.float64(0.07), 'PAIRvo': np.float64(0.075)}
+  S1 gain in blocks 7-13 {'S2': np.float64(-0.025), 'S3': np.float64(-0.037), 'S3ROB': np.float64(-0.036), 'X': np.float64(0.002), 'S2vo': np.float64(-0.004), 'PAIRvo': np.float64(0.003)}
+  S1 gain in blocks 14-20 {'S2': np.float64(0.007), 'S3': np.float64(-0.009), 'S3ROB': np.float64(-0.012), 'X': np.float64(-0.0), 'S2vo': np.float64(-0.006), 'PAIRvo': np.float64(-0.012)}
+  S1 gain in blocks 21-27 {'S2': np.float64(0.106), 'S3': np.float64(0.035), 'S3ROB': np.float64(0.105), 'X': np.float64(-0.044), 'S2vo': np.float64(0.0), 'PAIRvo': np.float64(-0.015)}
+  left over {'S2': np.float64(-0.012), 'S3': np.float64(0.047), 'S3ROB': np.float64(0.034), 'X': np.float64(-0.078), 'S2vo': np.float64(0.008), 'PAIRvo': np.float64(0.008)}

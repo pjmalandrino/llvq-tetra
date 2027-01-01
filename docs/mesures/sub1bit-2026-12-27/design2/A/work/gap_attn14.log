@@ -1,0 +1,22 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1146.56it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3476.42it/s]
+[     8] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 3.06 GB
+[   129] block 14 attn: output-rank bound, share outside rank 360: 0.0636; rank 492 0.0303
+[   154] orac step 50: train 0.1196, held-out 0.1147 (start 0.1091), 9 s
+[   164] orac step 100: train 0.1094, held-out 0.1164 (start 0.1091), 18 s
+[   177] orac step 150: train 0.1054, held-out 0.1167 (start 0.1091), 31 s
+[   189] orac step 200: train 0.1191, held-out 0.1175 (start 0.1091), 43 s
+[   198] orac step 250: train 0.1167, held-out 0.1176 (start 0.1091), 53 s
+[   208] orac step 300: train 0.1110, held-out 0.1178 (start 0.1091), 63 s
+[   220] orac step 350: train 0.1169, held-out 0.1180 (start 0.1091), 74 s
+[   229] orac step 400: train 0.1058, held-out 0.1181 (start 0.1091), 84 s
+[   238] orac step 450: train 0.1135, held-out 0.1181 (start 0.1091), 92 s
+[   248] orac step 500: train 0.1164, held-out 0.1180 (start 0.1091), 102 s
+[   258] orac step 550: train 0.1142, held-out 0.1180 (start 0.1091), 113 s
+[   270] orac step 600: train 0.1054, held-out 0.1180 (start 0.1091), 124 s
+[   270] orac: held-out 0.1091 kept (start 0.1091)
+[   428] block 14 attn product float  KL 0.0051 +- 0.0002  E 0.1430  0.9796 b/w  rank 360/264/264/360 kept 0  4.6 + 37.0 s
+[   428] block 14 attn product coded  KL 0.0103 +- 0.0003  E 0.2665  0.9796 b/w  rank 360/264/264/360 kept 0  10.6 + 37.0 s
+[   428] block 14 attn orac    float  KL 0.0051 +- 0.0002  E 0.1430  0.9796 b/w  rank 360/264/264/360 kept 0  0.0 + 37.0 s
+[   428] block 14 attn orac    coded  KL 0.0104 +- 0.0004  E 0.2678  0.9796 b/w  rank 360/264/264/360 kept 0  10.1 + 37.0 s
+[   428] block 14 done in 322 s; peak RSS 7.91 GB

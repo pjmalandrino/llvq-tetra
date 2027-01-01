@@ -1,0 +1,78 @@
+[    0.0] spec *=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; validation split: 128 windows of 2048
+[    0.0] evaluation on 1 windows, 2048 tokens
+[    9.2] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.19 GB
+[    9.8] sink stored from block 2; energy around the constant (k, v, leaving state) 0:0.2518/0.9232/0.6857 1:0.2768/0.7100/0.4706 2:0.0549/0.0985/0.0067 3:0.0000/0.0010/0.0068 4:0.0000/0.0004/0.0068 5:0.0000/0.0004/0.0068 6:0.0000/0.0005/0.0068 7:0.0000/0.0004/0.0068 8:0.0000/0.0003/0.0068 9:0.0000/0.0002/0.0068 10:0.0000/0.0002/0.0068 11:0.0000/0.0003/0.0068 12:0.0000/0.0004/0.0068 13:0.0000/0.0003/0.0068 14:0.0000/0.0004/0.0068 15:0.0000/0.0005/0.0068 16:0.0000/0.0003/0.0068 17:0.0000/0.0003/0.0068 18:0.0000/0.0005/0.0068 19:0.0001/0.0006/0.0068 20:0.0001/0.0008/0.0068 21:0.0001/0.0014/0.0067 22:0.0001/0.0015/0.0067 23:0.0001/0.0020/0.0067 24:0.0001/0.0033/0.0067 25:0.0001/0.0029/0.0067 26:0.0001/0.0042/0.0070 27:0.0001/0.0036/0.1837
+[    9.9] each MLP: 1482 neurons of 3072 kept
+[    9.9] attention ranks q 336, k 264, v 264, o 336, products in 48-bit words
+[    9.9] account, whole model, in bits              codes          scales       constants         indices  first position           total      b/w
+[    9.9]     q                                   57953280         1068032            1792               0               0        59023104  0.134021
+[    9.9]     k                                   30395904          577024            1792               0               0        30974720  0.070333
+[    9.9]     v                                   30395904          577024            1792               0               0        30974720  0.070333
+[    9.9]     o                                   58103808         1526784            1792               0               0        59632384  0.135404
+[    9.9]     gate                                84983808          663936               0               0               0        85647744  0.194476
+[    9.9]     up                                  84983808          663936               0               0               0        85647744  0.194476
+[    9.9]     down                                84983808          458752               0          497952               0        85940512  0.195141
+[    9.9]     first                                      0               0               0               0          868352          868352  0.001972
+[    9.9]     sum                                431800320         5535488            7168          497952          868352       438709280  0.996157
+[    9.9] MLP arm S2: scalar of 2 bits, 2.000 bits a number
+[   20.5] block 0 q: q products E 0.0400 b/w 1.005 | 5.1 s
+[   24.1] block 0 k: k products E 0.0245 b/w 1.055 | 3.6 s
+[   26.8] block 0 v: v products E 0.1788 b/w 1.055 | 2.7 s
+[   26.9] block 0 metric: q first token 0.000 of the weight, 4052 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 4710 effective tokens, shrinkage 0.001; v output metric condition 44 at most; E under plain H q 0.0458 k 0.0338 v 0.2110; 4 s so far
+[   29.2] block 0 phase q+k+v: train 0.15391 -> 0.15095 / 0.15400 -> 0.15103, held out 0.15129 -> 0.14806 / 0.15123 -> 0.14801 (all positions / without the first), 0.68 s a step; firsts train 0.178282 -> 0.157825, held out 0.13386 -> 0.129756
+[   36.3] block 0 o: o products E 0.0575 b/w 1.000 | 5.8 s
+[   37.8] block 0 phase o: train 0.19252 -> 0.19093 / 0.19242 -> 0.19084, held out 0.18827 -> 0.18648 / 0.18818 -> 0.18640 (all positions / without the first), 0.33 s a step; firsts train 0.314439 -> 0.291661, held out 0.251752 -> 0.237725
+[   39.5] block 0: 1482 neurons kept, 0.747 of the output energy
+[   41.2] block 0 gate+up: gate whole-neurons E 0.4864 b/w 0.972 | up whole-neurons E 0.4133 b/w 0.972 | 1.7 s
+[   43.2] block 0 phase gate+up: train 0.23769 -> 0.23559 / 0.23760 -> 0.23551, held out 0.23246 -> 0.23102 / 0.23237 -> 0.23094 (all positions / without the first), 0.46 s a step; firsts train 0.339257 -> 0.332769, held out 0.286604 -> 0.282483
+[   50.5] block 0 solve down: held-out loss 0.48976 -> 0.35689, ridge 1e+00 of the mean diagonal, 5.4 s
+[   51.7] block 0 down: down whole-neurons E 0.0361 b/w 0.976 | 1.0 s
+[   67.2] block 0 down: down whole-neurons E 0.0223 b/w 0.976 | 0.9 s
+[   76.4] block 0 down: down whole-neurons E 0.0186 b/w 0.976 | 1.2 s
+[   84.2] block 0 dose 0.5: held-out KL through the original tail beta 0.0 0.34735, beta 0.5 0.32007, beta 1.0 0.33103
+[   85.7] block 0 phase down: train 0.19834 -> 0.19717 / 0.19838 -> 0.19722, held out 0.21205 -> 0.21120 / 0.21198 -> 0.21112 (all positions / without the first), 0.37 s a step; firsts train 0.125545 -> 0.121934, held out 0.214438 -> 0.213359
+[   86.8] block 0 first-position stream, held out: entering 0.00000, leaving 0.21336
+[   86.8] block 0 done: |student - teacher|^2 / |teacher|^2 0.1924, clock {"teacher": 1.0, "capture": 5.0, "metric": 4.5, "compress products": 17.2, "losses": 3.7, "train": 3.7, "compress whole-neurons": 4.7, "solve down": 5.4, "dose": 30.3}, peak RSS 5.78 GB
+[   90.4] block 1 phase 0 float: train 0.15848 -> 0.15245 / 0.15857 -> 0.15254, held out 0.16834 -> 0.16400 / 0.16844 -> 0.16410 (all positions / without the first), 0.39 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  100.0] block 1 q: q products E 0.0182 b/w 1.005 | 5.3 s
+[  103.1] block 1 k: k products E 0.0072 b/w 1.055 | 3.0 s
+[  106.0] block 1 v: v products E 0.0659 b/w 1.055 | 2.9 s
+[  106.0] block 1 metric: q first token 0.000 of the weight, 8819 effective tokens, shrinkage 0.000; k first token 0.001 of the weight, 7171 effective tokens, shrinkage 0.000; v output metric condition 25 at most; E under plain H q 0.0292 k 0.0253 v 0.1203; 9 s so far
+[  107.6] block 1 phase q+k+v: train 0.15843 -> 0.15623 / 0.15852 -> 0.15632, held out 0.16902 -> 0.16628 / 0.16912 -> 0.16637 (all positions / without the first), 0.39 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  114.2] block 1 o: o products E 0.0645 b/w 1.000 | 5.7 s
+[  116.5] block 1 phase o: train 0.16009 -> 0.15813 / 0.16018 -> 0.15822, held out 0.16953 -> 0.16740 / 0.16963 -> 0.16749 (all positions / without the first), 0.42 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  118.1] block 1: 1482 neurons kept, 0.822 of the output energy
+[  120.8] block 1 gate+up: gate whole-neurons E 0.7173 b/w 0.972 | up whole-neurons E 0.4300 b/w 0.972 | 2.6 s
+[  122.8] block 1 phase gate+up: train 0.18839 -> 0.18663 / 0.18850 -> 0.18674, held out 0.19405 -> 0.19234 / 0.19416 -> 0.19245 (all positions / without the first), 0.44 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  129.2] block 1 solve down: held-out loss 0.17628 -> 0.14835, ridge 1e+00 of the mean diagonal, 5.1 s
+[  130.1] block 1 down: down whole-neurons E 0.0355 b/w 0.976 | 0.7 s
+[  138.5] block 1 down: down whole-neurons E 0.0309 b/w 0.976 | 0.8 s
+[  147.0] block 1 down: down whole-neurons E 0.0295 b/w 0.976 | 1.3 s
+[  153.4] block 1 dose 1.0: held-out KL through the original tail beta 0.0 0.39040, beta 0.5 0.36702, beta 1.0 0.35319
+[  154.9] block 1 phase down: train 0.13594 -> 0.13551 / 0.13602 -> 0.13560, held out 0.17216 -> 0.17219 / 0.17226 -> 0.17229 (all positions / without the first), 0.35 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  155.9] block 1 first-position stream, held out: entering 0.21336, leaving 0.00000
+[  155.9] block 1 done: |student - teacher|^2 / |teacher|^2 0.1374, clock {"teacher": 2.9, "capture": 8.8, "metric": 8.6, "compress products": 34.1, "losses": 8.8, "train": 7.7, "compress whole-neurons": 10.1, "solve down": 10.5, "dose": 51.2}, peak RSS 5.93 GB
+[  158.6] block 2 phase 0 float: train 0.00093 -> 0.00092 / 0.12352 -> 0.12270, held out 0.00120 -> 0.00119 / 0.15817 -> 0.15628 (all positions / without the first), 0.43 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  169.0] block 2 q: q products E 0.0170 b/w 1.005 | 5.8 s
+[  171.7] block 2 k: k products E 0.0104 b/w 1.055 | 2.7 s
+[  174.7] block 2 v: v products E 0.0471 b/w 1.055 | 2.9 s
+[  174.7] block 2 metric: position 0 out; q 10379 effective tokens, shrinkage 0.000; k 8492 effective tokens, shrinkage 0.000; v output metric condition 28 at most; E under plain H q 0.0344 k 0.0270 v 0.1378; 13 s so far
+[  176.5] block 2 phase q+k+v: train 0.00097 -> 0.00092 / 0.12976 -> 0.12208, held out 0.00123 -> 0.00122 / 0.16207 -> 0.16079 (all positions / without the first), 0.48 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  183.3] block 2 o: o products E 0.0725 b/w 1.000 | 5.9 s
+[  184.8] block 2 phase o: train 0.00095 -> 0.00095 / 0.12643 -> 0.12602, held out 0.00125 -> 0.00124 / 0.16416 -> 0.16306 (all positions / without the first), 0.34 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  186.7] block 2: 1482 neurons kept, 0.695 of the output energy
+[  189.4] block 2 gate+up: gate whole-neurons E 0.6598 b/w 0.972 | up whole-neurons E 0.4035 b/w 0.972 | 2.5 s
+[  191.2] block 2 phase gate+up: train 0.00123 -> 0.00122 / 0.16398 -> 0.16307, held out 0.00148 -> 0.00147 / 0.19481 -> 0.19384 (all positions / without the first), 0.43 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  198.5] block 2 solve down: held-out loss 0.17695 -> 0.15644, ridge 1e+00 of the mean diagonal, 5.7 s
+[  199.4] block 2 down: down whole-neurons E 0.0454 b/w 0.976 | 0.8 s
+[  207.9] block 2 down: down whole-neurons E 0.0406 b/w 0.976 | 0.8 s
+[  216.3] block 2 down: down whole-neurons E 0.0400 b/w 0.976 | 0.8 s
+[  224.7] block 2 dose 1.0: held-out KL through the original tail beta 0.0 0.43662, beta 0.5 0.42406, beta 1.0 0.42256
+[  226.2] block 2 phase down: train 0.00093 -> 0.00093 / 0.12400 -> 0.12363, held out 0.00136 -> 0.00137 / 0.17987 -> 0.17993 (all positions / without the first), 0.34 s a step; firsts train 0.0 -> 0.0, held out 0.0 -> 0.0
+[  227.3] block 2 first-position stream, held out: entering 0.00000, leaving 0.00000
+[  227.3] block 2 done: |student - teacher|^2 / |teacher|^2 0.0010, clock {"teacher": 3.9, "capture": 13.3, "metric": 13.2, "compress products": 51.3, "losses": 13.1, "train": 11.7, "compress whole-neurons": 15.2, "solve down": 16.1, "dose": 74.7}, peak RSS 5.99 GB
+[  231.5] compressed window 1/1: running ppl 12.5530, 4.1 s a window
+[  231.5] perplexity 12.553008 on 1 windows
+[  231.5] rates {"bpw_compressed": 0.9949, "bpw_compressed_code_only": 0.9805, "bpw_all_projections": 14.3923, "bpw_all_projections_code_only": 14.3908, "whole_model_bpp_embed16": 14.8122, "whole_model_bpp_embed4.5": 11.8107}
+[  231.5] E_fit {"q": 0.02507, "k": 0.01403, "v": 0.09727, "o": 0.06486, "gate": 0.62117, "up": 0.41561, "down": 0.03062}
+[  231.5] seconds {"teacher": 3.9, "capture": 13.3, "metric": 13.2, "compress products": 51.3, "losses": 13.1, "train": 11.7, "compress whole-neurons": 15.2, "solve down": 16.1, "dose": 74.7, "evaluation": 4.1, "total": 231.5}, peak RSS 5.99 GB

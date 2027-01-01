@@ -1,0 +1,11 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 893.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3735.46it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   21] start
+[  235] q del_natural    S' 1.0551 joint 1.5185 joint/S' 1.4393 | c1 -0.070 mean|c1| 0.071 (before match -0.070) |e|2/|f|2 0.192 rho 0.768 | amp med 1.00 match err 0.588 knob med 0.20
+[  288] q del_natural_group S' 1.0654 joint 1.5156 joint/S' 1.4225 | c1 +0.006 mean|c1| 0.011 (before match +0.002) |e|2/|f|2 0.195 rho 0.809 | amp med 1.00 match err 0.009 beta 1.01
+[  359] q del_natural_row S' 1.0642 joint 1.4986 joint/S' 1.4082 | c1 +0.009 mean|c1| 0.013 (before match +0.001) |e|2/|f|2 0.190 rho 0.816 | amp med 1.00 match err 0.010 beta 1.00
+[  517] q noise_natural  S' 1.0661 joint 1.8339 joint/S' 1.7203 | c1 +0.432 mean|c1| 0.432 (before match +0.432) |e|2/|f|2 0.277 rho 1.262 | amp med 1.00 match err 0.013 knob med 0.23
+[  609] q noise_natural_group S' 1.0672 joint 1.8986 joint/S' 1.7790 | c1 +0.033 mean|c1| 0.036 (before match -0.012) |e|2/|f|2 0.251 rho 0.781 | amp med 1.09 match err 0.009 beta 0.80
+[  693] q noise_natural_row S' 1.0673 joint 1.7805 joint/S' 1.6682 | c1 +0.039 mean|c1| 0.039 (before match -0.010) |e|2/|f|2 0.240 rho 0.796 | amp med 1.10 match err 0.009 beta 0.78

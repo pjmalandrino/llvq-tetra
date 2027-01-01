@@ -1,0 +1,7 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 4825.74it/s]
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 5360.33it/s]
+ID: held over calib, relative distortion, median over 56 cells 0.9959 (quartiles 0.9892 to 1.0072); raw 0.9963; t median att 0.6118 mlp 0.5605
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 5816.67it/s]
+ROT: held over calib, relative distortion, median over 56 cells 1.0064 (quartiles 1.0011 to 1.0114); raw 1.0096; t median att 0.6081 mlp 0.5567
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 6100.92it/s]
+SIGc: held over calib, relative distortion, median over 56 cells 0.9776 (quartiles 0.9635 to 0.9914); raw 0.9781; t median att 0.6071 mlp 0.5550

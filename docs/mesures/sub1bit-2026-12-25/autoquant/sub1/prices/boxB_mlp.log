@@ -1,0 +1,145 @@
+[   37.9] sink stored from block 3; energy around the constant (k, v, leaving state) 0:0.2645/0.9305/0.7104 1:0.2803/0.7156/0.5052 2:0.0568/0.1041/0.0084 3:0.0001/0.0010/0.0084 4:0.0000/0.0005/0.0084 5:0.0000/0.0004/0.0084 6:0.0000/0.0006/0.0084 7:0.0000/0.0004/0.0084 8:0.0000/0.0003/0.0084 9:0.0000/0.0002/0.0084 10:0.0000/0.0002/0.0084 11:0.0000/0.0003/0.0084 12:0.0000/0.0004/0.0084 13:0.0000/0.0003/0.0084 14:0.0000/0.0004/0.0085 15:0.0000/0.0006/0.0085 16:0.0000/0.0003/0.0085 17:0.0000/0.0004/0.0085 18:0.0000/0.0005/0.0084 19:0.0001/0.0006/0.0084 20:0.0001/0.0008/0.0084 21:0.0001/0.0016/0.0084 22:0.0001/0.0016/0.0084 23:0.0001/0.0022/0.0083 24:0.0001/0.0037/0.0083 25:0.0001/0.0032/0.0083 26:0.0001/0.0048/0.0089 27:0.0001/0.0040/0.2182
+[  240.5] block 16 gate+up: gate whole-neurons E 0.4697 b/w 0.746 | up whole-neurons E 0.5720 b/w 0.746 | 36.9 s
+[  259.8] block 16 solve down: held-out loss 0.02807 -> 0.01643, ridge 1e-02 of the mean diagonal, 13.1 s
+[  288.6] block 16 down: down whole-neurons E 0.0387 b/w 0.744 | 28.7 s
+[  328.7] block 16 gate+up: gate whole-neurons E 0.4078 b/w 0.968 | up whole-neurons E 0.4654 b/w 0.968 | 35.3 s
+[  356.7] block 16 solve down: held-out loss 0.02097 -> 0.01197, ridge 1e-02 of the mean diagonal, 20.1 s
+[  383.8] block 16 down: down whole-neurons E 0.0363 b/w 0.964 | 27.0 s
+[  415.9] block 16 gate+up: gate whole-neurons E 0.3314 b/w 1.222 | up whole-neurons E 0.3418 b/w 1.222 | 27.2 s
+[  426.1] block 16 solve down: held-out loss 0.01512 -> 0.00836, ridge 1e-02 of the mean diagonal, 6.8 s
+[  456.4] block 16 down: down whole-neurons E 0.0343 b/w 1.215 | 30.2 s
+[  492.6] block 16 gate+up: gate whole-neurons E 0.2498 b/w 1.508 | up whole-neurons E 0.2196 b/w 1.508 | 32.0 s
+[  502.3] block 16 solve down: held-out loss 0.01028 -> 0.00557, ridge 1e-02 of the mean diagonal, 6.6 s
+[  539.1] block 16 down: down whole-neurons E 0.0327 b/w 1.498 | 36.7 s
+[  601.6] block 17 gate+up: gate whole-neurons E 0.5974 b/w 0.746 | up whole-neurons E 0.5232 b/w 0.746 | 29.2 s
+[  611.9] block 17 solve down: held-out loss 0.02435 -> 0.01421, ridge 1e-02 of the mean diagonal, 7.3 s
+[  632.0] block 17 down: down whole-neurons E 0.0440 b/w 0.744 | 20.1 s
+[  659.6] block 17 gate+up: gate whole-neurons E 0.5213 b/w 0.968 | up whole-neurons E 0.4124 b/w 0.968 | 22.2 s
+[  669.7] block 17 solve down: held-out loss 0.01786 -> 0.01021, ridge 1e-02 of the mean diagonal, 6.9 s
+[  697.4] block 17 down: down whole-neurons E 0.0418 b/w 0.964 | 27.6 s
+[  726.7] block 17 gate+up: gate whole-neurons E 0.4326 b/w 1.222 | up whole-neurons E 0.2983 b/w 1.222 | 21.2 s
+[  756.4] block 17 solve down: held-out loss 0.01245 -> 0.00702, ridge 1e-02 of the mean diagonal, 18.8 s
+[  776.3] block 17 down: down whole-neurons E 0.0394 b/w 1.215 | 19.8 s
+[  815.6] block 17 gate+up: gate whole-neurons E 0.3352 b/w 1.508 | up whole-neurons E 0.1940 b/w 1.508 | 33.6 s
+[  831.9] block 17 solve down: held-out loss 0.00815 -> 0.00459, ridge 1e-02 of the mean diagonal, 11.4 s
+[  847.3] block 17 down: down whole-neurons E 0.0373 b/w 1.498 | 15.3 s
+[  891.5] block 18 gate+up: gate whole-neurons E 0.6028 b/w 0.746 | up whole-neurons E 0.5340 b/w 0.746 | 17.2 s
+[  909.6] block 18 solve down: held-out loss 0.02459 -> 0.01457, ridge 1e-02 of the mean diagonal, 14.1 s
+[  928.7] block 18 down: down whole-neurons E 0.0460 b/w 0.744 | 18.9 s
+[  972.3] block 18 gate+up: gate whole-neurons E 0.5321 b/w 0.968 | up whole-neurons E 0.4244 b/w 0.968 | 35.1 s
+[  983.0] block 18 solve down: held-out loss 0.01803 -> 0.01043, ridge 1e-02 of the mean diagonal, 7.1 s
+[ 1007.5] block 18 down: down whole-neurons E 0.0435 b/w 0.964 | 24.3 s
+[ 1041.9] block 18 gate+up: gate whole-neurons E 0.4547 b/w 1.222 | up whole-neurons E 0.3153 b/w 1.222 | 29.8 s
+[ 1051.6] block 18 solve down: held-out loss 0.01228 -> 0.00701, ridge 1e-02 of the mean diagonal, 6.6 s
+[ 1078.4] block 18 down: down whole-neurons E 0.0412 b/w 1.215 | 26.8 s
+[ 1114.5] block 18 gate+up: gate whole-neurons E 0.3547 b/w 1.508 | up whole-neurons E 0.1964 b/w 1.508 | 32.8 s
+[ 1124.4] block 18 solve down: held-out loss 0.00814 -> 0.00470, ridge 1e-02 of the mean diagonal, 6.9 s
+[ 1155.2] block 18 down: down whole-neurons E 0.0384 b/w 1.498 | 30.8 s
+[ 1238.5] block 19 gate+up: gate whole-neurons E 0.5695 b/w 0.746 | up whole-neurons E 0.5592 b/w 0.746 | 35.3 s
+[ 1254.3] block 19 solve down: held-out loss 0.02917 -> 0.01716, ridge 1e-02 of the mean diagonal, 11.5 s
+[ 1271.1] block 19 down: down whole-neurons E 0.0458 b/w 0.744 | 16.8 s
+[ 1292.8] block 19 gate+up: gate whole-neurons E 0.5079 b/w 0.968 | up whole-neurons E 0.4729 b/w 0.968 | 14.7 s
+[ 1311.5] block 19 solve down: held-out loss 0.02106 -> 0.01197, ridge 1e-02 of the mean diagonal, 11.5 s
+[ 1342.6] block 19 down: down whole-neurons E 0.0428 b/w 0.964 | 30.9 s
+[ 1381.7] block 19 gate+up: gate whole-neurons E 0.4368 b/w 1.222 | up whole-neurons E 0.3732 b/w 1.222 | 35.4 s
+[ 1395.6] block 19 solve down: held-out loss 0.01439 -> 0.00804, ridge 1e-02 of the mean diagonal, 8.5 s
+[ 1419.7] block 19 down: down whole-neurons E 0.0402 b/w 1.215 | 24.0 s
+[ 1453.5] block 19 gate+up: gate whole-neurons E 0.3529 b/w 1.508 | up whole-neurons E 0.2563 b/w 1.508 | 30.6 s
+[ 1463.7] block 19 solve down: held-out loss 0.00932 -> 0.00525, ridge 1e-02 of the mean diagonal, 6.9 s
+[ 1496.5] block 19 down: down whole-neurons E 0.0372 b/w 1.498 | 32.7 s
+[ 1573.5] block 20 gate+up: gate whole-neurons E 0.6142 b/w 0.746 | up whole-neurons E 0.5382 b/w 0.746 | 31.3 s
+[ 1584.2] block 20 solve down: held-out loss 0.02194 -> 0.01384, ridge 1e-01 of the mean diagonal, 7.6 s
+[ 1599.7] block 20 down: down whole-neurons E 0.0445 b/w 0.744 | 15.5 s
+[ 1642.6] block 20 gate+up: gate whole-neurons E 0.5390 b/w 0.968 | up whole-neurons E 0.4213 b/w 0.968 | 40.4 s
+[ 1652.6] block 20 solve down: held-out loss 0.01534 -> 0.00962, ridge 1e-02 of the mean diagonal, 7.0 s
+[ 1679.5] block 20 down: down whole-neurons E 0.0422 b/w 0.964 | 26.8 s
+[ 1713.1] block 20 gate+up: gate whole-neurons E 0.4665 b/w 1.222 | up whole-neurons E 0.3190 b/w 1.222 | 29.4 s
+[ 1739.7] block 20 solve down: held-out loss 0.01040 -> 0.00644, ridge 1e-02 of the mean diagonal, 18.7 s
+[ 1754.4] block 20 down: down whole-neurons E 0.0391 b/w 1.215 | 14.5 s
+[ 1789.9] block 20 gate+up: gate whole-neurons E 0.3643 b/w 1.508 | up whole-neurons E 0.1965 b/w 1.508 | 30.9 s
+[ 1806.8] block 20 solve down: held-out loss 0.00679 -> 0.00426, ridge 1e-02 of the mean diagonal, 12.4 s
+[ 1825.7] block 20 down: down whole-neurons E 0.0360 b/w 1.498 | 18.8 s
+[ 1878.3] block 21 gate+up: gate whole-neurons E 0.6407 b/w 0.746 | up whole-neurons E 0.5417 b/w 0.746 | 14.6 s
+[ 1887.7] block 21 solve down: held-out loss 0.01704 -> 0.01191, ridge 1e-01 of the mean diagonal, 6.5 s
+[ 1899.1] block 21 down: down whole-neurons E 0.0418 b/w 0.744 | 11.3 s
+[ 1939.7] block 21 gate+up: gate whole-neurons E 0.5736 b/w 0.968 | up whole-neurons E 0.4490 b/w 0.968 | 35.3 s
+[ 1952.7] block 21 solve down: held-out loss 0.01202 -> 0.00820, ridge 1e-02 of the mean diagonal, 9.6 s
+[ 1978.8] block 21 down: down whole-neurons E 0.0397 b/w 0.964 | 26.0 s
+[ 2026.5] block 21 gate+up: gate whole-neurons E 0.5054 b/w 1.222 | up whole-neurons E 0.3397 b/w 1.222 | 45.1 s
+[ 2039.3] block 21 solve down: held-out loss 0.00818 -> 0.00549, ridge 1e-02 of the mean diagonal, 9.6 s
+[ 2072.6] block 21 down: down whole-neurons E 0.0363 b/w 1.215 | 33.3 s
+[ 2100.2] block 21 gate+up: gate whole-neurons E 0.4034 b/w 1.508 | up whole-neurons E 0.2165 b/w 1.508 | 24.8 s
+[ 2109.6] block 21 solve down: held-out loss 0.00565 -> 0.00377, ridge 1e-02 of the mean diagonal, 6.4 s
+[ 2139.2] block 21 down: down whole-neurons E 0.0335 b/w 1.498 | 29.6 s
+[ 2213.5] block 22 gate+up: gate whole-neurons E 0.6714 b/w 0.746 | up whole-neurons E 0.5571 b/w 0.746 | 25.6 s
+[ 2241.7] block 22 solve down: held-out loss 0.01312 -> 0.01008, ridge 1e-01 of the mean diagonal, 18.1 s
+[ 2270.4] block 22 down: down whole-neurons E 0.0397 b/w 0.744 | 28.5 s
+[ 2294.1] block 22 gate+up: gate whole-neurons E 0.6083 b/w 0.968 | up whole-neurons E 0.4598 b/w 0.968 | 20.7 s
+[ 2308.6] block 22 solve down: held-out loss 0.00901 -> 0.00685, ridge 1e-01 of the mean diagonal, 9.8 s
+[ 2324.3] block 22 down: down whole-neurons E 0.0377 b/w 0.964 | 15.5 s
+[ 2367.0] block 22 gate+up: gate whole-neurons E 0.5176 b/w 1.222 | up whole-neurons E 0.3480 b/w 1.222 | 40.9 s
+[ 2380.0] block 22 solve down: held-out loss 0.00616 -> 0.00462, ridge 1e-01 of the mean diagonal, 9.4 s
+[ 2405.3] block 22 down: down whole-neurons E 0.0352 b/w 1.215 | 25.1 s
+[ 2440.6] block 22 gate+up: gate whole-neurons E 0.4030 b/w 1.508 | up whole-neurons E 0.2308 b/w 1.508 | 32.8 s
+[ 2451.7] block 22 solve down: held-out loss 0.00423 -> 0.00317, ridge 1e-01 of the mean diagonal, 8.0 s
+[ 2477.1] block 22 down: down whole-neurons E 0.0321 b/w 1.498 | 25.4 s
+[ 2540.1] block 23 gate+up: gate whole-neurons E 0.6858 b/w 0.746 | up whole-neurons E 0.5868 b/w 0.746 | 29.5 s
+[ 2550.5] block 23 solve down: held-out loss 0.01225 -> 0.00997, ridge 1e-01 of the mean diagonal, 7.5 s
+[ 2563.4] block 23 down: down whole-neurons E 0.0413 b/w 0.744 | 12.8 s
+[ 2602.5] block 23 gate+up: gate whole-neurons E 0.6044 b/w 0.968 | up whole-neurons E 0.4626 b/w 0.968 | 37.6 s
+[ 2612.9] block 23 solve down: held-out loss 0.00889 -> 0.00721, ridge 1e-01 of the mean diagonal, 7.5 s
+[ 2638.5] block 23 down: down whole-neurons E 0.0397 b/w 0.964 | 25.5 s
+[ 2693.1] block 23 gate+up: gate whole-neurons E 0.5097 b/w 1.222 | up whole-neurons E 0.3542 b/w 1.222 | 52.1 s
+[ 2704.7] block 23 solve down: held-out loss 0.00628 -> 0.00509, ridge 1e-01 of the mean diagonal, 8.8 s
+[ 2730.8] block 23 down: down whole-neurons E 0.0378 b/w 1.215 | 26.0 s
+[ 2764.0] block 23 gate+up: gate whole-neurons E 0.3805 b/w 1.508 | up whole-neurons E 0.2460 b/w 1.508 | 29.1 s
+[ 2782.1] block 23 solve down: held-out loss 0.00444 -> 0.00357, ridge 1e-01 of the mean diagonal, 13.1 s
+[ 2810.9] block 23 down: down whole-neurons E 0.0354 b/w 1.498 | 28.7 s
+[ 2862.2] block 24 gate+up: gate whole-neurons E 0.7004 b/w 0.746 | up whole-neurons E 0.6135 b/w 0.746 | 23.7 s
+[ 2877.0] block 24 solve down: held-out loss 0.01149 -> 0.00968, ridge 1e-01 of the mean diagonal, 11.7 s
+[ 2893.5] block 24 down: down whole-neurons E 0.0376 b/w 0.744 | 16.4 s
+[ 2931.9] block 24 gate+up: gate whole-neurons E 0.6165 b/w 0.968 | up whole-neurons E 0.5227 b/w 0.968 | 37.0 s
+[ 2945.1] block 24 solve down: held-out loss 0.00872 -> 0.00728, ridge 1e-01 of the mean diagonal, 9.5 s
+[ 2965.0] block 24 down: down whole-neurons E 0.0368 b/w 0.964 | 19.9 s
+[ 3014.1] block 24 gate+up: gate whole-neurons E 0.5140 b/w 1.222 | up whole-neurons E 0.4220 b/w 1.222 | 47.8 s
+[ 3026.9] block 24 solve down: held-out loss 0.00637 -> 0.00529, ridge 1e-01 of the mean diagonal, 9.5 s
+[ 3064.5] block 24 down: down whole-neurons E 0.0363 b/w 1.215 | 37.5 s
+[ 3114.6] block 24 gate+up: gate whole-neurons E 0.3849 b/w 1.508 | up whole-neurons E 0.2971 b/w 1.508 | 48.4 s
+[ 3132.1] block 24 solve down: held-out loss 0.00452 -> 0.00374, ridge 1e-01 of the mean diagonal, 12.7 s
+[ 3151.7] block 24 down: down whole-neurons E 0.0348 b/w 1.498 | 19.5 s
+[ 3191.8] block 25 gate+up: gate whole-neurons E 0.6755 b/w 0.746 | up whole-neurons E 0.6324 b/w 0.746 | 19.5 s
+[ 3201.3] block 25 solve down: held-out loss 0.01157 -> 0.00968, ridge 1e-01 of the mean diagonal, 6.6 s
+[ 3216.5] block 25 down: down whole-neurons E 0.0406 b/w 0.744 | 15.1 s
+[ 3264.0] block 25 gate+up: gate whole-neurons E 0.5924 b/w 0.968 | up whole-neurons E 0.5314 b/w 0.968 | 46.3 s
+[ 3279.2] block 25 solve down: held-out loss 0.00889 -> 0.00741, ridge 1e-01 of the mean diagonal, 10.6 s
+[ 3296.0] block 25 down: down whole-neurons E 0.0402 b/w 0.964 | 16.7 s
+[ 3337.0] block 25 gate+up: gate whole-neurons E 0.4845 b/w 1.222 | up whole-neurons E 0.4106 b/w 1.222 | 39.9 s
+[ 3346.3] block 25 solve down: held-out loss 0.00664 -> 0.00546, ridge 1e-01 of the mean diagonal, 6.3 s
+[ 3374.3] block 25 down: down whole-neurons E 0.0393 b/w 1.215 | 27.9 s
+[ 3401.9] block 25 gate+up: gate whole-neurons E 0.3600 b/w 1.508 | up whole-neurons E 0.2942 b/w 1.508 | 26.4 s
+[ 3413.5] block 25 solve down: held-out loss 0.00468 -> 0.00382, ridge 1e-01 of the mean diagonal, 8.7 s
+[ 3441.6] block 25 down: down whole-neurons E 0.0379 b/w 1.498 | 28.0 s
+[ 3486.3] block 26 gate+up: gate whole-neurons E 0.6996 b/w 0.746 | up whole-neurons E 0.6514 b/w 0.746 | 19.6 s
+[ 3502.2] block 26 solve down: held-out loss 0.01350 -> 0.01076, ridge 1e-01 of the mean diagonal, 12.2 s
+[ 3522.7] block 26 down: down whole-neurons E 0.0375 b/w 0.744 | 20.4 s
+[ 3546.6] block 26 gate+up: gate whole-neurons E 0.6330 b/w 0.968 | up whole-neurons E 0.5798 b/w 0.968 | 22.9 s
+[ 3556.0] block 26 solve down: held-out loss 0.01032 -> 0.00811, ridge 1e-01 of the mean diagonal, 6.6 s
+[ 3568.6] block 26 down: down whole-neurons E 0.0376 b/w 0.964 | 12.5 s
+[ 3606.5] block 26 gate+up: gate whole-neurons E 0.5417 b/w 1.222 | up whole-neurons E 0.4988 b/w 1.222 | 37.4 s
+[ 3618.0] block 26 solve down: held-out loss 0.00768 -> 0.00598, ridge 1e-01 of the mean diagonal, 8.7 s
+[ 3636.4] block 26 down: down whole-neurons E 0.0368 b/w 1.215 | 18.3 s
+[ 3683.5] block 26 gate+up: gate whole-neurons E 0.4362 b/w 1.508 | up whole-neurons E 0.4001 b/w 1.508 | 46.5 s
+[ 3695.9] block 26 solve down: held-out loss 0.00553 -> 0.00428, ridge 1e-01 of the mean diagonal, 9.6 s
+[ 3725.3] block 26 down: down whole-neurons E 0.0350 b/w 1.498 | 29.2 s
+[ 3802.9] block 27 gate+up: gate whole-neurons E 0.5329 b/w 0.746 | up whole-neurons E 0.4937 b/w 0.746 | 29.5 s
+[ 3812.6] block 27 solve down: held-out loss 0.00836 -> 0.00619, ridge 1e-02 of the mean diagonal, 6.5 s
+[ 3828.0] block 27 down: down whole-neurons E 0.0071 b/w 0.744 | 15.3 s
+[ 3866.0] block 27 gate+up: gate whole-neurons E 0.4670 b/w 0.968 | up whole-neurons E 0.4359 b/w 0.968 | 37.7 s
+[ 3885.4] block 27 solve down: held-out loss 0.00663 -> 0.00483, ridge 1e-02 of the mean diagonal, 14.0 s
+[ 3895.5] block 27 down: down whole-neurons E 0.0076 b/w 0.964 | 9.9 s
+[ 3942.0] block 27 gate+up: gate whole-neurons E 0.3446 b/w 1.222 | up whole-neurons E 0.3145 b/w 1.222 | 46.0 s
+[ 3951.4] block 27 solve down: held-out loss 0.00503 -> 0.00363, ridge 1e-02 of the mean diagonal, 6.4 s
+[ 3973.9] block 27 down: down whole-neurons E 0.0050 b/w 1.215 | 22.4 s
+[ 4024.0] block 27 gate+up: gate whole-neurons E 0.2486 b/w 1.508 | up whole-neurons E 0.2223 b/w 1.508 | 49.8 s
+[ 4034.5] block 27 solve down: held-out loss 0.00368 -> 0.00272, ridge 1e-02 of the mean diagonal, 7.4 s
+[ 4069.2] block 27 down: down whole-neurons E 0.0046 b/w 1.498 | 34.6 s

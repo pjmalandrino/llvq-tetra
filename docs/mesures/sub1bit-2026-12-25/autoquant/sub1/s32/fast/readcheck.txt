@@ -1,0 +1,10 @@
+clock, 8 cells and the original, 2 windows: old 12.6 s, new 14.4 s, ratio 0.88
+clock, 8 cells and the original, 2 windows: old 13.9 s, new 14.6 s, ratio 0.95
+('vo', 1) window 0, 64 bits 0.0073835; old reading off by +0.0021%, new reading +0.0812%
+('mlp', 1) window 0, 64 bits 0.0315341; old reading off by +0.0018%, new reading +0.0233%
+('vo', 12) window 0, 64 bits 0.0040240; old reading off by +0.0063%, new reading -0.0080%
+('mlp', 12) window 0, 64 bits 0.0107204; old reading off by -0.0015%, new reading +0.0272%
+('vo', 20) window 0, 64 bits 0.0063599; old reading off by -0.0035%, new reading -0.0256%
+('mlp', 20) window 0, 64 bits 0.0266207; old reading off by +0.0030%, new reading +0.0143%
+('vo', 26) window 0, 64 bits 0.0085527; old reading off by +0.0143%, new reading +0.1445%
+('mlp', 26) window 0, 64 bits 0.0783319; old reading off by +0.0066%, new reading -0.0011%

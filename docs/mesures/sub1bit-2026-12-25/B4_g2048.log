@@ -1,0 +1,11 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3148.09it/s]
+[ 2219.0] teacher states of 2048 windows in 2207.8 s
+[ 2220.4] 308 tensors of 28 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/B4/recon
+[ 2243.8] before window 4/20: running ppl 83.4496, 5.8 s a window
+[ 2266.3] before window 8/20: running ppl 68.7112, 5.7 s a window
+[ 2288.9] before window 12/20: running ppl 74.0882, 5.7 s a window
+[ 2314.7] before window 16/20: running ppl 85.1524, 5.9 s a window
+[ 2342.6] before window 20/20: running ppl 89.3279, 6.1 s a window
+[ 2342.6] perplexity before 89.327950
+[ 2342.6] 28 coded blocks, 544768 scale values, 64512 norm values
+[ 2389.5] step 0: held-out KL 1.99674

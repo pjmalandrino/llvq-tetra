@@ -1,0 +1,122 @@
+sets of the toy: set by set, full [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], attn [2, 4, 6, 8, 10], mlp [1, 3, 5, 7, 9, 11], early [1, 2, 3, 4, 5], late [6, 7, 8, 9, 10, 11]
+A. nonlinear F, coded = (1 + a_k) F_k + fixed noise ORTHOGONAL to F_k at the clean point: SHR and every probe must return a_k, every network must be REAL
+ok   the fit input, full: exact dE = REAL: 1.3e-16 (under 1e-12 wanted)
+ok   the fit input, full: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, attn: exact dE = REAL: 1.0e-16 (under 1e-12 wanted)
+ok   the fit input, attn: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, mlp: exact dE = REAL: 1.1e-16 (under 1e-12 wanted)
+ok   the fit input, mlp: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, early: exact dE = REAL: 1.1e-16 (under 1e-12 wanted)
+ok   the fit input, early: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, late: exact dE = REAL: 7.7e-17 (under 1e-12 wanted)
+ok   the fit input, late: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, full: exact dE = REAL: 9.0e-17 (under 1e-12 wanted)
+ok   another input, full: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, attn: exact dE = REAL: 8.4e-17 (under 1e-12 wanted)
+ok   another input, attn: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, mlp: exact dE = REAL: 1.1e-16 (under 1e-12 wanted)
+ok   another input, mlp: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, early: exact dE = REAL: 1.3e-16 (under 1e-12 wanted)
+ok   another input, early: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, late: exact dE = REAL: 5.1e-17 (under 1e-12 wanted)
+ok   another input, late: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   SHR: measured gains = planted gains, group 1 included: 2.2e-16 (under 1e-12 wanted)
+ok   ISO_0.25: measured gains = planted gains, group 1 included: 1.7e-16 (under 1e-12 wanted)
+ok   ISO_0.5: measured gains = planted gains, group 1 included: 1.4e-16 (under 1e-12 wanted)
+ok   ISO_1: measured gains = planted gains, group 1 included: 1.1e-16 (under 1e-12 wanted)
+ok   NAT_0.25: measured gains = planted gains, group 1 included: 1.1e-16 (under 1e-12 wanted)
+ok   NAT_0.5: measured gains = planted gains, group 1 included: 2.2e-16 (under 1e-12 wanted)
+ok   NAT_1: measured gains = planted gains, group 1 included: 1.1e-16 (under 1e-12 wanted)
+ok   every gain network = REAL, 2 inputs x 5 sets of groups x 7 gain sets, worst: 2.1e-16 (under 1e-12 wanted)
+ok   FS on the full set is not REAL: 1.8e-01 (above 1e-03 wanted)
+B. the same with noise NOT made orthogonal: the probes must still return a_k. SHR must not: it reads a_k + <noise, F> / <F, F>
+ok   the fit input, full: exact dE = REAL: 1.3e-16 (under 1e-12 wanted)
+ok   the fit input, full: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, attn: exact dE = REAL: 1.0e-16 (under 1e-12 wanted)
+ok   the fit input, attn: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, mlp: exact dE = REAL: 7.2e-17 (under 1e-12 wanted)
+ok   the fit input, mlp: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, early: exact dE = REAL: 1.3e-16 (under 1e-12 wanted)
+ok   the fit input, early: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, late: exact dE = REAL: 6.4e-17 (under 1e-12 wanted)
+ok   the fit input, late: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, full: exact dE = REAL: 1.2e-16 (under 1e-12 wanted)
+ok   another input, full: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, attn: exact dE = REAL: 1.0e-16 (under 1e-12 wanted)
+ok   another input, attn: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, mlp: exact dE = REAL: 1.1e-16 (under 1e-12 wanted)
+ok   another input, mlp: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, early: exact dE = REAL: 1.1e-16 (under 1e-12 wanted)
+ok   another input, early: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, late: exact dE = REAL: 6.5e-17 (under 1e-12 wanted)
+ok   another input, late: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   ISO_0.25: measured gains = planted gains: 1.9e-16 (under 1e-12 wanted)
+ok   ISO_0.5: measured gains = planted gains: 1.7e-16 (under 1e-12 wanted)
+ok   ISO_1: measured gains = planted gains: 1.1e-16 (under 1e-12 wanted)
+ok   NAT_0.25: measured gains = planted gains: 2.2e-16 (under 1e-12 wanted)
+ok   NAT_0.5: measured gains = planted gains: 1.4e-16 (under 1e-12 wanted)
+ok   NAT_1: measured gains = planted gains: 1.1e-16 (under 1e-12 wanted)
+ok   SHR - planted = <noise, F> / <F, F>: 8.3e-17 (under 1e-12 wanted)
+ok   SHR is off, worst group: 4.0e-01 (above 1e-03 wanted)
+ok   the SHR network is not REAL on the full set: 3.8e-02 (above 1e-03 wanted)
+ok   every probe network = REAL, worst: 1.7e-16 (under 1e-12 wanted)
+     distance of the last stream to REAL, relative
+     the fit input  full   FS 1.8e-01  SHR 3.8e-02  ISO_0.25 1.5e-16  ISO_0.5 1.4e-16  ISO_1 1.4e-16  NAT_0.25 1.4e-16  NAT_0.5 1.3e-16  NAT_1 1.4e-16
+     the fit input  attn   FS 7.2e-02  SHR 1.6e-02  ISO_0.25 1.1e-16  ISO_0.5 1.2e-16  ISO_1 1.2e-16  NAT_0.25 1.3e-16  NAT_0.5 1.3e-16  NAT_1 1.2e-16
+     the fit input  mlp    FS 9.4e-02  SHR 2.3e-02  ISO_0.25 1.3e-16  ISO_0.5 1.4e-16  ISO_1 1.3e-16  NAT_0.25 1.5e-16  NAT_0.5 1.4e-16  NAT_1 1.4e-16
+     the fit input  early  FS 7.9e-02  SHR 2.5e-02  ISO_0.25 1.4e-16  ISO_0.5 1.4e-16  ISO_1 1.3e-16  NAT_0.25 1.4e-16  NAT_0.5 1.4e-16  NAT_1 1.3e-16
+     the fit input  late   FS 9.2e-02  SHR 2.3e-02  ISO_0.25 1.0e-16  ISO_0.5 1.1e-16  ISO_1 1.1e-16  NAT_0.25 1.1e-16  NAT_0.5 1.1e-16  NAT_1 1.1e-16
+     another input  full   FS 1.9e-01  SHR 4.3e-02  ISO_0.25 1.4e-16  ISO_0.5 1.5e-16  ISO_1 1.5e-16  NAT_0.25 1.5e-16  NAT_0.5 1.6e-16  NAT_1 1.4e-16
+     another input  attn   FS 8.8e-02  SHR 2.1e-02  ISO_0.25 1.5e-16  ISO_0.5 1.5e-16  ISO_1 1.4e-16  NAT_0.25 1.4e-16  NAT_0.5 1.5e-16  NAT_1 1.3e-16
+     another input  mlp    FS 1.0e-01  SHR 3.3e-02  ISO_0.25 1.4e-16  ISO_0.5 1.4e-16  ISO_1 1.3e-16  NAT_0.25 1.3e-16  NAT_0.5 1.3e-16  NAT_1 1.3e-16
+     another input  early  FS 7.8e-02  SHR 3.2e-02  ISO_0.25 1.6e-16  ISO_0.5 1.4e-16  ISO_1 1.5e-16  NAT_0.25 1.7e-16  NAT_0.5 1.7e-16  NAT_1 1.5e-16
+     another input  late   FS 9.9e-02  SHR 2.4e-02  ISO_0.25 1.0e-16  ISO_0.5 9.8e-17  ISO_1 9.6e-17  NAT_0.25 1.0e-16  NAT_0.5 9.2e-17  NAT_1 9.7e-17
+C. coded groups with OTHER weights (.7 W + noise, read through U + noise): no planted gain exists. No network may be REAL on the full set
+ok   the fit input, full: exact dE = REAL: 1.0e-16 (under 1e-12 wanted)
+ok   the fit input, full: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, attn: exact dE = REAL: 5.3e-17 (under 1e-12 wanted)
+ok   the fit input, attn: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, mlp: exact dE = REAL: 6.8e-17 (under 1e-12 wanted)
+ok   the fit input, mlp: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, early: exact dE = REAL: 1.3e-16 (under 1e-12 wanted)
+ok   the fit input, early: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   the fit input, late: exact dE = REAL: 1.2e-17 (under 1e-12 wanted)
+ok   the fit input, late: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, full: exact dE = REAL: 1.2e-16 (under 1e-12 wanted)
+ok   another input, full: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, attn: exact dE = REAL: 6.8e-17 (under 1e-12 wanted)
+ok   another input, attn: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, mlp: exact dE = REAL: 1.2e-16 (under 1e-12 wanted)
+ok   another input, mlp: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, early: exact dE = REAL: 1.2e-16 (under 1e-12 wanted)
+ok   another input, early: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   another input, late: exact dE = REAL: 6.3e-17 (under 1e-12 wanted)
+ok   another input, late: gains 0 = FS: 0.0e+00 (under 1e-12 wanted)
+ok   SHR is not REAL: 8.8e-02 (above 1e-02 wanted)
+ok   ISO_0.25 is not REAL: 8.8e-02 (above 1e-02 wanted)
+ok   ISO_0.5 is not REAL: 8.8e-02 (above 1e-02 wanted)
+ok   ISO_1 is not REAL: 8.7e-02 (above 1e-02 wanted)
+ok   NAT_0.25 is not REAL: 9.4e-02 (above 1e-02 wanted)
+ok   NAT_0.5 is not REAL: 9.4e-02 (above 1e-02 wanted)
+ok   NAT_1 is not REAL: 9.2e-02 (above 1e-02 wanted)
+     what happens: the gains depend on the probe. Gains by group (groups 1 to 11)
+     SHR       -0.32 -0.24 -0.19 -0.51 -0.36 -0.19 -0.26 -0.26 -0.42 -0.21 -0.43
+     ISO_0.25  -0.47 -0.40 -0.22 -0.29 -0.59 -0.30 -0.19 -0.24 -0.21 -0.21 -0.45
+     ISO_0.5   -0.44 -0.40 -0.20 -0.27 -0.61 -0.27 -0.20 -0.20 -0.20 -0.20 -0.47
+     ISO_1     -0.42 -0.40 -0.17 -0.26 -0.60 -0.23 -0.23 -0.17 -0.18 -0.21 -0.48
+     NAT_0.25  -0.41 -0.25 -0.22 -0.37 -0.37 -0.52 -0.21 -0.39 -0.29 -0.18 -0.31
+     NAT_0.5   -0.39 -0.28 -0.21 -0.38 -0.38 -0.52 -0.23 -0.40 -0.39 -0.23 -0.35
+     NAT_1     -0.36 -0.35 -0.20 -0.39 -0.39 -0.46 -0.30 -0.35 -0.45 -0.34 -0.40
+     distance of the last stream to REAL, relative
+     the fit input  full   FS 9.8e-02  SHR 8.8e-02  ISO_0.25 8.8e-02  ISO_0.5 8.8e-02  ISO_1 8.7e-02  NAT_0.25 9.4e-02  NAT_0.5 9.4e-02  NAT_1 9.2e-02
+     the fit input  attn   FS 4.5e-02  SHR 3.9e-02  ISO_0.25 3.9e-02  ISO_0.5 3.9e-02  ISO_1 3.9e-02  NAT_0.25 4.1e-02  NAT_0.5 4.1e-02  NAT_1 4.0e-02
+     the fit input  mlp    FS 5.6e-02  SHR 5.2e-02  ISO_0.25 5.1e-02  ISO_0.5 5.1e-02  ISO_1 5.1e-02  NAT_0.25 5.1e-02  NAT_0.5 5.1e-02  NAT_1 5.2e-02
+     the fit input  early  FS 6.1e-02  SHR 5.5e-02  ISO_0.25 5.2e-02  ISO_0.5 5.2e-02  ISO_1 5.2e-02  NAT_0.25 5.3e-02  NAT_0.5 5.3e-02  NAT_1 5.4e-02
+     the fit input  late   FS 4.4e-02  SHR 3.9e-02  ISO_0.25 3.9e-02  ISO_0.5 3.9e-02  ISO_1 3.9e-02  NAT_0.25 3.9e-02  NAT_0.5 3.9e-02  NAT_1 3.9e-02
+     another input  full   FS 1.5e-01  SHR 1.3e-01  ISO_0.25 1.3e-01  ISO_0.5 1.3e-01  ISO_1 1.3e-01  NAT_0.25 1.3e-01  NAT_0.5 1.2e-01  NAT_1 1.2e-01
+     another input  attn   FS 6.7e-02  SHR 5.8e-02  ISO_0.25 5.8e-02  ISO_0.5 5.9e-02  ISO_1 6.0e-02  NAT_0.25 5.8e-02  NAT_0.5 5.7e-02  NAT_1 5.7e-02
+     another input  mlp    FS 7.3e-02  SHR 6.1e-02  ISO_0.25 5.8e-02  ISO_0.5 5.8e-02  ISO_1 5.8e-02  NAT_0.25 6.1e-02  NAT_0.5 6.1e-02  NAT_1 6.1e-02
+     another input  early  FS 7.5e-02  SHR 6.6e-02  ISO_0.25 6.4e-02  ISO_0.5 6.4e-02  ISO_1 6.4e-02  NAT_0.25 6.5e-02  NAT_0.5 6.5e-02  NAT_1 6.5e-02
+     another input  late   FS 5.7e-02  SHR 4.5e-02  ISO_0.25 4.5e-02  ISO_0.5 4.5e-02  ISO_1 4.5e-02  NAT_0.25 4.6e-02  NAT_0.5 4.6e-02  NAT_1 4.5e-02
+     cases, of 10 (2 inputs x 5 sets), where the gain network ends closer to REAL than FS: SHR 10, ISO_0.25 10, ISO_0.5 10, ISO_1 10, NAT_0.25 10, NAT_0.5 10, NAT_1 10
+ALL OK

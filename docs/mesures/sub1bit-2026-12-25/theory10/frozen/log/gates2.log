@@ -1,0 +1,12 @@
+Wed Dec 30 13:15:47 CET 2026
+13:15  up 41 days,  6:37, 1 user, load averages: 1.50 1.27 1.48
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1056.28it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3766.78it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   64] q17h real FIT windows 0-3 h 0.2: GN NL orig transport direct, windows (1e-3) [[-1.5, 6.56, 10.59, -2.87, -1.16], [5.34, 0.76, -35.35, 33.95, 2.17], [0.92, 2.63, -7.72, 1.21, 9.14], [5.3, 7.1, -1.4, -0.49, 8.99]] mean [2.52, 4.26, -8.47, 7.95, 4.78] g5 max 0.02132
+[  108] q17h real FIT windows 0-3 h 0.1: GN NL orig transport direct, windows (1e-3) [[-1.39, 6.66, 10.51, -2.69, -1.16], [5.5, 1.09, -31.05, 29.95, 2.19], [0.77, 2.58, -5.82, -0.85, 9.26], [5.53, 7.34, -0.36, -1.43, 9.13]] mean [2.6, 4.42, -6.68, 6.24, 4.85] g5 max 0.00555
+[  150] q17h real FIT windows 0-3 h 0.05: GN NL orig transport direct, windows (1e-3) [[-1.37, 6.66, 10.29, -2.45, -1.18], [5.54, 1.14, -29.72, 28.73, 2.13], [0.72, 2.58, -5.4, -1.32, 9.31], [5.59, 7.39, -0.13, -1.6, 9.13]] mean [2.62, 4.44, -6.24, 5.84, 4.85] g5 max 0.00143
+[  192] q17h real FIT windows 0-3 h 0.025: GN NL orig transport direct, windows (1e-3) [[-1.36, 6.66, 10.19, -2.33, -1.19], [5.55, 1.01, -29.1, 27.88, 2.23], [0.71, 2.53, -5.34, -1.29, 9.16], [5.6, 7.47, -0.11, -1.54, 9.12]] mean [2.62, 4.42, -6.09, 5.68, 4.83] g5 max 0.0006
+[  192]    positions of NL_orig, h .2: largest |value| a position [1.74, 1.82, 1.23, 0.95] h .05 [1.92, 1.89, 1.52, 1.11] share of |gap| .2 to .05 in the 10 worst positions a window [0.51, 0.38, 0.55, 0.36]
+rc=143 Wed Dec 30 13:19:35 CET 2026

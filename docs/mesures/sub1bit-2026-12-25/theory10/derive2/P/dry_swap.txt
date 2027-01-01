@@ -1,0 +1,12 @@
+[   17] q13s one node x 4 windows by pairs 4.4 s; DIRECT, swap 1 a window (1e-3): pairs, eta 0.1 [[0.521, 0.569], [-0.584, -0.998], [-2.702, -4.253], [-0.092, 0.113]] | frozen.py's stencil {0.2: [[0.52, 0.568], [-0.584, -0.997], [-2.703, -4.252], [-0.092, 0.114]], 0.1: [[0.521, 0.567], [-0.584, -0.998], [-2.706, -4.255], [-0.091, 0.113]], 0.05: [[0.518, 0.567], [-0.581, -0.994], [-2.704, -4.248], [-0.093, 0.113]]}
+[   19] swap 2 (1e-3) [0.612, -0.906, -4.273, 0.123]
+[   23] mutant, A transposed, moves swap 1 by 0.58 of rms DIRECT (must be above .10)
+[   23] gate halving eta, over rms DIRECT 0.000
+[   23] gate pairs against forwards, both extrapolated, over rms DIRECT 0.005
+[   23] gate state with two groups off against frozen.py's Panel.run, relative 0.000
+[   23] gate adjoint split, own + up + rest against E and A, over rms (limit .02 at every node) 0.000
+[   23] gate swap 2 is finite 0.000
+[   26] planted bug, pair signs dropped: DIRECT moves by 2.89 of its rms
+[   30] planted bug, position 0 of the source not reset: DIRECT moves by 0.12 of its rms
+[   37] N's tangent dial at 90 degrees, s0 and s1 (1e-6) [[94.95, 61.44, -2431.0, 498.19], [770.62, -280.92, -3791.41, 189.49]] | ES0, ES1 here [[97.05, 60.6, -2431.63, 497.43], [771.01, -280.48, -3792.18, 190.85]]
+[   37] columns 34 norms finite True |A|/|E| rms 0.87

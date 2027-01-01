@@ -1,0 +1,18 @@
+Sun Dec 27 00:08:57 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1057.79it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3442.19it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   26] net R J (KL between unrelated contexts) 0.3421 mean entropy 11.726
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/synth2/pred3.py", line 39, in <module>
+    s=setkind(kind)
+      ^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/synth2/bench2.py", line 44, in setkind
+    if kind[:3]!="rtn": x=load_file(str(SY/f"w/{b.net}_{kind}"/(f"{k//2:02d}.attn.product.safetensors" if k%2==0 and kind=="neurons" else f"{k//2:02d}.mlp.neurons.safetensors" if kind=="neurons" else f"{k:02d}.safetensors"))) if k or kind=="neurons" else None
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/safetensors/torch.py", line 359, in load_file
+    with safe_open(filename, framework="pt", device=device, backend=backend) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: No such file or directory: /Users/pjmalandrino/llvq-sub1bit-runs/synth2/w/G_neurons/00.attn.product.safetensors
+rc=1 Sun Dec 27 00:09:29 CET 2026

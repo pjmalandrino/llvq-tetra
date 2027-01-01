@@ -1,0 +1,15 @@
+dff30d54876fc57f500a01cbc284eb67695db65e141092791839c7dcf3744ef0  ENERGY-LINES.md
+a9933c169f9598e746a392b4b29b0207c6bf951e0ff0c7bbb6388c37a6f2be93  energy.py
+65b360dfff05cb0a7f00b97312a7c8b89080f42086037af2b1f21204a668f0e8  read_energy.py
+c77bb308a292d0cce3081882157f0a308ac1a7bdb69c207d3d4163d33c0e6329  pcommon.py
+432d3f20a4cfe310b459b1a4e18edf9c403d39d135fbe40fe8f6db83ce6685d7  swap.py
+d40298fa876294df03fff367bac4294fd929dc4f3f72160c372862038924e2d8  read_p.py
+4b3fff0f0fb6388e09a3072b05f130e0dd761bace407a1b8b9bbbfab36e33ccf  run_p.sh
+b75af1ad6f2967098137067973159f8bb2a4d4bc76e5df7eaffbae916e9603a8  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/N/lot.json
+7045d53425a2f6e8d909bd1c914c7f5fb9ba4a449f2a071ef5029e1941b0f634  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/frozen/frozen.py
+3b2875220972dfb0fedc13ed402bc54d76bf5e07552bbafc3ef5834f6ad0ba07  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/curv/curv.py
+a748ce7bf76be970719dd9c13d87a176b6197136dcf9c3f2370f786853976c82  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/interact/interact.py
+30ab421a76f9920864d4b14390223fb733002141f089cdd2e4fbcee7d23a6812  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/interact/panels.json
+68dd53178259ec7bfd08b49a8d8bae51e24b800eb176391cc581405c08d7002c  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/interact/lots.json
+d27ff70855e37ed1ca8dbd71decf4aa8cdafc4cc1a16acf4d6e9171cc5e06e23  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/interact/maps-A.pt
+# sealed 2026-12-30 23:17:19 CET (a first seal 23:17:08 carried a wrong time of the agent's report in the header; corrected before any run)

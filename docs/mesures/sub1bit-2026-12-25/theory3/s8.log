@@ -1,0 +1,19 @@
+q06 MLP share 0:0.278 1:0.195 2:0.158 3:0.183 4:0.171 5:0.137 6:0.130 7:0.119 8:0.110 9:0.102 10:0.110 11:0.067 12:0.070 13:0.057 14:0.058 15:0.071 16:0.120 17:0.096 18:0.101 19:0.124 20:0.114 21:0.114 22:0.095 23:0.072 24:0.060 25:0.052 26:0.059 27:0.404
+q17 MLP share 0:0.384 1:0.217 2:0.181 3:0.192 4:0.176 5:0.149 6:0.148 7:0.132 8:0.138 9:0.124 10:0.128 11:0.076 12:0.075 13:0.067 14:0.075 15:0.090 16:0.159 17:0.118 18:0.122 19:0.154 20:0.140 21:0.133 22:0.115 23:0.089 24:0.092 25:0.080 26:0.089 27:0.862
+smol MLP share 0:1.003 1:0.066 2:0.063 3:0.269 4:0.048 5:0.047 6:0.056 7:0.062 8:0.058 9:0.054 10:0.050 11:0.057 12:0.056 13:0.117 14:0.046 15:0.038 16:0.035 17:0.034 18:0.033 19:0.035 20:0.043 21:0.050 22:0.071 23:0.076 24:0.065 25:0.061 26:0.073 27:0.063 28:0.055 29:0.053 30:0.065 31:0.603
+q06 mlp float            n 28 | Spearman of KL with E 0.10, share 0.49, E*share 0.14 | KL/(E*share): median 1.03, log-sd 0.77 (KL/E 0.96) | slope 0.23
+q06 mlp coded            n 28 | Spearman of KL with E 0.00, share 0.47, E*share 0.17 | KL/(E*share): median 0.91, log-sd 0.76 (KL/E 0.95) | slope 0.41
+q06 attn float           n 28 | Spearman of KL with E 0.44, share -0.01, E*share 0.23 | KL/(E*share): median 0.82, log-sd 0.47 (KL/E 0.69) | slope 0.79
+q06 attn coded           n 28 | Spearman of KL with E 0.06, share 0.04, E*share 0.14 | KL/(E*share): median 0.93, log-sd 0.45 (KL/E 0.70) | slope 0.77
+q17 mlp float            n 28 | Spearman of KL with E -0.05, share 0.56, E*share 0.23 | KL/(E*share): median 0.77, log-sd 1.01 (KL/E 1.30) | slope 0.31
+q17 mlp coded            n 28 | Spearman of KL with E -0.19, share 0.48, E*share 0.23 | KL/(E*share): median 0.65, log-sd 0.93 (KL/E 1.21) | slope 0.39
+q17 attn float           n 28 | Spearman of KL with E 0.08, share 0.16, E*share 0.28 | KL/(E*share): median 0.55, log-sd 0.47 (KL/E 0.65) | slope 0.66
+q17 attn coded           n 28 | Spearman of KL with E -0.27, share 0.32, E*share 0.44 | KL/(E*share): median 0.66, log-sd 0.43 (KL/E 0.71) | slope 0.72
+smol mlp float           n 32 | Spearman of KL with E 0.09, share 0.67, E*share 0.60 | KL/(E*share): median 1.47, log-sd 0.65 (KL/E 1.17) | slope 0.58
+smol mlp coded           n 32 | Spearman of KL with E 0.03, share 0.72, E*share 0.66 | KL/(E*share): median 1.43, log-sd 0.55 (KL/E 1.11) | slope 0.90
+smol attn float          n 32 | Spearman of KL with E 0.07, share 0.25, E*share 0.61 | KL/(E*share): median 1.31, log-sd 0.37 (KL/E 0.72) | slope 1.22
+smol attn coded          n 32 | Spearman of KL with E -0.20, share 0.49, E*share 0.68 | KL/(E*share): median 1.51, log-sd 0.36 (KL/E 0.96) | slope 0.73
+attn float, all models   n 88 | Spearman of KL with E 0.12, share 0.10, E*share 0.25 | KL/(E*share): median 0.94, log-sd 0.55 (KL/E 0.72) | slope 0.76
+mlp float, all models    n 88 | Spearman of KL with E 0.12, share 0.24, E*share 0.29 | KL/(E*share): median 1.20, log-sd 0.84 (KL/E 1.15) | slope 0.33
+everything float         n 176 | Spearman of KL with E 0.20, share 0.54, E*share 0.70 | KL/(E*share): median 1.09, log-sd 0.73 (KL/E 1.12) | slope 0.88
+float, last 4 blocks out n 152 | Spearman of KL with E 0.25, share 0.56, E*share 0.79 | KL/(E*share): median 0.99, log-sd 0.56 (KL/E 0.90) | slope 0.97

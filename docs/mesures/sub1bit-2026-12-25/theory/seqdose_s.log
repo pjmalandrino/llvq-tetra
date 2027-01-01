@@ -1,0 +1,69 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 936.47it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3648.13it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[    19] dose 1.0 [0.1563, 0.12, 0.1035]
+[    25] 0 held block loss: map's down 0.0549 -> solved 0.0377 (ridge 0.01) -> coded, leaving 0.0504
+[    34] dose 1.0 [0.2453, 0.2274, 0.2184]
+[    39] 1 held block loss: map's down 0.0623 -> solved 0.0548 (ridge 0.3) -> coded, leaving 0.0563
+[    48] dose 1.0 [0.293, 0.2772, 0.2736]
+[    53] 2 held block loss: map's down 0.0734 -> solved 0.0674 (ridge 0.1) -> coded, leaving 0.0690
+[    62] dose 1.0 [0.3517, 0.339, 0.3362]
+[    67] 3 held block loss: map's down 0.2107 -> solved 0.0815 (ridge 0.1) -> coded, leaving 0.0833
+[    75] dose 1.0 [0.3913, 0.3805, 0.3782]
+[    80] 4 held block loss: map's down 0.1002 -> solved 0.0933 (ridge 0.1) -> coded, leaving 0.0951
+[    88] dose 1.0 [0.4343, 0.4184, 0.4055]
+[    94] 5 held block loss: map's down 0.1132 -> solved 0.1069 (ridge 0.3) -> coded, leaving 0.1083
+[   102] dose 0.5 [0.4258, 0.4028, 0.4037]
+[   107] 6 held block loss: map's down 0.1174 -> solved 0.1105 (ridge 0.1) -> coded, leaving 0.1135
+[   114] dose 0.5 [0.4735, 0.4588, 0.4632]
+[   119] 7 held block loss: map's down 0.1252 -> solved 0.1161 (ridge 0.1) -> coded, leaving 0.1201
+[   127] dose 1.0 [0.4957, 0.4665, 0.4662]
+[   132] 8 held block loss: map's down 0.1244 -> solved 0.1146 (ridge 0.1) -> coded, leaving 0.1164
+[   139] dose 0.5 [0.5134, 0.5029, 0.5042]
+[   144] 9 held block loss: map's down 0.1250 -> solved 0.1183 (ridge 0.1) -> coded, leaving 0.1214
+[   152] dose 1.0 [0.5605, 0.5423, 0.5351]
+[   157] 10 held block loss: map's down 0.1268 -> solved 0.1198 (ridge 0.1) -> coded, leaving 0.1212
+[   164] dose 0.0 [0.5856, 0.5924, 0.605]
+[   169] 11 held block loss: map's down 0.1265 -> solved 0.1211 (ridge 0.1) -> coded, leaving 0.1265
+[   177] dose 0.5 [0.6376, 0.6279, 0.6291]
+[   181] 12 held block loss: map's down 0.1211 -> solved 0.1132 (ridge 0.1) -> coded, leaving 0.1171
+[   188] dose 1.0 [0.7382, 0.7217, 0.717]
+[   193] 13 held block loss: map's down 0.1253 -> solved 0.1163 (ridge 0.1) -> coded, leaving 0.1178
+[   200] dose 1.0 [0.7929, 0.7698, 0.7537]
+[   205] 14 held block loss: map's down 0.1270 -> solved 0.1197 (ridge 0.1) -> coded, leaving 0.1210
+[   211] dose 1.0 [0.7895, 0.7502, 0.7194]
+[   216] 15 held block loss: map's down 0.1258 -> solved 0.1192 (ridge 0.1) -> coded, leaving 0.1203
+[   222] dose 0.5 [0.7375, 0.7354, 0.7449]
+[   226] 16 held block loss: map's down 0.1322 -> solved 0.1260 (ridge 0.1) -> coded, leaving 0.1284
+[   232] dose 0.5 [0.7585, 0.7467, 0.7541]
+[   237] 17 held block loss: map's down 0.1391 -> solved 0.1309 (ridge 0.1) -> coded, leaving 0.1340
+[   242] dose 1.0 [0.8001, 0.7892, 0.7871]
+[   247] 18 held block loss: map's down 0.1325 -> solved 0.1246 (ridge 0.1) -> coded, leaving 0.1256
+[   253] dose 0.5 [0.8361, 0.8357, 0.8414]
+[   257] 19 held block loss: map's down 0.1366 -> solved 0.1315 (ridge 0.1) -> coded, leaving 0.1335
+[   262] dose 0.5 [0.8688, 0.8635, 0.8638]
+[   267] 20 held block loss: map's down 0.1408 -> solved 0.1345 (ridge 0.1) -> coded, leaving 0.1369
+[   272] dose 0.5 [0.9032, 0.9015, 0.9069]
+[   276] 21 held block loss: map's down 0.1408 -> solved 0.1342 (ridge 0.1) -> coded, leaving 0.1371
+[   281] dose 0.5 [0.9698, 0.9681, 0.9784]
+[   285] 22 held block loss: map's down 0.1370 -> solved 0.1300 (ridge 0.1) -> coded, leaving 0.1339
+[   290] dose 0.5 [1.025, 1.0241, 1.0352]
+[   294] 23 held block loss: map's down 0.1503 -> solved 0.1424 (ridge 0.1) -> coded, leaving 0.1465
+[   299] dose 0.5 [1.1116, 1.1046, 1.1088]
+[   303] 24 held block loss: map's down 0.1326 -> solved 0.1267 (ridge 0.1) -> coded, leaving 0.1298
+[   307] dose 0.5 [1.1654, 1.1596, 1.1656]
+[   312] 25 held block loss: map's down 0.1417 -> solved 0.1360 (ridge 0.1) -> coded, leaving 0.1387
+[   316] dose 1.0 [1.232, 1.216, 1.2113]
+[   321] 26 held block loss: map's down 0.1571 -> solved 0.1510 (ridge 0.1) -> coded, leaving 0.1527
+[   324] dose 0.5 [1.296, 1.2911, 1.2937]
+[   328] 27 held block loss: map's down 0.1676 -> solved 0.1629 (ridge 0.3) -> coded, leaving 0.1662
+[   332] dose 0.5 [1.3591, 1.3557, 1.3607]
+[   336] 28 held block loss: map's down 0.1620 -> solved 0.1572 (ridge 0.3) -> coded, leaving 0.1601
+[   339] dose 0.5 [1.4694, 1.4658, 1.4707]
+[   344] 29 held block loss: map's down 0.1484 -> solved 0.1431 (ridge 0.3) -> coded, leaving 0.1460
+[   347] dose 0.5 [1.5411, 1.5313, 1.5374]
+[   352] 30 held block loss: map's down 0.1419 -> solved 0.1368 (ridge 0.1) -> coded, leaving 0.1388
+[   355] dose 0.0 [1.6432, 1.6673, 1.724]
+[   361] 31 held block loss: map's down 0.2145 -> solved 0.1972 (ridge 0.01) -> coded, leaving 0.2151
+[   370] SEQ KL val/train 1.8393 1.7386 CE excess 1.8079 1.6846

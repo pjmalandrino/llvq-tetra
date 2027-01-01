@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 746.74it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1585.65it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   14] setup
+[   16] gram of the fresh errors in the stream done
+[   33] all true KL 2.0262 final rel err 0.3721
+[   44] all frozen KL 5.2344 final rel err 0.9343
+[   55] mlp true KL 0.8274 final rel err 0.2014
+[   64] mlp frozen KL 1.9671 final rel err 0.4753
+[   77] attn true KL 1.3016 final rel err 0.2925
+[   85] attn frozen KL 2.4298 final rel err 0.6075
+[  327] S 1.5415 mlp 0.8609 attn 0.6806 sum of final rel err 0.52 mlp 0.2646 attn 0.2554

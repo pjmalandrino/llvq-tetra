@@ -1,0 +1,23 @@
+Thu Dec 31 18:47:39 CET 2026
+18:47  up 42 days, 12:09, 1 user, load averages: 2.10 2.18 2.12
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1043.66it/s]
+[    8.5] started
+[   98.9] coded block done
+[  133.2] gate2 build: q 0.0e+00
+[  133.2] gate2 build: k 0.0e+00
+[  133.2] gate2 build: v 0.0e+00
+[  133.2] gate2 build: o 0.0e+00
+[  133.2] gate2 build: gate 0.0e+00
+[  133.2] gate2 build: up 0.0e+00
+[  133.2] gate2 build: down 0.0e+00
+[  133.2] gate2 build: channels kept that differ 0.0e+00
+[  133.2] gate2 build: turn T 0.0e+00
+[  133.2] gate2 build: stored value 0.0e+00
+[  133.2] gate2 480: ORIG against PAIR 0.0e+00
+[  133.2] gate2 480: FROZEN against PAIR 0.0e+00
+[  133.2] gate2 480 again after 360: SOLO 0.0e+00
+[  133.2] gate2 480 again after 360: ORIG 0.0e+00
+[  133.2] gate2 480 again after 360: FROZEN 0.0e+00
+[  133.2] gate2 480 again after 360: PAIR 0.0e+00
+[  133.2] gate2 480 again after 360: one-token term 0.0e+00
+[  133.2] gate2 PASS 133 s, peak RSS 2.97 GB, GPU 10.69 GB

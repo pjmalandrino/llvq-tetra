@@ -1,0 +1,127 @@
+ok   the shape decides: ISO damped, the coder's errors amplified | {'V0': 'HOLDS', 'U1': 'HOLDS', 'U1L': 'HOLDS', 'U2': 'HOLDS', 'U2h': 'HOLDS', 'U3': 'HOLDS'} 
+  full print of this case (planted numbers, not measurements):
+    V0 windows 16. COD against T/dose.npz, worst window and network 0.0e+00 nat (hidden error 0.0e+00 relative, reported). By source COD, ISO, PERM, NAT, OUT: a = -1 identity 1.0e-07, 1.0e-07, 1.0e-07, 1.0e-07, 1.0e-07; norm against the coder's error 1.0e-07, 1.0e-07, 1.0e-07, 1.0e-07, 1.0e-07 relative. NOT FINITE: none. Positions of a source replaced by the ISO draw, PERM and NAT: [0, 0]: HOLDS
+    DOSE 0.03. L = mean KL to the original, nat; H = relative hidden error at the last state; the other places: after block 6, after block 13, after block 20
+      COD  a -1  L 0.00086 [0.00082, 0.00091]  top-1 0.5000  cross-entropy 4.0000  H 0.00900 [0.00851, 0.00952]  other places 0.00900  0.00900  0.00900
+      COD  a +0  L 0.00267 [0.00253, 0.00280]  top-1 0.5000  cross-entropy 4.0000  H 0.02679 [0.02548, 0.02821]  other places 0.02679  0.02679  0.02679
+      ISO  a -1  L 0.00087 [0.00083, 0.00092]  top-1 0.5000  cross-entropy 4.0000  H 0.00869 [0.00834, 0.00906]  other places 0.00869  0.00869  0.00869
+      ISO  a +0  L 0.00062 [0.00059, 0.00065]  top-1 0.5000  cross-entropy 4.0000  H 0.00625 [0.00597, 0.00658]  other places 0.00625  0.00625  0.00625
+      PERM a -1  L 0.00090 [0.00084, 0.00095]  top-1 0.5000  cross-entropy 4.0000  H 0.00882 [0.00834, 0.00931]  other places 0.00882  0.00882  0.00882
+      PERM a +0  L 0.00179 [0.00169, 0.00190]  top-1 0.5000  cross-entropy 4.0000  H 0.01761 [0.01669, 0.01858]  other places 0.01761  0.01761  0.01761
+      NAT  a -1  L 0.00089 [0.00085, 0.00093]  top-1 0.5000  cross-entropy 4.0000  H 0.00904 [0.00866, 0.00952]  other places 0.00904  0.00904  0.00904
+      NAT  a +0  L 0.00135 [0.00128, 0.00141]  top-1 0.5000  cross-entropy 4.0000  H 0.01336 [0.01270, 0.01407]  other places 0.01336  0.01336  0.01336
+      OUT  a -1  L 0.00087 [0.00082, 0.00092]  top-1 0.5000  cross-entropy 4.0000  H 0.00885 [0.00837, 0.00934]  other places 0.00885  0.00885  0.00885
+      OUT  a +0  L 0.00045 [0.00043, 0.00048]  top-1 0.5000  cross-entropy 4.0000  H 0.00435 [0.00415, 0.00457]  other places 0.00435  0.00435  0.00435
+      COD  A = L(0) / L(-1) 3.109 [3.032, 3.190]   A_h 2.976 [2.868, 3.089]   R = L(0) - L(-1) +0.00181 [+0.00171, +0.00190]   above 1 on 16 and 16 of 16 windows
+      ISO  A = L(0) / L(-1) 0.710 [0.687, 0.732]   A_h 0.719 [0.694, 0.742]   R = L(0) - L(-1) -0.00025 [-0.00028, -0.00023]   above 1 on 0 and 0 of 16 windows
+      PERM A = L(0) / L(-1) 1.999 [1.933, 2.069]   A_h 1.997 [1.943, 2.053]   R = L(0) - L(-1) +0.00089 [+0.00083, +0.00097]   above 1 on 16 and 16 of 16 windows
+      NAT  A = L(0) / L(-1) 1.519 [1.470, 1.569]   A_h 1.479 [1.425, 1.534]   R = L(0) - L(-1) +0.00046 [+0.00042, +0.00050]   above 1 on 16 and 16 of 16 windows
+      OUT  A = L(0) / L(-1) 0.520 [0.504, 0.537]   A_h 0.492 [0.474, 0.509]   R = L(0) - L(-1) -0.00042 [-0.00045, -0.00039]   above 1 on 0 and 0 of 16 windows
+    DOSE 0.3. L = mean KL to the original, nat; H = relative hidden error at the last state; the other places: after block 6, after block 13, after block 20
+      COD  a -1  L 0.08969 [0.08566, 0.09399]  top-1 0.5000  cross-entropy 4.0000  H 0.08769 [0.08311, 0.09288]  other places 0.08769  0.08769  0.08769
+      COD  a +0  L 0.53272 [0.49778, 0.57272]  top-1 0.5000  cross-entropy 4.0000  H 0.53444 [0.50406, 0.56800]  other places 0.53444  0.53444  0.53444
+      ISO  a -1  L 0.09040 [0.08512, 0.09581]  top-1 0.5000  cross-entropy 4.0000  H 0.08904 [0.08405, 0.09475]  other places 0.08904  0.08904  0.08904
+      ISO  a +0  L 0.06300 [0.06032, 0.06593]  top-1 0.5000  cross-entropy 4.0000  H 0.06215 [0.05965, 0.06470]  other places 0.06215  0.06215  0.06215
+      PERM a -1  L 0.08753 [0.08294, 0.09233]  top-1 0.5000  cross-entropy 4.0000  H 0.08809 [0.08334, 0.09367]  other places 0.08809  0.08809  0.08809
+      PERM a +0  L 0.17570 [0.16759, 0.18397]  top-1 0.5000  cross-entropy 4.0000  H 0.17802 [0.16987, 0.18668]  other places 0.17802  0.17802  0.17802
+      NAT  a -1  L 0.09085 [0.08616, 0.09613]  top-1 0.5000  cross-entropy 4.0000  H 0.09070 [0.08497, 0.09727]  other places 0.09070  0.09070  0.09070
+      NAT  a +0  L 0.13255 [0.12526, 0.14029]  top-1 0.5000  cross-entropy 4.0000  H 0.13468 [0.12888, 0.14175]  other places 0.13468  0.13468  0.13468
+      OUT  a -1  L 0.09001 [0.08563, 0.09466]  top-1 0.5000  cross-entropy 4.0000  H 0.08935 [0.08524, 0.09399]  other places 0.08935  0.08935  0.08935
+      OUT  a +0  L 0.04528 [0.04316, 0.04761]  top-1 0.5000  cross-entropy 4.0000  H 0.04573 [0.04359, 0.04803]  other places 0.04573  0.04573  0.04573
+      COD  A = L(0) / L(-1) 5.939 [5.763, 6.134]   A_h 6.095 [5.923, 6.262]   R = L(0) - L(-1) +0.44303 [+0.41200, +0.47907]   above 1 on 16 and 16 of 16 windows
+      ISO  A = L(0) / L(-1) 0.697 [0.676, 0.719]   A_h 0.698 [0.679, 0.717]   R = L(0) - L(-1) -0.02740 [-0.03064, -0.02405]   above 1 on 0 and 0 of 16 windows
+      PERM A = L(0) / L(-1) 2.007 [1.940, 2.079]   A_h 2.021 [1.964, 2.082]   R = L(0) - L(-1) +0.08817 [+0.08255, +0.09345]   above 1 on 16 and 16 of 16 windows
+      NAT  A = L(0) / L(-1) 1.459 [1.422, 1.499]   A_h 1.485 [1.434, 1.542]   R = L(0) - L(-1) +0.04170 [+0.03791, +0.04553]   above 1 on 16 and 16 of 16 windows
+      OUT  A = L(0) / L(-1) 0.503 [0.495, 0.511]   A_h 0.512 [0.494, 0.530]   R = L(0) - L(-1) -0.04473 [-0.04730, -0.04232]   above 1 on 0 and 0 of 16 windows
+    DOSE 1. L = mean KL to the original, nat; H = relative hidden error at the last state; the other places: after block 6, after block 13, after block 20
+      COD  a -1  L 0.98184 [0.93705, 1.02893]  top-1 0.5000  cross-entropy 4.0000  H 0.29957 [0.28329, 0.31629]  other places 0.29957  0.29957  0.29957
+      COD  a +0  L 4.87634 [4.62549, 5.16063]  top-1 0.5000  cross-entropy 4.0000  H 1.51947 [1.44768, 1.60489]  other places 1.51947  1.51947  1.51947
+      ISO  a -1  L 1.00488 [0.95284, 1.05607]  top-1 0.5000  cross-entropy 4.0000  H 0.29631 [0.27838, 0.31739]  other places 0.29631  0.29631  0.29631
+      ISO  a +0  L 1.97541 [1.89103, 2.07061]  top-1 0.5000  cross-entropy 4.0000  H 0.59395 [0.56336, 0.62525]  other places 0.59395  0.59395  0.59395
+      PERM a -1  L 0.96703 [0.92286, 1.01733]  top-1 0.5000  cross-entropy 4.0000  H 0.29588 [0.27909, 0.31426]  other places 0.29588  0.29588  0.29588
+      PERM a +0  L 1.96623 [1.86602, 2.07802]  top-1 0.5000  cross-entropy 4.0000  H 0.59790 [0.57041, 0.62611]  other places 0.59790  0.59790  0.59790
+      NAT  a -1  L 0.97435 [0.92299, 1.02740]  top-1 0.5000  cross-entropy 4.0000  H 0.29878 [0.28428, 0.31457]  other places 0.29878  0.29878  0.29878
+      NAT  a +0  L 1.50454 [1.43422, 1.58191]  top-1 0.5000  cross-entropy 4.0000  H 0.44737 [0.42322, 0.47236]  other places 0.44737  0.44737  0.44737
+      OUT  a -1  L 0.99007 [0.95311, 1.02741]  top-1 0.5000  cross-entropy 4.0000  H 0.30201 [0.28498, 0.32061]  other places 0.30201  0.30201  0.30201
+      OUT  a +0  L 0.49778 [0.47620, 0.52056]  top-1 0.5000  cross-entropy 4.0000  H 0.15053 [0.14228, 0.15920]  other places 0.15053  0.15053  0.15053
+      COD  A = L(0) / L(-1) 4.967 [4.829, 5.093]   A_h 5.072 [4.914, 5.223]   R = L(0) - L(-1) +3.89450 [+3.68207, +4.13786]   above 1 on 16 and 16 of 16 windows
+      ISO  A = L(0) / L(-1) 1.966 [1.905, 2.033]   A_h 2.004 [1.936, 2.072]   R = L(0) - L(-1) +0.97053 [+0.91517, +1.03123]   above 1 on 16 and 16 of 16 windows
+      PERM A = L(0) / L(-1) 2.033 [2.005, 2.062]   A_h 2.021 [1.963, 2.086]   R = L(0) - L(-1) +0.99920 [+0.94140, +1.06149]   above 1 on 16 and 16 of 16 windows
+      NAT  A = L(0) / L(-1) 1.544 [1.475, 1.619]   A_h 1.497 [1.450, 1.545]   R = L(0) - L(-1) +0.53019 [+0.46856, +0.58837]   above 1 on 16 and 16 of 16 windows
+      OUT  A = L(0) / L(-1) 0.503 [0.492, 0.513]   A_h 0.498 [0.477, 0.519]   R = L(0) - L(-1) -0.49229 [-0.51156, -0.47173]   above 1 on 0 and 0 of 16 windows
+    VERDICTS (a bracket that contains 1 is NOT SEPARATED)
+      U1  dose .03, ISO: the response helps on the hidden error, A_h under 1: 0.719 [0.694, 0.742]: HOLDS
+      U1L dose .03, ISO: the response helps on the loss, A under 1: 0.710 [0.687, 0.732]: HOLDS
+      U2  dose .03: A(COD) / A(ISO) above 1: 4.382 [4.221, 4.555]: HOLDS
+      U2h dose .03: A_h(COD) / A_h(ISO) above 1: 4.139 [3.921, 4.366]: HOLDS
+      U3  dose 1: A(COD) / A(ISO) above 1: 2.526 [2.437, 2.619]: HOLDS
+    REPORTED, no verdict. The coder's errors against each other source, A(COD) / A(source), paired
+      loss, nat                          t 0.03 ISO 4.382 [4.221, 4.555]  PERM 1.555 [1.493, 1.616]  NAT 2.047 [1.976, 2.119]  OUT 5.979 [5.742, 6.227]
+      loss, nat                          t 0.3  ISO 8.523 [8.155, 8.890]  PERM 2.959 [2.815, 3.107]  NAT 4.071 [3.945, 4.226]  OUT 11.806 [11.392, 12.251]
+      loss, nat                          t 1    ISO 2.526 [2.437, 2.619]  PERM 2.443 [2.363, 2.518]  NAT 3.216 [3.074, 3.360]  OUT 9.878 [9.549, 10.217]
+      relative hidden error, last state  t 0.03 ISO 4.139 [3.921, 4.366]  PERM 1.490 [1.429, 1.555]  NAT 2.013 [1.922, 2.121]  OUT 6.048 [5.804, 6.316]
+      relative hidden error, last state  t 0.3  ISO 8.732 [8.388, 9.090]  PERM 3.016 [2.915, 3.123]  NAT 4.104 [3.871, 4.329]  OUT 11.908 [11.280, 12.541]
+      relative hidden error, last state  t 1    ISO 2.530 [2.421, 2.657]  PERM 2.510 [2.403, 2.620]  NAT 3.388 [3.238, 3.537]  OUT 10.176 [9.588, 10.800]
+    ORDER of the sources by A, largest first (finite ones), and the share of the 4,000 resamplings with the same order
+      loss, nat                          t 0.03 COD 3.109 > PERM 1.999 > NAT 1.519 > ISO 0.710 > OUT 0.520   (1.00)
+      loss, nat                          t 0.3  COD 5.939 > PERM 2.007 > NAT 1.459 > ISO 0.697 > OUT 0.503   (1.00)
+      loss, nat                          t 1    COD 4.967 > PERM 2.033 > ISO 1.966 > NAT 1.544 > OUT 0.503   (0.96)
+      relative hidden error, last state  t 0.03 COD 2.976 > PERM 1.997 > NAT 1.479 > ISO 0.719 > OUT 0.492   (1.00)
+      relative hidden error, last state  t 0.3  COD 6.095 > PERM 2.021 > NAT 1.485 > ISO 0.698 > OUT 0.512   (1.00)
+      relative hidden error, last state  t 1    COD 5.072 > PERM 2.021 > ISO 2.004 > NAT 1.497 > OUT 0.498   (0.69)
+    WHAT A BLOCK DOES TO THE ERROR IT READS, a = 0. Median over positions, mean over the groups of a quarter of the depth (groups 2 to 55): blocks 1-6; blocks 7-13; blocks 14-20; blocks 21-27
+      t 0.03 COD  cos(error read, response) +0.300 [+0.298, +0.302]  +0.299 [+0.299, +0.300]  +0.299 [+0.298, +0.301]  +0.301 [+0.300, +0.302]
+                  |error + response| / |error| 1.0999 [1.0998, 1.1001]  1.0999 [1.0998, 1.1000]  1.1000 [1.0999, 1.1001]  1.1000 [1.0999, 1.1002]   groups where it shrinks the error 0 of 54
+      t 0.03 ISO  cos(error read, response) -0.200 [-0.201, -0.199]  -0.200 [-0.201, -0.199]  -0.200 [-0.201, -0.199]  -0.199 [-0.200, -0.198]
+                  |error + response| / |error| 0.9500 [0.9499, 0.9502]  0.9500 [0.9499, 0.9501]  0.9500 [0.9499, 0.9502]  0.9501 [0.9499, 0.9502]   groups where it shrinks the error 54 of 54
+      t 0.03 PERM cos(error read, response) +0.100 [+0.099, +0.102]  +0.100 [+0.099, +0.101]  +0.101 [+0.099, +0.102]  +0.100 [+0.098, +0.101]
+                  |error + response| / |error| 1.0500 [1.0499, 1.0502]  1.0500 [1.0500, 1.0501]  1.0501 [1.0499, 1.0502]  1.0500 [1.0498, 1.0501]   groups where it shrinks the error 0 of 54
+      t 0.03 NAT  cos(error read, response) +0.201 [+0.199, +0.202]  +0.199 [+0.197, +0.200]  +0.200 [+0.199, +0.202]  +0.200 [+0.198, +0.201]
+                  |error + response| / |error| 1.0799 [1.0798, 1.0800]  1.0800 [1.0799, 1.0801]  1.0800 [1.0798, 1.0801]  1.0800 [1.0799, 1.0801]   groups where it shrinks the error 0 of 54
+      t 0.03 OUT  cos(error read, response) +0.000 [-0.001, +0.002]  +0.001 [+0.000, +0.002]  -0.001 [-0.002, +0.000]  +0.001 [+0.000, +0.002]
+                  |error + response| / |error| 1.0000 [0.9999, 1.0001]  0.9999 [0.9998, 1.0000]  0.9999 [0.9999, 1.0000]  1.0001 [0.9999, 1.0002]   groups where it shrinks the error 35 of 54
+      t 1    COD  cos(error read, response) +0.300 [+0.298, +0.302]  +0.300 [+0.299, +0.302]  +0.299 [+0.298, +0.301]  +0.300 [+0.298, +0.302]
+                  |error + response| / |error| 1.1001 [1.1000, 1.1002]  1.1001 [1.1000, 1.1003]  1.1001 [1.0999, 1.1002]  1.1001 [1.1000, 1.1002]   groups where it shrinks the error 0 of 54
+      t 1    ISO  cos(error read, response) -0.200 [-0.201, -0.199]  -0.200 [-0.201, -0.199]  -0.199 [-0.201, -0.197]  -0.200 [-0.201, -0.199]
+                  |error + response| / |error| 0.9500 [0.9499, 0.9501]  0.9499 [0.9498, 0.9500]  0.9500 [0.9498, 0.9501]  0.9500 [0.9499, 0.9501]   groups where it shrinks the error 54 of 54
+      t 1    PERM cos(error read, response) +0.101 [+0.100, +0.102]  +0.100 [+0.098, +0.101]  +0.100 [+0.099, +0.101]  +0.100 [+0.098, +0.101]
+                  |error + response| / |error| 1.0501 [1.0500, 1.0502]  1.0500 [1.0499, 1.0501]  1.0499 [1.0498, 1.0500]  1.0500 [1.0499, 1.0501]   groups where it shrinks the error 0 of 54
+      t 1    NAT  cos(error read, response) +0.199 [+0.198, +0.201]  +0.199 [+0.198, +0.201]  +0.201 [+0.200, +0.203]  +0.200 [+0.198, +0.201]
+                  |error + response| / |error| 1.0800 [1.0799, 1.0802]  1.0800 [1.0799, 1.0801]  1.0800 [1.0798, 1.0801]  1.0800 [1.0799, 1.0802]   groups where it shrinks the error 0 of 54
+      t 1    OUT  cos(error read, response) -0.000 [-0.001, +0.001]  -0.001 [-0.003, -0.000]  -0.000 [-0.002, +0.001]  +0.000 [-0.001, +0.002]
+                  |error + response| / |error| 1.0000 [0.9999, 1.0001]  1.0001 [0.9999, 1.0002]  0.9999 [0.9997, 1.0000]  1.0000 [0.9999, 1.0001]   groups where it shrinks the error 32 of 54
+    WHAT THE SOURCES LOOK LIKE. Cosines, same medians and quarters (group 1 left out)
+      COD  cos with the clean stream    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      COD  cos with the clean output    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      COD  cos with the coder's error   +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      COD  |sum of the 55 sources| / sqrt(sum of their squared norms) 1.000 [1.000, 1.000]
+      ISO  cos with the clean stream    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      ISO  cos with the clean output    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      ISO  cos with the coder's error   +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      ISO  |sum of the 55 sources| / sqrt(sum of their squared norms) 1.000 [1.000, 1.000]
+      PERM cos with the clean stream    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      PERM cos with the clean output    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      PERM cos with the coder's error   +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      PERM |sum of the 55 sources| / sqrt(sum of their squared norms) 1.000 [1.000, 1.000]
+      NAT  cos with the clean stream    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      NAT  cos with the clean output    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      NAT  cos with the coder's error   +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      NAT  |sum of the 55 sources| / sqrt(sum of their squared norms) 1.000 [1.000, 1.000]
+      OUT  cos with the clean stream    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      OUT  cos with the clean output    +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      OUT  cos with the coder's error   +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]  +0.100 [+0.100, +0.100]
+      OUT  |sum of the 55 sources| / sqrt(sum of their squared norms) 1.000 [1.000, 1.000]
+ok   ISO amplified, but less | {'V0': 'HOLDS', 'U1': 'KILLED', 'U1L': 'KILLED', 'U2': 'HOLDS', 'U2h': 'HOLDS', 'U3': 'HOLDS'} 
+ok   ISO amplified more | {'V0': 'HOLDS', 'U1': 'KILLED', 'U1L': 'KILLED', 'U2': 'KILLED', 'U2h': 'KILLED', 'U3': 'KILLED'} 
+ok   the shape does not matter | {'V0': 'HOLDS', 'U1': 'KILLED', 'U1L': 'KILLED', 'U2': 'NOT SEPARATED', 'U2h': 'NOT SEPARATED', 'U3': 'NOT SEPARATED'} 
+ok   no response effect for ISO | {'V0': 'HOLDS', 'U1': 'NOT SEPARATED', 'U1L': 'NOT SEPARATED', 'U2': 'HOLDS', 'U2h': 'HOLDS', 'U3': 'HOLDS'} 
+ok   loss and hidden error disagree | {'V0': 'HOLDS', 'U1': 'HOLDS', 'U1L': 'KILLED', 'U2': 'HOLDS', 'U2h': 'HOLDS', 'U3': 'KILLED'} 
+ok   U1 rests on one window | {'V0': 'HOLDS', 'U1': 'NOT SEPARATED', 'U1L': 'HOLDS', 'U2': 'HOLDS', 'U2h': 'HOLDS', 'U3': 'HOLDS'} 
+ok   ISO t = .03 a = 0 not finite | {'V0': 'HOLDS, SOME NOT FINITE', 'U1': 'NOT READ', 'U1L': 'NOT READ', 'U2': 'NOT READ', 'U2h': 'NOT READ', 'U3': 'HOLDS'} 
+ok   OUT t = 1 not finite: the lines are read | {'V0': 'HOLDS, SOME NOT FINITE', 'U1': 'HOLDS', 'U1L': 'HOLDS', 'U2': 'HOLDS', 'U2h': 'HOLDS', 'U3': 'HOLDS'} 
+ok   planted fault: COD .001 nat off T on one window | {'V0': 'FAILS'} 
+ok   planted fault: a = -1 identity 1e-3 off | {'V0': 'FAILS'} 
+ok   planted fault: a source 1e-3 too long | {'V0': 'FAILS'} 
+ok   planted fault: COD itself not finite | {'V0': 'FAILS'} 
+ok   seven edges: sides, brackets that touch 1, a missing bracket
+ALL OK

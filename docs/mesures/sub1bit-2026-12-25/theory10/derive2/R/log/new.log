@@ -1,0 +1,127 @@
+Thu Dec 31 12:25:48 CET 2026
+12:25  up 42 days,  5:47, 1 user, load averages: 0.92 0.98 0.72
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 974.66it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3155.98it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+rc=143 Thu Dec 31 12:26:55 CET 2026
+Thu Dec 31 12:41:22 CET 2026
+12:41  up 42 days,  6:03, 1 user, load averages: 1.04 1.29 1.23
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1003.38it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3638.78it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  138] new n00 windows 4 122 s 
+[  215] new n01 windows 4 199 s 
+[  289] new n02 windows 4 273 s 
+[  367] new n03 windows 4 351 s 
+[  438] new n04 windows 4 422 s 
+[  532] new n05 windows 4 516 s 
+[  605] new n06 windows 4 589 s 
+[  712] new n07 windows 4 696 s 
+[  818] new n08 windows 4 802 s 
+[  899] new n09 windows 4 883 s 
+[  986] new n10 windows 4 970 s 
+[ 1065] new n11 windows 4 1049 s 
+[ 1132] new n12 windows 4 1116 s 
+[ 1211] new n13 windows 4 1195 s 
+[ 1298] new n14 windows 4 1282 s 
+[ 1375] new n15 windows 4 1359 s 
+[ 1453] new n16 windows 4 1437 s 
+[ 1519] new n17 windows 4 1503 s 
+[ 1590] new n18 windows 4 1573 s 
+[ 1641] new n19 windows 4 1625 s 
+[ 1703] new n20 windows 4 1687 s 
+[ 1763] new n21 windows 4 1747 s 
+[ 1806] new n22 windows 4 1790 s 
+[ 1847] new n23 windows 4 1831 s 
+rc=143 Thu Dec 31 13:12:21 CET 2026
+Thu Dec 31 13:24:54 CET 2026
+13:24  up 42 days,  6:46, 1 user, load averages: 0.78 0.93 1.15
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1025.79it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3502.55it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   16] resumed at window 4
+[  125] new n00 windows 8 109 s 
+[  199] new n01 windows 8 183 s 
+[  272] new n02 windows 8 256 s 
+[  351] new n03 windows 8 335 s 
+[  434] new n04 windows 8 418 s 
+[  548] new n05 windows 8 532 s 
+[  616] new n06 windows 8 600 s 
+[  701] new n07 windows 8 686 s 
+[  789] new n08 windows 8 773 s 
+[  867] new n09 windows 8 851 s 
+[  942] new n10 windows 8 926 s 
+[ 1017] new n11 windows 8 1001 s 
+[ 1070] new n12 windows 8 1054 s 
+[ 1132] new n13 windows 8 1117 s 
+[ 1202] new n14 windows 8 1186 s 
+[ 1265] new n15 windows 8 1249 s 
+[ 1333] new n16 windows 8 1317 s 
+[ 1391] new n17 windows 8 1375 s 
+[ 1448] new n18 windows 8 1433 s 
+[ 1492] new n19 windows 8 1476 s 
+[ 1554] new n20 windows 8 1538 s 
+[ 1605] new n21 windows 8 1589 s 
+[ 1640] new n22 windows 8 1624 s 
+[ 1673] new n23 windows 8 1657 s 
+rc=143 Thu Dec 31 13:52:57 CET 2026
+Thu Dec 31 13:56:25 CET 2026
+13:56  up 42 days,  7:18, 1 user, load averages: 2.64 1.44 0.99
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1085.58it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3486.05it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   16] resumed at window 8
+[  101] new n00 windows 12 85 s 
+[  165] new n01 windows 12 149 s 
+[  238] new n02 windows 12 222 s 
+[  329] new n03 windows 12 313 s 
+[  412] new n04 windows 12 396 s 
+[  508] new n05 windows 12 492 s 
+[  574] new n06 windows 12 558 s 
+[  656] new n07 windows 12 640 s 
+[  740] new n08 windows 12 724 s 
+[  817] new n09 windows 12 801 s 
+[  893] new n10 windows 12 877 s 
+[  970] new n11 windows 12 954 s 
+[ 1023] new n12 windows 12 1007 s 
+[ 1087] new n13 windows 12 1071 s 
+[ 1159] new n14 windows 12 1143 s 
+[ 1224] new n15 windows 12 1208 s 
+[ 1293] new n16 windows 12 1277 s 
+[ 1351] new n17 windows 12 1335 s 
+[ 1408] new n18 windows 12 1392 s 
+[ 1453] new n19 windows 12 1437 s 
+[ 1516] new n20 windows 12 1500 s 
+[ 1574] new n21 windows 12 1558 s 
+[ 1617] new n22 windows 12 1601 s 
+[ 1657] new n23 windows 12 1641 s 
+[ 1761] new n00 windows 16 1745 s 
+[ 1850] new n01 windows 16 1834 s 
+[ 1935] new n02 windows 16 1919 s 
+[ 2020] new n03 windows 16 2004 s 
+[ 2102] new n04 windows 16 2086 s 
+[ 2215] new n05 windows 16 2199 s 
+[ 2290] new n06 windows 16 2274 s 
+[ 2375] new n07 windows 16 2359 s 
+[ 2463] new n08 windows 16 2447 s 
+[ 2542] new n09 windows 16 2526 s 
+[ 2618] new n10 windows 16 2602 s 
+[ 2696] new n11 windows 16 2680 s 
+[ 2750] new n12 windows 16 2734 s 
+[ 2815] new n13 windows 16 2799 s 
+[ 2885] new n14 windows 16 2869 s 
+[ 2949] new n15 windows 16 2933 s 
+[ 3018] new n16 windows 16 3002 s 
+[ 3076] new n17 windows 16 3060 s 
+[ 3134] new n18 windows 16 3118 s 
+[ 3178] new n19 windows 16 3162 s 
+[ 3240] new n20 windows 16 3224 s 
+[ 3292] new n21 windows 16 3276 s 
+[ 3328] new n22 windows 16 3312 s 
+[ 3362] new n23 windows 16 3346 s 
+[ 3362] DONE new
+rc=0 Thu Dec 31 14:52:31 CET 2026

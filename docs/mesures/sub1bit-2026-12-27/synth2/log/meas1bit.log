@@ -1,0 +1,11 @@
+Sat Dec 26 22:19:09 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1103.14it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3504.99it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   19] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   26] MEAS T neurons joint 1.1693 | over measured: S' 0.912 v1 1.043 v3 0.915 | true c 0.449 0.366 law c 0.402 0.374 null 0.776 0.591 energy true 0.895 0.649 law 0.88 0.72 a 0.406 0.431
+[   33] MEAS T product joint 1.9299 | over measured: S' 0.869 v1 1.03 v3 0.908 | true c 0.281 0.251 law c 0.252 0.258 null 0.695 0.482 energy true 0.875 0.683 law 0.798 0.71 a 0.54 0.605
+[   40] MEAS T mirror joint 3.1188 | over measured: S' 0.342 v1 0.559 v3 0.935 | true c 0.288 0.243 law c 0.259 0.225 null 0.53 0.369 energy true 1.713 1.346 law 1.332 1.322 a 0.966 0.916
+[   50] MEAS T gaus joint 1.8436 | over measured: S' 0.578 v1 0.939 v3 1.008 | true c 0.337 0.318 law c 0.309 0.305 null 0.692 0.465 energy true 1.154 0.709 law 1.018 0.741 a 0.916 0.762
+rc=0 Sat Dec 26 22:20:06 CET 2026

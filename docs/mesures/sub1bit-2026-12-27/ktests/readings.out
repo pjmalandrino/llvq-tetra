@@ -1,0 +1,28 @@
+(1) ID   gate Fro norm e'/e median 1.000 range 1.000-1.000 | (2a) coder H match, worst 0.0e+00 | k 
+(1) ID   up   Fro norm e'/e median 1.000 range 1.000-1.000 | (2a) coder H match, worst 0.0e+00 | k 
+(1) ID   down Fro norm e'/e median 1.000 range 1.000-1.000 | (2a) coder H match, worst 0.0e+00 | k 
+(1) ROT  gate Fro norm e'/e median 0.350 range 0.263-0.405 | (2a) coder H match, worst 4.4e-16 | k 
+(1) ROT  up   Fro norm e'/e median 0.343 range 0.261-0.417 | (2a) coder H match, worst 4.4e-16 | k 
+(1) ROT  down Fro norm e'/e median 0.476 range 0.179-0.565 | (2a) coder H match, worst 2.2e-16 | k 
+(1) SIGc gate Fro norm e'/e median 0.128 range 0.064-0.203 | (2a) coder H match, worst 4.4e-16 | k [44, 27, 34, 26, 35, 44, 43, 43, 37, 26, 23, 26, 26, 24, 20, 16, 13, 12, 15, 15, 16, 20, 23, 23, 24, 21, 12, 7]
+(1) SIGc up   Fro norm e'/e median 0.127 range 0.061-0.206 | (2a) coder H match, worst 2.2e-16 | k [44, 27, 34, 26, 35, 44, 43, 43, 37, 26, 23, 26, 26, 24, 20, 16, 13, 12, 15, 15, 16, 20, 23, 23, 24, 21, 12, 7]
+(1) SIGc down Fro norm e'/e median 0.181 range 0.005-0.274 | (2a) coder H match, worst 2.2e-16 | k [70, 78, 1, 68, 82, 107, 121, 99, 103, 94, 76, 75, 74, 77, 68, 66, 66, 56, 75, 67, 82, 61, 61, 56, 54, 27, 39, 2]
+(5) ID   doses {0.0: 4, 0.5: 11, 1.0: 13}, differs from ID on 0 blocks; solve down, held loss before 0.1864 after 0.1676, median share removed 0.086; refit gain on held-out KL (beta 0 minus chosen): sum 0.9402 median 0.01476
+(5) ROT  doses {0.0: 3, 0.5: 8, 1.0: 17}, differs from ID on 5 blocks; solve down, held loss before 0.1785 after 0.1619, median share removed 0.083; refit gain on held-out KL (beta 0 minus chosen): sum 1.0141 median 0.01436
+(5) SIGc doses {0.0: 3, 0.5: 9, 1.0: 16}, differs from ID on 4 blocks; solve down, held loss before 0.1787 after 0.1604, median share removed 0.093; refit gain on held-out KL (beta 0 minus chosen): sum 0.9487 median 0.01481
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 5538.40it/s]
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 5558.67it/s]
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 6146.75it/s]
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 6031.02it/s]
+ID   gate against ID, median of 28: Fro2 1.000 | (2b) clean stream 1.000 | (3) perturbed own 1.000 common 1.000 | r2 own 0.558 r2 common 0.558
+ID   up   against ID, median of 28: Fro2 1.000 | (2b) clean stream 1.000 | (3) perturbed own 1.000 common 1.000 | r2 own 0.562 r2 common 0.562
+(5) ID   neurons shared with ID, of 1482: median 1482.0, min 1482; |d|2/|h|2 median over blocks 0.1418, last block 0.0951
+ROT  gate against ID, median of 28: Fro2 0.122 | (2b) clean stream 0.577 | (3) perturbed own 0.992 common 0.992 | r2 own 0.987 r2 common 0.989
+ROT  up   against ID, median of 28: Fro2 0.118 | (2b) clean stream 0.585 | (3) perturbed own 0.989 common 0.993 | r2 own 0.984 r2 common 0.986
+(5) ROT  neurons shared with ID, of 1482: median 1440.0, min 1369; |d|2/|h|2 median over blocks 0.1355, last block 0.0894
+SIGc gate against ID, median of 28: Fro2 0.016 | (2b) clean stream 0.534 | (3) perturbed own 0.992 common 0.968 | r2 own 1.048 r2 common 1.033
+SIGc up   against ID, median of 28: Fro2 0.016 | (2b) clean stream 0.533 | (3) perturbed own 0.989 common 0.970 | r2 own 1.052 r2 common 1.036
+(5) SIGc neurons shared with ID, of 1482: median 1444.0, min 1373; |d|2/|h|2 median over blocks 0.1335, last block 0.0887
+(4) ID   gate+up coding error only: sum of 28 single KL 0.1288, all together 0.1401, joint/sum 1.087
+(4) ROT  gate+up coding error only: sum of 28 single KL 0.0648, all together 0.0665, joint/sum 1.026
+(4) SIGc gate+up coding error only: sum of 28 single KL 0.0550, all together 0.0547, joint/sum 0.995

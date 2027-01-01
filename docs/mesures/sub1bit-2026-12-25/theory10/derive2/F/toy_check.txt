@@ -1,0 +1,23 @@
+A. two branches, L = log cosh(z / 2)
+     b      z real   z fixed   L real    L fixed   sum solo  gap real   gap fixed  L fixed - L real
+   0.03   0.980000  1.030000  0.115533  0.127134  0.120227 -0.004694  +0.006907  +0.011602
+ok   real z = 1 + b - .05: 0.0e+00
+ok   fixed z = 1 + b, so z real - z fixed is the cross term -.05 exactly: 4.2e-17
+ok   one branch alone: fixed = real: 0.0e+00
+ok   first branch fixed, second live = real (clean input): 0.0e+00
+ok   second branch fixed, first live = both fixed: 0.0e+00
+   0.07   1.020000  1.070000  0.124775  0.136765  0.120727 +0.004048  +0.016038  +0.011990
+ok   real z = 1 + b - .05: 0.0e+00
+ok   fixed z = 1 + b, so z real - z fixed is the cross term -.05 exactly: 4.2e-17
+ok   one branch alone: fixed = real: 0.0e+00
+ok   first branch fixed, second live = real (clean input): 0.0e+00
+ok   second branch fixed, first live = both fixed: 0.0e+00
+B. random residual network, 8 groups, width 16, 5 positions, first position stored
+ok   all fixed against the definition by hand: 4.0e-15
+     distance fixed to real 1.493, real to clean 5.604: the two models differ, the check is not empty
+ok   each group alone: fixed = real: 0.0e+00
+ok   group 1 fixed, rest live = real: 0.0e+00
+     planted bug, sources read on the damaged stream: gives the real model (3.5e-15), 1.493 away from the fixed one
+C. variant sets
+     {'REAL': 0, 'FS': 55, 'FS_early': 27, 'FS_late': 28, 'FS_attn': 27, 'FS_mlp': 28}
+ALL OK

@@ -1,0 +1,132 @@
+windows used 16
+
+== REAL model: panel, C, GN, then NL and its parts (window SE), shares |part| / (|orig| + |transport| + |direct|)
+  q08s C  +11.83 GN  +0.07 | NL  +11.75(2.26) orig  +53.12(12.16) transport  -52.85(12.11) direct  +11.48(1.86) resp  -41.37(11.87) | 0.45 / 0.45 / 0.10 | closure -0.007
+  q04h C   -3.13 GN  +1.30 | NL   -4.47(0.86) orig   -2.12(2.32) transport   +3.36(2.22) direct   -5.71(0.98) resp   -2.35(2.46) | 0.19 / 0.30 / 0.51 | closure -0.044
+  q07s C   -7.07 GN  -6.71 | NL   -0.48(2.17) orig   +6.49(6.80) transport   -3.81(6.90) direct   -3.16(1.71) resp   -6.97(7.50) | 0.48 / 0.28 / 0.23 | closure -0.118
+  q09h C   -5.09 GN  +0.43 | NL   -5.51(1.50) orig  +20.12(9.81) transport  -19.98(9.28) direct   -5.64(1.58) resp  -25.62(9.91) | 0.44 / 0.44 / 0.12 | closure +0.013
+  q12s C   +5.49 GN  -0.87 | NL   +6.35(1.34) orig   +1.01(2.06) transport   -1.19(2.03) direct   +6.53(1.34) resp   +5.34(2.33) | 0.12 / 0.14 / 0.75 | closure -0.016
+  q15h C   -5.47 GN  -1.22 | NL   -4.11(1.59) orig  +16.11(12.38) transport  -14.62(12.20) direct   -5.59(1.90) resp  -20.21(12.90) | 0.44 / 0.40 / 0.15 | closure +0.149
+  q15s C   -4.94 GN  -0.88 | NL   -4.25(1.72) orig  +14.32(10.03) transport  -13.46(10.15) direct   -5.11(1.35) resp  -18.57(10.14) | 0.44 / 0.41 / 0.16 | closure -0.181
+  q11s C   -4.41 GN  -0.32 | NL   -4.01(1.13) orig   +0.06(3.14) transport   -1.18(3.13) direct   -2.89(0.86) resp   -4.07(3.45) | 0.02 / 0.29 / 0.70 | closure +0.086
+  q14s C   -1.94 GN  +2.40 | NL   -4.34(1.36) orig   +6.26(1.94) transport   -4.98(1.94) direct   -5.62(1.56) resp  -10.60(2.47) | 0.37 / 0.30 / 0.33 | closure -0.013
+  q13s C   +7.39 GN  +0.30 | NL   +6.77(2.47) orig  +18.31(6.40) transport  -17.01(6.71) direct   +5.47(1.99) resp  -11.54(6.98) | 0.45 / 0.42 / 0.13 | closure -0.326
+  q07h C  -11.23 GN  -8.82 | NL   -0.86(1.96) orig  -15.66(14.35) transport  +18.94(14.66) direct   -4.14(2.11) resp  +14.80(13.01) | 0.40 / 0.49 / 0.11 | closure +1.548
+  q03s C   +2.61 GN  +0.06 | NL   +2.59(2.13) orig   -0.69(7.06) transport   +0.46(7.16) direct   +2.82(1.87) resp   +3.28(7.83) | 0.17 / 0.12 / 0.71 | closure +0.039
+  closure GN + NL - C: mean |gap| 0.212, rms gap / rms C 0.070
+
+== MAP model: panel, C, GN, then NL and its parts (window SE), shares |part| / (|orig| + |transport| + |direct|)
+  q08s C   +4.65 GN  +0.25 | NL   +4.38(1.20) orig  +41.44(9.18) transport  -41.54(9.18) direct   +4.48(1.43) resp  -37.06(8.87) | 0.47 / 0.47 / 0.05 | closure -0.016
+  q04h C   +0.24 GN  +2.65 | NL   -2.44(0.87) orig   -3.52(2.30) transport   +3.37(1.79) direct   -2.29(0.74) resp   +1.08(2.17) | 0.38 / 0.37 / 0.25 | closure -0.022
+  q07s C   -5.72 GN  -5.91 | NL   +0.20(1.03) orig   +3.31(7.81) transport   -0.86(7.60) direct   -2.25(0.81) resp   -3.11(7.63) | 0.52 / 0.13 / 0.35 | closure +0.006
+  q09h C   -7.84 GN  +0.28 | NL   -8.30(1.58) orig   +3.66(2.23) transport   -4.90(2.24) direct   -7.07(1.21) resp  -11.96(2.86) | 0.23 / 0.31 / 0.45 | closure -0.181
+  q12s C   +4.11 GN  -0.25 | NL   +4.38(1.06) orig   +3.61(1.93) transport   -3.08(1.78) direct   +3.85(0.96) resp   +0.77(1.63) | 0.34 / 0.29 / 0.37 | closure +0.014
+  q15h C   -3.31 GN  -1.05 | NL   -2.13(1.28) orig  +11.51(7.92) transport  -10.39(7.29) direct   -3.25(1.45) resp  -13.64(7.37) | 0.46 / 0.41 / 0.13 | closure +0.136
+  q15s C   -1.00 GN  -1.03 | NL   +0.09(0.54) orig  +17.05(7.88) transport  -16.68(7.72) direct   -0.28(0.62) resp  -16.95(8.05) | 0.50 / 0.49 / 0.01 | closure +0.073
+  q11s C   -1.37 GN  -0.55 | NL   -0.81(0.61) orig   +3.38(4.23) transport   -3.92(4.23) direct   -0.26(0.56) resp   -4.19(4.45) | 0.45 / 0.52 / 0.03 | closure +0.009
+  q14s C   -2.58 GN  +1.57 | NL   -4.15(0.77) orig   +4.65(2.24) transport   -4.84(2.12) direct   -3.96(0.82) resp   -8.81(2.18) | 0.35 / 0.36 / 0.29 | closure -0.003
+  q13s C   +2.56 GN  +1.69 | NL   +0.79(0.93) orig   +5.68(19.12) transport   -4.51(19.06) direct   -0.38(1.07) resp   -4.89(18.58) | 0.54 / 0.43 / 0.04 | closure -0.077
+  q07h C   -5.49 GN  -6.62 | NL   +2.55(2.03) orig  -21.39(16.29) transport  +24.68(15.68) direct   -0.74(1.28) resp  +23.94(14.94) | 0.46 / 0.53 / 0.02 | closure +1.412
+  q03s C   +1.50 GN  +0.19 | NL   +1.32(1.53) orig   +9.36(6.01) transport   -9.53(6.29) direct   +1.50(1.10) resp   -8.04(6.87) | 0.46 / 0.47 / 0.07 | closure +0.007
+  closure GN + NL - C: mean |gap| 0.163, rms gap / rms C 0.104
+
+== LINES, PRIMARY, step h = .2 for every part (point value decides; separated = the window bracket excludes the threshold)
+b1  panels with |resp| > |orig|, real (needs more than 6 of 12): 12 panels +9.00 [+5.00, +10.00] HOLDS, not separated | without q07 (10) +8.00 [+4.00, +8.00]
+b2  R1 map resp against real resp > 0: 12 panels +0.85 [+0.09, +0.88] HOLDS, separated | without q07 (10) +0.87 [+0.06, +0.90]
+b3  same sign, resp (needs 9, threshold 8.5): 12 panels +10.00 [+7.00, +12.00] HOLDS, not separated | without q07 (10) +8.00 [+6.00, +10.00]
+b4  R1 of real orig against real NL >= .8: 12 panels -9.50 [-20.18, -5.24] FAILS, separated | without q07 (10) -8.77 [-18.51, -4.86]
+m5  rms direct - rms transport (1e-3), small-context panels (8) > 0: -14.33 [-22.77, -6.95] FAILS, separated | without q07 -15.38 [-24.31, -7.36] | rms direct, transport 6.0 20.33
+m5  rms direct - rms transport (1e-3), half-context panels (4) > 0: -10.36 [-31.22, +0.77] FAILS, not separated | without q07 -8.77 [-26.82, +1.54] | rms direct, transport 5.31 15.68
+m6  R1 map orig against real orig > .5: 12 panels +0.83 [+0.15, +0.90] HOLDS, not separated | without q07 (10) +0.82 [+0.09, +0.91]
+m7  CENTRAL R1 map direct against real direct > 0: 12 panels +0.61 [+0.43, +0.69] HOLDS, separated | without q07 (10) +0.61 [+0.41, +0.71]
+m7  same sign, direct (needs 8, threshold 7.5): 12 panels +11.00 [+8.00, +12.00] HOLDS, separated | without q07 (10) +9.00 [+7.00, +10.00]
+m9  R1 map transport against real transport > 0: 12 panels +0.84 [+0.16, +0.90] HOLDS, separated | without q07 (10) +0.83 [+0.08, +0.92]
+x1  R1 of real direct alone against real NL > .3: 12 panels +0.92 [+0.80, +0.96] HOLDS, separated | without q07 (10) +0.97 [+0.93, +0.98]
+x2  r of real orig with real transport over panels < -.7: 12 panels -1.00 [-1.00, -0.99] | without q07 (10) -1.00 [-1.00, -1.00] | map 12 panels -1.00 [-1.00, -0.99] | without q07 (10) -1.00 [-1.00, -1.00]
+
+== beside: map part against real part: r, scale, R1, sign
+  NL        r 12 panels +0.77 [+0.59, +0.83] | without q07 (10) +0.81 [+0.62, +0.88] 
+             scale 12 panels +1.19 [+0.84, +1.35] | without q07 (10) +1.26 [+0.86, +1.51] 
+             R1 12 panels +0.57 [+0.32, +0.66] | without q07 (10) +0.60 [+0.35, +0.71] 
+             sign 12 panels +9.00 [+7.00, +12.00] | without q07 (10) +9.00 [+7.00, +10.00]
+  orig      r 12 panels +0.90 [+0.43, +0.94] | without q07 (10) +0.87 [+0.28, +0.95] 
+             scale 12 panels +1.14 [+0.60, +1.43] | without q07 (10) +1.22 [+0.56, +1.50] 
+             R1 12 panels +0.83 [+0.15, +0.90] | without q07 (10) +0.82 [+0.09, +0.91] 
+             sign 12 panels +11.00 [+7.00, +12.00] | without q07 (10) +9.00 [+6.00, +10.00]
+  transport r 12 panels +0.91 [+0.47, +0.95] | without q07 (10) +0.88 [+0.28, +0.96] 
+             scale 12 panels +1.12 [+0.60, +1.44] | without q07 (10) +1.21 [+0.55, +1.52] 
+             R1 12 panels +0.84 [+0.16, +0.90] | without q07 (10) +0.83 [+0.08, +0.92] 
+             sign 12 panels +11.00 [+7.00, +12.00] | without q07 (10) +9.00 [+6.00, +10.00]
+  direct    r 12 panels +0.82 [+0.67, +0.87] | without q07 (10) +0.83 [+0.67, +0.90] 
+             scale 12 panels +1.48 [+1.12, +1.69] | without q07 (10) +1.47 [+1.10, +1.68] 
+             R1 12 panels +0.61 [+0.43, +0.69] | without q07 (10) +0.61 [+0.41, +0.71] 
+             sign 12 panels +11.00 [+8.00, +12.00] | without q07 (10) +9.00 [+7.00, +10.00]
+  resp      r 12 panels +0.91 [+0.42, +0.93] | without q07 (10) +0.89 [+0.26, +0.95] 
+             scale 12 panels +1.07 [+0.55, +1.34] | without q07 (10) +1.18 [+0.54, +1.43] 
+             R1 12 panels +0.85 [+0.09, +0.88] | without q07 (10) +0.87 [+0.06, +0.90] 
+             sign 12 panels +10.00 [+7.00, +12.00] | without q07 (10) +8.00 [+6.00, +10.00]
+== beside: each real part alone against real NL: r, R1, sign
+  orig      r 12 panels +0.48 [+0.08, +0.64] | without q07 (10) +0.52 [+0.03, +0.67] R1 12 panels -9.50 [-20.18, -5.24] | without q07 (10) -8.77 [-18.51, -4.86] sign 12 panels +5.00 [+3.00, +8.00] | without q07 (10) +4.00 [+2.00, +6.00]
+  transport r 12 panels -0.48 [-0.65, -0.07] | without q07 (10) -0.53 [-0.68, -0.03] R1 12 panels -15.13 [-28.97, -8.15] | without q07 (10) -14.03 [-27.74, -7.18] sign 12 panels +7.00 [+4.00, +9.00] | without q07 (10) +6.00 [+4.00, +7.00]
+  direct    r 12 panels +0.98 [+0.93, +0.99] | without q07 (10) +0.99 [+0.97, +0.99] R1 12 panels +0.92 [+0.80, +0.96] | without q07 (10) +0.97 [+0.93, +0.98] sign 12 panels +12.00 [+10.00, +12.00] | without q07 (10) +10.00 [+9.00, +10.00]
+  resp      r 12 panels -0.17 [-0.45, +0.27] | without q07 (10) -0.17 [-0.48, +0.37] R1 12 panels -11.38 [-23.03, -6.01] | without q07 (10) -10.60 [-21.84, -5.55] sign 12 panels +9.00 [+6.00, +10.00] | without q07 (10) +8.00 [+6.00, +8.00]
+   orig + transport: 12 panels -0.14 [-0.41, +0.11] | without q07 (10) -0.07 [-0.27, +0.12]
+== rms over panels (1e-3) real | map: {'NL': (5.42, 3.47), 'orig': (19.06, 15.28), 'transport': (18.91, 15.59), 'direct': (5.78, 3.22), 'resp': (17.55, 15.16)}
+
+== LINES, BESIDE, NL_orig by Richardson from h = .2 and .1 (transport = T minus it); not the verdict (point value decides; separated = the window bracket excludes the threshold)
+b1  panels with |resp| > |orig|, real (needs more than 6 of 12): 12 panels +7.00 [+5.00, +10.00] HOLDS, not separated | without q07 (10) +7.00 [+4.00, +8.00]
+b2  R1 map resp against real resp > 0: 12 panels +0.64 [-0.26, +0.88] HOLDS, not separated | without q07 (10) +0.75 [-0.22, +0.90]
+b3  same sign, resp (needs 9, threshold 8.5): 12 panels +9.00 [+7.00, +12.00] HOLDS, not separated | without q07 (10) +7.00 [+5.00, +10.00]
+b4  R1 of real orig against real NL >= .8: 12 panels -14.93 [-39.67, -6.87] FAILS, separated | without q07 (10) -11.19 [-25.19, -5.89]
+m5  rms direct - rms transport (1e-3), small-context panels (8) > 0: -16.83 [-26.53, -8.44] FAILS, separated | without q07 -18.05 [-28.39, -8.68] | rms direct, transport 6.0 22.84
+m5  rms direct - rms transport (1e-3), half-context panels (4) > 0: -19.16 [-55.36, +0.36] FAILS, not separated | without q07 -10.16 [-33.16, +1.94] | rms direct, transport 5.31 24.47
+m6  R1 map orig against real orig > .5: 12 panels +0.65 [-0.25, +0.89] HOLDS, not separated | without q07 (10) +0.69 [-0.23, +0.90]
+m7  CENTRAL R1 map direct against real direct > 0: 12 panels +0.61 [+0.43, +0.69] HOLDS, separated | without q07 (10) +0.61 [+0.41, +0.71]
+m7  same sign, direct (needs 8, threshold 7.5): 12 panels +11.00 [+8.00, +12.00] HOLDS, separated | without q07 (10) +9.00 [+7.00, +10.00]
+m9  R1 map transport against real transport > 0: 12 panels +0.66 [-0.15, +0.88] HOLDS, not separated | without q07 (10) +0.69 [-0.28, +0.90]
+x1  R1 of real direct alone against real NL > .3: 12 panels +0.92 [+0.80, +0.96] HOLDS, separated | without q07 (10) +0.97 [+0.93, +0.98]
+x2  r of real orig with real transport over panels < -.7: 12 panels -1.00 [-1.00, -1.00] | without q07 (10) -1.00 [-1.00, -1.00] | map 12 panels -1.00 [-1.00, -0.99] | without q07 (10) -1.00 [-1.00, -1.00]
+
+== beside: map part against real part: r, scale, R1, sign
+  NL        r 12 panels +0.77 [+0.59, +0.83] | without q07 (10) +0.81 [+0.62, +0.88] 
+             scale 12 panels +1.19 [+0.84, +1.35] | without q07 (10) +1.26 [+0.86, +1.51] 
+             R1 12 panels +0.57 [+0.32, +0.66] | without q07 (10) +0.60 [+0.35, +0.71] 
+             sign 12 panels +9.00 [+7.00, +12.00] | without q07 (10) +9.00 [+7.00, +10.00]
+  orig      r 12 panels +0.86 [+0.48, +0.95] | without q07 (10) +0.75 [+0.17, +0.95] 
+             scale 12 panels +0.80 [+0.43, +1.42] | without q07 (10) +1.11 [+0.37, +1.52] 
+             R1 12 panels +0.65 [-0.25, +0.89] | without q07 (10) +0.69 [-0.23, +0.90] 
+             sign 12 panels +9.00 [+7.00, +11.00] | without q07 (10) +7.00 [+5.00, +9.00]
+  transport r 12 panels +0.87 [+0.51, +0.95] | without q07 (10) +0.75 [+0.18, +0.96] 
+             scale 12 panels +0.79 [+0.46, +1.43] | without q07 (10) +1.09 [+0.36, +1.54] 
+             R1 12 panels +0.66 [-0.15, +0.88] | without q07 (10) +0.69 [-0.28, +0.90] 
+             sign 12 panels +10.00 [+7.00, +11.03] | without q07 (10) +8.00 [+5.00, +10.00]
+  direct    r 12 panels +0.82 [+0.67, +0.87] | without q07 (10) +0.83 [+0.67, +0.90] 
+             scale 12 panels +1.48 [+1.12, +1.69] | without q07 (10) +1.47 [+1.10, +1.68] 
+             R1 12 panels +0.61 [+0.43, +0.69] | without q07 (10) +0.61 [+0.41, +0.71] 
+             sign 12 panels +11.00 [+8.00, +12.00] | without q07 (10) +9.00 [+7.00, +10.00]
+  resp      r 12 panels +0.89 [+0.48, +0.94] | without q07 (10) +0.77 [+0.15, +0.95] 
+             scale 12 panels +0.75 [+0.44, +1.31] | without q07 (10) +1.09 [+0.39, +1.45] 
+             R1 12 panels +0.64 [-0.26, +0.88] | without q07 (10) +0.75 [-0.22, +0.90] 
+             sign 12 panels +9.00 [+7.00, +12.00] | without q07 (10) +7.00 [+5.00, +10.00]
+== beside: each real part alone against real NL: r, R1, sign
+  orig      r 12 panels +0.44 [+0.04, +0.63] | without q07 (10) +0.55 [+0.00, +0.69] R1 12 panels -14.93 [-39.67, -6.87] | without q07 (10) -11.19 [-25.19, -5.89] sign 12 panels +7.00 [+3.00, +8.00] | without q07 (10) +5.00 [+3.00, +6.00]
+  transport r 12 panels -0.44 [-0.63, -0.05] | without q07 (10) -0.56 [-0.70, -0.00] R1 12 panels -22.20 [-49.79, -11.44] | without q07 (10) -17.31 [-34.71, -9.43] sign 12 panels +6.00 [+4.00, +8.00] | without q07 (10) +6.00 [+4.00, +7.00]
+  direct    r 12 panels +0.98 [+0.93, +0.99] | without q07 (10) +0.99 [+0.97, +0.99] R1 12 panels +0.92 [+0.80, +0.96] | without q07 (10) +0.97 [+0.93, +0.98] sign 12 panels +12.00 [+10.00, +12.00] | without q07 (10) +10.00 [+9.00, +10.00]
+  resp      r 12 panels -0.21 [-0.47, +0.20] | without q07 (10) -0.25 [-0.52, +0.33] R1 12 panels -17.41 [-42.63, -8.39] | without q07 (10) -13.50 [-28.74, -7.25] sign 12 panels +8.00 [+6.00, +10.00] | without q07 (10) +8.00 [+6.00, +8.00]
+   orig + transport: 12 panels -0.14 [-0.41, +0.11] | without q07 (10) -0.07 [-0.27, +0.12]
+== rms over panels (1e-3) real | map: {'NL': (5.42, 3.47), 'orig': (23.24, 24.12), 'transport': (23.39, 24.9), 'direct': (5.78, 3.22), 'resp': (21.62, 24.41)}
+
+== NL_orig by panel (1e-3): h .2 | Richardson, real: [53.12, -2.12, 6.49, 20.12, 1.01, 16.11, 14.32, 0.06, 6.26, 18.31, -15.66, -0.69] [58.1, -2.32, -1.7, 21.39, 0.98, 18.38, 15.35, -0.25, 6.85, 25.07, -37.28, -0.4] map: [41.44, -3.52, 3.31, 3.66, 3.61, 11.51, 17.05, 3.38, 4.65, 5.68, -21.39, 9.36] [45.97, -3.1, -3.63, 4.28, 3.63, 12.11, 19.85, 2.76, 5.22, -5.49, -64.03, 10.46]
+
+== q07, REAL: panel, C, GN, then NL and its parts (window SE), shares |part| / (|orig| + |transport| + |direct|)
+  q07s C   -7.07 GN  -6.71 | NL   -0.48(2.17) orig   +6.49(6.80) transport   -3.81(6.90) direct   -3.16(1.71) resp   -6.97(7.50) | 0.48 / 0.28 / 0.23 | closure -0.118
+  q07h C  -11.23 GN  -8.82 | NL   -0.86(1.96) orig  -15.66(14.35) transport  +18.94(14.66) direct   -4.14(2.11) resp  +14.80(13.01) | 0.40 / 0.49 / 0.11 | closure +1.548
+  closure GN + NL - C: mean |gap| 0.212, rms gap / rms C 0.070
+
+== q07, MAP: panel, C, GN, then NL and its parts (window SE), shares |part| / (|orig| + |transport| + |direct|)
+  q07s C   -5.72 GN  -5.91 | NL   +0.20(1.03) orig   +3.31(7.81) transport   -0.86(7.60) direct   -2.25(0.81) resp   -3.11(7.63) | 0.52 / 0.13 / 0.35 | closure +0.006
+  q07h C   -5.49 GN  -6.62 | NL   +2.55(2.03) orig  -21.39(16.29) transport  +24.68(15.68) direct   -0.74(1.28) resp  +23.94(14.94) | 0.46 / 0.53 / 0.02 | closure +1.412
+  closure GN + NL - C: mean |gap| 0.163, rms gap / rms C 0.104
+g5 on the sealed windows, largest relative gap real, map: 0.0756 0.0629
+g1 on the sealed windows, real: largest node-window gap GN, NL 1.124249138229061e-08 1.1757038009818643e-08
+g1 on the sealed windows, map: largest node-window gap GN, NL 6.61634658172261e-09 1.2698365026153624e-08

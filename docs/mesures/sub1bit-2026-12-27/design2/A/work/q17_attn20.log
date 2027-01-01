@@ -1,0 +1,11 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1245.34it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3438.42it/s]
+[    21] Qwen/Qwen3-1.7B-Base loaded, 28 blocks, hidden 2048, MLP 6144, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 7.41 GB
+[   329] block 20 attn: output-rank bound, share outside rank 552: 0.0365; rank 492 0.0447
+[   360] orac step 1: train 0.0600, held-out 0.0575 (start 0.0573), 0 s
+[   360] orac: held-out 0.0573 kept (start 0.0573)
+[   565] block 20 attn product float  KL 0.0044 +- 0.0003  E 0.0935  0.9955 b/w  rank 552/360/360/552 kept 0  6.6 + 45.6 s
+[   565] block 20 attn product coded  KL 0.0102 +- 0.0007  E 0.1948  0.9955 b/w  rank 552/360/360/552 kept 0  19.9 + 45.6 s
+[   565] block 20 attn orac    float  KL 0.0044 +- 0.0003  E 0.0935  0.9955 b/w  rank 552/360/360/552 kept 0  0.0 + 45.6 s
+[   565] block 20 attn orac    coded  KL 0.0103 +- 0.0007  E 0.1950  0.9955 b/w  rank 552/360/360/552 kept 0  22.4 + 45.6 s
+[   565] block 20 done in 282 s; peak RSS 14.17 GB

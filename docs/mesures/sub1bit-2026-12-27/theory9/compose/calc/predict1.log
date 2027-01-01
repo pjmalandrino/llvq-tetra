@@ -1,0 +1,6 @@
+fit on 30 arms: A 0.0560 B 1.7428 residual sd of ln 0.253; constant rival 1.627; constant for the coded-neuron arms 1.075, for ordinary rounding (rtn3, rtn4) 3.212
+H1 Qwen3-1.7B coded neurons, all groups        N 56 S 1.2243 sat 0.216 factor 1.553 [1.21, 2.00] joint 1.9010 | rival constant: joint 1.9916
+   secondary: MLP groups only                  N 28 S 0.8184 sat 0.267 factor 1.304 [1.01, 1.68] joint 1.0671 | rival constant: joint 1.3313
+H2 Pleias products, sequential refit of half   N 51 S 2.4910 sat 0.288 factor 1.677 [1.30, 2.16] joint 4.1779 | rival constant: joint 4.0522
+H3 Pleias rtn4, never run                      N 51 S 0.8275 sat 0.453 factor 2.191 [1.70, 2.82] joint 1.8135 | rival constant: joint 1.3462
+H3 Pleias rtn3, never run                      N 51 S 2.9121 sat 0.506 factor 2.387 [1.85, 3.07] joint 6.9504 | rival constant: joint 4.7373

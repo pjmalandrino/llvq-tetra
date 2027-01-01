@@ -1,0 +1,26 @@
+Wed Dec 30 13:07:30 CET 2026
+13:07  up 41 days,  6:29, 1 user, load averages: 1.53 1.84 1.80
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1104.59it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 4079.40it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   67] q17h real, one panel x 4 windows: 38.1 s
+[   67]   g1 against curv.nodes (the code of ra12-A), largest window gap GN, NL 1.2895723106032264e-07 8.589876614450986e-07
+[   67]   g5 T's first derivatives against FULL, largest relative gap 0.0213237926363945
+[   67]   real, windows: NL, orig, transport, direct (1e-3) [[6.561, 10.59, -2.87, -1.159], [0.764, -35.349, 33.946, 2.167], [2.627, -7.721, 1.211, 9.138], [7.097, -1.403, -0.486, 8.987]]
+[  108]   g4 h .1 minus h .2, windows (1e-3) [[0.094, -0.085, 0.182, -0.004], [0.325, 4.301, -3.997, 0.02], [-0.045, 1.902, -2.065, 0.118], [0.24, 1.04, -0.944, 0.144]] mean [0.153, 1.789, -1.706, 0.07]
+[  151]   g3 mutant (frozen at the clean value) minus node value, windows (1e-3) [-18.79, 40.772, -14.794, 7.055]
+[  181]   map: 30.0 s, g5 1.7e-02, windows (1e-3) [[2.581, 13.89, -11.795, 0.487], [-13.551, -37.695, 31.644, -7.5], [7.63, -30.684, 29.914, 8.4], [4.101, -7.613, 7.205, 4.51]]
+[  194]   g1 map against curv's map path GN, NL 1.436390562048473e-09 2.4136568299581995e-09
+[  222]   g2 K0: largest |transport|, |direct| a window 2.2251896893976664e-06 2.2251896893976664e-06 a position 0.0006818175315856934 0.0006818175315856934 K0 NL (1e-3) [-36.999, 4.374, -40.006, -9.023]
+[  282] q16s real, one panel x 4 windows: 45.1 s
+[  282]   g1 against curv.nodes (the code of ra12-A), largest window gap GN, NL 5.514446321797095e-08 5.075612818927766e-07
+[  282]   g5 T's first derivatives against FULL, largest relative gap 0.012500261887907982
+[  282]   real, windows: NL, orig, transport, direct (1e-3) [[-0.133, 4.428, -5.258, 0.697], [6.417, -5.304, 5.245, 6.476], [6.019, 4.032, -1.742, 3.728], [3.728, 8.023, -7.871, 3.576]]
+[  333]   g4 h .1 minus h .2, windows (1e-3) [[-0.018, 0.605, -0.591, -0.032], [-0.003, -0.467, 0.478, -0.013], [0.031, 0.246, -0.199, -0.016], [0.432, 1.24, -1.034, 0.226]] mean [0.11, 0.406, -0.337, 0.041]
+[  395]   g3 mutant (frozen at the clean value) minus node value, windows (1e-3) [-7.195, -4.993, 2.554, -17.519]
+[  436]   map: 41.4 s, g5 9.4e-03, windows (1e-3) [[4.227, -1.796, 2.568, 3.455], [1.32, 3.951, -4.87, 2.239], [-4.967, 1.739, -4.329, -2.376], [1.29, -5.644, 4.379, 2.555]]
+[  454]   g1 map against curv's map path GN, NL 4.193663194484998e-10 1.4461534192378167e-09
+[  490]   g2 K0: largest |transport|, |direct| a window 3.0413116292038467e-07 3.0413116292038467e-07 a position 0.0003708004951477051 0.0003708004951477051 K0 NL (1e-3) [1.029, 3.476, -2.194, 0.162]
+[  490] GATES DONE peak GB 9.297561645507812
+rc=0 Wed Dec 30 13:15:44 CET 2026

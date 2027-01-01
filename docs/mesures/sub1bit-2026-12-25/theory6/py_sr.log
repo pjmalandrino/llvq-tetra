@@ -1,0 +1,3 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 720.69it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   11] s E0 -> SEQ Fisher energies before 2.747 after 2.764 inner 2.331 moved 0.848 | moved over (before - after) -47.65 (1 for a projection) | after = beta before + new: beta 0.849, new part energy 0.786, cosine 0.846

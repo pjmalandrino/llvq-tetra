@@ -1,0 +1,4 @@
+01:19:30 rc=0 old t8/old mlp 1-1
+01:26:35 rc=0 new t8/new mlp 1-1
+01:33:26 rc=0 old t8/old attn 1-1
+01:39:20 rc=0 new t8/new attn 1-1

@@ -1,0 +1,14 @@
+== A: R1 ceiling, EVAL noise only 0.887; EVAL + PRED noise of a perfect predictor with P3's lot noise 0.799
+   Pearson r with the real C (all panels | small | half): P1 +0.05 | -0.10 | +0.29; P2 +0.28 | +0.35 | +0.24; P3 +0.70 | +0.72 | +0.63; P4 -0.23 | -0.18 | -0.35; P5 -0.37 | -0.39 | -0.42
+   sign agreement by context (small | half): P1 44 | 56 %; P2 69 | 62 %; P3 69 | 69 %; P4 44 | 19 %; P5 31 | 19 %
+   R1 by context (small | half): P1 -1.40 | -2.93; P2 +0.12 | -0.39; P3 +0.51 | +0.43; P4 -0.64 | -1.69; P5 -0.90 | -1.94
+   on the 12 panels with |C| > 2 SE: sign agreement P1 42 %; P2 67 %; P3 92 %; P4 42 %; P5 33 %
+   sign-flipped original-state predictors, R1: -P4 -0.252, -P5 -0.007; scale fitted post hoc (least squares through 0) and the R1 it reaches: P1 x+0.03 -> +0.002; P2 x+0.47 -> +0.069; P3 x+0.99 -> +0.491; P4 x-0.29 -> +0.049; P5 x-0.49 -> +0.146
+   brackets: share of panels whose two brackets have the same sign 100 %; median |bracket| 0.0259 against median |C| 0.0024
+== B: R1 ceiling, EVAL noise only 0.507; EVAL + PRED noise of a perfect predictor with P3's lot noise 0.074
+   Pearson r with the real C (all panels | small | half): P1 +0.24 | +0.34 | +0.23; P2 +0.24 | +0.31 | +0.40; P3 +0.42 | +0.66 | +0.28; P4 -0.08 | -0.22 | +0.06; P5 -0.01 | +0.10 | -0.14
+   sign agreement by context (small | half): P1 50 | 44 %; P2 56 | 56 %; P3 69 | 50 %; P4 31 | 56 %; P5 38 | 38 %
+   R1 by context (small | half): P1 +0.16 | -0.18; P2 -0.04 | +0.08; P3 +0.30 | -0.12; P4 -0.38 | -0.18; P5 -0.49 | -1.24
+   on the 5 panels with |C| > 2 SE: sign agreement P1 80 %; P2 80 %; P3 80 %; P4 40 %; P5 20 %
+   sign-flipped original-state predictors, R1: -P4 -0.130, -P5 -0.758; scale fitted post hoc (least squares through 0) and the R1 it reaches: P1 x+0.55 -> +0.066; P2 x+0.52 -> +0.051; P3 x+0.68 -> +0.169; P4 x-0.20 -> +0.008; P5 x-0.01 -> +0.000
+   brackets: share of panels whose two brackets have the same sign 94 %; median |bracket| 0.0023 against median |C| 0.0005

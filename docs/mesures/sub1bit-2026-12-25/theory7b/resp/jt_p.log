@@ -1,0 +1,18 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 991.05it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3638.26it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   17] neurons all joint 1.6425 over S' 1.3981
+[   19] neurons mlp joint 1.0439 over S' 1.2283
+[   23] product all joint 2.4377 over S' 1.2971
+[   26] product mlp joint 1.9496 over S' 1.2542
+[   31] rdel all joint 2.3933 over S' 2.0353
+[   34] rdel mlp joint 1.7566 over S' 2.0643
+[   43] gaus all joint 2.2039 over S' 1.8745
+[   45] gaus mlp joint 1.426 over S' 1.6762
+[   51] rdelr all joint 1.9093 over S' 1.627
+[   54] rdelr mlp joint 1.1998 over S' 1.414
+[   59] gausr all joint 1.7101 over S' 1.4544
+[   62] gausr mlp joint 1.0893 over S' 1.2803
+[   67] mirror all joint 4.8627 over S' 4.1387
+[   70] mirror mlp joint 4.7525 over S' 5.5911

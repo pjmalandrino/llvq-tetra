@@ -1,0 +1,44 @@
+== logs
+Z0P_Q06_b1.0 1.5219 
+Z0_Q06_b1.0 1.1046 
+Z0G_Q06_b1.0_g512 1.1046 0.8525 ratio 0.7717
+Z0G_Q17_b1.0_g512 0.9764 0.7304 ratio 0.7480
+Z0G_Q17_b1.0_g512k 0.9764 0.7304 ratio 0.7480
+Z0G_Pleias-350m-Preview_b1.0_g512 1.1494 0.8365 ratio 0.7277
+CR_b1.0_s0_g512 1.0642 0.8064 ratio 0.7577
+FL_ALL1_s0_g512 1.3778 0.9672 ratio 0.7020
+FL_S3_s0_g512 1.2681 0.9457 ratio 0.7458
+FL_MID_s0_g512 1.0976 0.8075 ratio 0.7357
+FL_S2_s0_g512 1.1543 0.8583 ratio 0.7436
+ideas/sink/SK_s0_g512 1.5423 1.0844 ratio 0.7031
+ideas/sink/SK_s1_g512 1.4867 1.0580 ratio 0.7116
+CR_b0.5_s0_g512 2.0770 1.4164 ratio 0.6820
+CR_b0.75_s0_g512 1.4396 1.0439 ratio 0.7251
+CR_b1.5_s0_g512 0.6043 0.4921 ratio 0.8144
+CR_b2.0_s0_g512 0.2725 0.2366 ratio 0.8681
+== level rule
+Q06 1.0: S 1.5167 (unrestored 1.9237) A0 0.3222 max 0.322 Z0 1.1046 rule 1.1228 err -1.6%  Z0/S 0.728 Z0/(S-A0) 0.925
+Q17 1.0: S 1.1751 (unrestored 2.2450) A0 0.1499 max 0.150 Z0 0.9764 rule 0.9637 err +1.3%  Z0/S 0.831 Z0/(S-A0) 0.952
+SM 1.0: S 1.5232 (unrestored 1.5559) A0 0.0013 max 0.168 Z0 1.4321 rule 1.4306 err +0.1%  Z0/S 0.940 Z0/(S-A0) 0.941
+Ll 1.0: S 1.5362 (unrestored 1.7095) A0 0.0288 max 0.141 Z0 1.3910 rule 1.4169 err -1.8%  Z0/S 0.905 Z0/(S-A0) 0.923
+Pl 1.0: S 1.1441 (unrestored 1.1465) A0 0.0004 max 0.103 Z0 1.1494 rule 1.0750 err +6.9%  Z0/S 1.005 Z0/(S-A0) 1.005
+Q06 0.5: S 3.1403 (unrestored 5.6289) A0 1.0077 max 1.008 Z0 2.0430 rule 2.0046 err +1.9%  Z0/S 0.651 Z0/(S-A0) 0.958
+Q06 0.75: S 2.0749 (unrestored 3.3458) A0 0.5448 max 0.545 Z0 1.4974 rule 1.4382 err +4.1%  Z0/S 0.722 Z0/(S-A0) 0.979
+Q06 1.5: S 0.8580 (unrestored 1.1370) A0 0.1530 max 0.153 Z0 0.6469 rule 0.6626 err -2.4%  Z0/S 0.754 Z0/(S-A0) 0.918
+SM other rates from theory4a rule: 0.5 -14.5% 0.75 -1.6% 1.5 +4.4%
+== products container, 0.6B 1.0
+crible/q06-bpw1.0-first-restored/map.csv S 2.1950 A0 0.3222 max 0.322 rule 1.7604 Z0 1.5219 err -13.5%
+carto/first3-q06-first-restored/map.csv S 2.1959 A0 0.3176 max 0.318 rule 1.7656 Z0 1.5219 err -13.8%
+== nulls at 1.0: leave-one-model-out
+Q06 1.0: Z0 1.105 | mean of others 1.223 (-9.7%) | c(S-A0) 1.141 (-3.1%) | cS 1.393 (-20.7%) || final 0.852 ratio 0.772 mean of others 0.895 (-4.8%)
+Q17 1.0: Z0 0.976 | mean of others 1.261 (-22.6%) | c(S-A0) 0.972 (+0.5%) | cS 1.044 (-6.5%) || final 0.730 ratio 0.748 mean of others 0.930 (-21.5%)
+SM 1.0: Z0 1.432 | mean of others 1.146 (+25.0%) | c(S-A0) 1.447 (-1.0%) | cS 1.312 (+9.1%) || final 0.992 ratio 0.693 mean of others 0.862 (+15.1%)
+Ll 1.0: Z0 1.391 | mean of others 1.154 (+20.5%) | c(S-A0) 1.440 (-3.4%) | cS 1.336 (+4.1%) || final 1.059 ratio 0.762 mean of others 0.848 (+25.0%)
+Pl 1.0: Z0 1.149 | mean of others 1.211 (-5.1%) | c(S-A0) 1.069 (+7.5%) | cS 0.969 (+18.6%) || final 0.836 ratio 0.728 mean of others 0.899 (-7.0%)
+Pleias from arithmetic mean of four earlier models: Z0 1.2260 final 0.9087
+final via formula from the map alone 0.8184 err +2.2%; from Z0 0.8662
+Q06 1.0 formula given Z0 0.838 err +1.8% ; 0.72 err +7.2%
+Q17 1.0 formula given Z0 0.754 err -3.1% ; 0.72 err +3.9%
+SM 1.0 formula given Z0 1.039 err -4.5% ; 0.72 err -3.8%
+Ll 1.0 formula given Z0 1.015 err +4.4% ; 0.72 err +5.8%
+Pl 1.0 formula given Z0 0.866 err -3.4% ; 0.72 err +1.1%

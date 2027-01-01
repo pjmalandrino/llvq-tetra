@@ -1,0 +1,9 @@
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/_decomp/decompositions_for_jvp.py:93: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  graph = torch.jit._script.script(decomp_fn).graph
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/jit/_recursive.py:991: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  return torch.jit._script.script(fn, _rcb=rcb)
+1 1
+10 11
+19 21
+28 32
+DONE

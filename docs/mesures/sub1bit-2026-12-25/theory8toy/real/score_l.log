@@ -1,0 +1,21 @@
+rival c 1.284
+== l V 5.20
+all  moved KL 1.727 S 0.632 factor 2.73 | Qhat 0.802 Q 1.018 | LINE1 exp(Qhat)-1 1.230 ratio 0.71 plain sum 0.37 | energy ratio 1.08 lam ratio 1.28 rest ratio 1.14 | Q/sumQ 1.68 chi 1.70 | READOUT 1.654 ratio 0.96 rival cQ 0.76
+mlp  moved KL 0.775 S 0.451 factor 1.72 | Qhat 0.515 Q 0.542 | LINE1 exp(Qhat)-1 0.674 ratio 0.87 plain sum 0.58 | energy ratio 0.99 lam ratio 1.10 rest ratio 1.01 | Q/sumQ 1.28 chi 1.43 | READOUT 0.785 ratio 1.01 rival cQ 0.90
+attn moved KL 0.224 S 0.181 factor 1.24 | Qhat 0.198 Q 0.192 | LINE1 exp(Qhat)-1 0.219 ratio 0.98 plain sum 0.81 | energy ratio 0.96 lam ratio 1.02 rest ratio 0.96 | Q/sumQ 1.07 chi 1.17 | READOUT 0.234 ratio 1.04 rival cQ 1.10
+all  real  KL 1.743 S 1.306 factor 1.33 | Qhat 1.905 Q 1.099 | LINE1 exp(Qhat)-1 5.717 ratio 3.28 plain sum 0.75 | energy ratio 0.53 lam ratio 0.82 rest ratio 0.51 | Q/sumQ 0.94 chi 1.59 | READOUT 1.683 ratio 0.97 rival cQ 0.81
+mlp  real  KL 1.078 S 1.002 factor 1.08 | Qhat 1.153 Q 0.719 | LINE1 exp(Qhat)-1 2.167 ratio 2.01 plain sum 0.93 | energy ratio 0.54 lam ratio 0.82 rest ratio 0.61 | Q/sumQ 0.82 chi 1.50 | READOUT 1.084 ratio 1.01 rival cQ 0.86
+attn real  KL 0.666 S 0.304 factor 2.19 | Qhat 0.394 Q 0.492 | LINE1 exp(Qhat)-1 0.483 ratio 0.73 plain sum 0.46 | energy ratio 1.21 lam ratio 1.25 rest ratio 1.13 | Q/sumQ 1.67 chi 1.35 | READOUT 0.650 ratio 0.98 rival cQ 0.95
+all  flip  KL 2.387 S 1.002 factor 2.38 | Qhat 1.302 Q 1.384 | LINE1 exp(Qhat)-1 2.678 ratio 1.12 plain sum 0.42 | energy ratio 0.97 lam ratio 1.12 rest ratio 0.98 | Q/sumQ 1.49 chi 1.72 | READOUT 2.456 ratio 1.03 rival cQ 0.74
+mlp  flip  KL 1.274 S 0.756 factor 1.69 | Qhat 0.879 Q 0.842 | LINE1 exp(Qhat)-1 1.408 ratio 1.11 plain sum 0.59 | energy ratio 0.90 lam ratio 1.04 rest ratio 0.92 | Q/sumQ 1.22 chi 1.51 | READOUT 1.351 ratio 1.06 rival cQ 0.85
+attn flip  KL 0.309 S 0.246 factor 1.26 | Qhat 0.267 Q 0.266 | LINE1 exp(Qhat)-1 0.306 ratio 0.99 plain sum 0.80 | energy ratio 0.94 lam ratio 1.09 rest ratio 0.97 | Q/sumQ 1.12 chi 1.16 | READOUT 0.340 ratio 1.10 rival cQ 1.11
+all  T     KL 0.867 Q 0.623 lamF 0.320 READOUT ratio 0.96
+all  R     KL 1.659 Q 1.052 lamF 0.312 READOUT ratio 1.11
+all  src   KL 5.957 Q 3.865 lamF 0.922 READOUT ratio 1.50
+mlp  T     KL 0.530 Q 0.407 lamF 0.228 READOUT ratio 0.98
+mlp  R     KL 0.932 Q 0.681 lamF 0.127 READOUT ratio 1.27
+mlp  src   KL 3.254 Q 2.032 lamF 0.585 READOUT ratio 1.21
+attn T     KL 0.148 Q 0.131 lamF 0.094 READOUT ratio 1.00
+attn R     KL 0.358 Q 0.304 lamF 0.145 READOUT ratio 1.09
+attn src   KL 1.397 Q 1.067 lamF 0.392 READOUT ratio 1.22
+real rows: law mean abs 2.1% worst 3.4%; rival mean abs 12.9% worst 19.1%

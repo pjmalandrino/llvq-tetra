@@ -1,0 +1,37 @@
+s_n0.65: measured joint KL 2.6855 nat (median over windows 2.6659; without the largest window 2.6607), top-1 33.37 %, cross-entropy 5.1752
+| law | KL, nat | error %, mean (PRIMARY) | error %, window median | error %, without the largest window | top-1 gap, points | cross-entropy gap, nat |
+|---|---|---|---|---|---|---|
+| MA | 3.2660 | +21.62 | +19.89 | +22.17 | -1.73 | +0.5903 |
+| MC0 | 3.0739 | +14.47 | +13.49 | +14.94 | -0.88 | +0.3905 |
+| MC | 2.7694 | +3.12 | +3.43 | +3.31 | -0.46 | +0.0809 |
+| MCv | 2.7509 | +2.44 | +2.13 | +2.62 | -1.21 | +0.0611 |
+| F | 2.6908 | +0.20 | -1.04 | +0.21 | +1.14 | -0.0077 |
+| V1 | 2.7684 | +3.09 | +1.51 | +3.22 | -1.40 | +0.0645 |
+| C1 | 2.5071 | -6.64 | -9.74 | -6.59 | +nan | +nan |
+
+line 1 (MC within 10 %, kill above 15 %): MC +3.12 % -> HOLDS
+line 2 (MCv within 12 %, kill above 20 %): +2.44 % -> HOLDS
+line 3, THE POINT: |law's error| - |free rival's error|, points, with the 95 % interval over windows
+  primary free rival 2.644 nat: error -1.54 % (against the window median -0.82 %)
+     MC: |+3.12| - |-1.54| = +1.58 [-2.35, +3.47] -> the free rival is nearer, not separated
+     V1: |+3.09| - |-1.54| = +1.54 [-2.62, +3.62] -> the free rival is nearer, not separated
+     MCv: |+2.44| - |-1.54| = +0.89 [-3.18, +2.93] -> the free rival is nearer, not separated
+     F: |+0.20| - |-1.54| = -1.34 [-4.87, +0.68] -> the law is nearer, not separated
+     C1: |-6.64| - |-1.54| = +5.10 [-1.55, +10.21] -> the free rival is nearer, not separated
+  second free rival 2.652 nat: error -1.25 % (against the window median -0.52 %)
+     MC: |+3.12| - |-1.25| = +1.88 [-2.08, +3.47] -> the free rival is nearer, not separated
+     V1: |+3.09| - |-1.25| = +1.84 [-2.34, +3.68] -> the free rival is nearer, not separated
+     MCv: |+2.44| - |-1.25| = +1.19 [-2.90, +2.96] -> the free rival is nearer, not separated
+     F: |+0.20| - |-1.25| = -1.05 [-4.60, +0.71] -> the law is nearer, not separated
+     C1: |-6.64| - |-1.25| = +5.40 [-1.30, +10.31] -> the free rival is nearer, not separated
+MLP share, median: MC 0.409, MC0 0.419, MA 0.419; neurons removed 0.681; MC0 +14.47 %, MA +21.62 %
+paired differences of absolute errors over windows, points:
+  MC - F: +2.92 [+1.37, +3.44]
+  MC - V1: +0.04 [-0.85, +0.92]
+  MC - C1: -3.52 [-8.53, +1.92]
+  MCv - V1: -0.65 [-1.32, +0.03]
+  MCv - F: +2.24 [+0.56, +2.95]
+  MC - MCv: +0.69 [+0.12, +1.28]
+  MC - MC0: -11.34 [-13.72, -9.04]
+readings for the record: joint 2.685; MC +3.1; MCv +2.4; V1 +3.1; F +0.2; C1 -6.6; MC0 +14.5; MA +21.6
+kept part, medians over MLPs: scalar clean loss 0.048, clean error energy over the kept output's 0.321, held-out r2 of its map 0.816

@@ -1,0 +1,12 @@
+"""POST HOC readouts. The K0 ablation of ADDENDUM-2 did not run."""
+from analyze_b import *
+g = lambda s: np.load(TOP / f"{s}.npz"); a, m, w = (parts(z["K"], z["O"], z["A"]) for z in (g("ra12-A"), g("rm-A"), g("rw-A"))); ids = [str(x) for x in g("ra12-A")["ids"]]; i8 = [ids.index(str(x)) for x in g("rw-A")["ids"]]
+print("== split halves, 12 panels: sign agreement and r of each term on one half of the windows with C on the other half")
+for u, v in ((slice(0, 16), slice(16, 32)), (slice(16, 32), slice(0, 16))): c = a["C"][:, u].mean(1); print("  ", {t: (int((np.sign(a[t][:, v].mean(1)) == np.sign(c)).sum()), round(float(rr(a[t][:, v].mean(1), c)), 2)) for t in ("NL", "GN", "A0", "C")})
+print("== A0 against C, 32 windows: r", round(float(rr(a["A0"].mean(1), a["C"].mean(1))), 2), "interval over windows", ci(rr, a["A0"], a["C"]).round(2), "| NL", ci(rr, a["NL"], a["C"]).round(2), "| R1 NL", ci(r1, a["NL"], a["C"]).round(2), "| R1 A0+NL", ci(lambda x, y, c: r1(x + y, c), a["A0"], a["NL"], a["C"]).round(2))
+print("== dominant mechanism on the output gate, the 8 weight-path panels, by windows used: pooled |x| 1e-3")
+for W in (8, 16, 32): print("  ", W, {k: round(1e3 * float(np.abs(a[k][i8, :W].mean(1)).sum()), 1) for k in MECH})
+print("== the two-term split on the two paths, 8 panels, 8 windows: r of NL", round(float(rr(w["NL"].mean(1), a["NL"][i8, :8].mean(1))), 2), "GN", round(float(rr(w["GN"].mean(1), a["GN"][i8, :8].mean(1))), 2))
+print("== closure gaps over the sealed tolerance .0006: gate", [(p, round(float(x), 5)) for p, x in zip(ids, a["gap"].mean(1)) if abs(x) > 6e-4], "weights", [(ids[j], round(float(x), 5)) for j, x in zip(i8, w["gap"].mean(1)) if abs(x) > 6e-4])
+print("== residual C - (map C), 12 panels, 16 windows (1e-3): total rms", round(1e3 * float(np.sqrt(((a["C"][:, :16] - m["C"]).mean(1) ** 2).mean())), 2), "GN part", round(1e3 * float(np.sqrt(((a["GN"][:, :16] - m["GN"]).mean(1) ** 2).mean())), 2), "NL part", round(1e3 * float(np.sqrt(((a["NL"][:, :16] - m["NL"]).mean(1) ** 2).mean())), 2))
+z = g("re-A"); C = np.tensordot(sg, z["K"], (0, 1)); s = np.stack([se(C[..., j]) for j in range(3)], -1); print("== R-E, 24 new contexts beyond 2 SE: KL, top-1, CE", (np.abs(C.mean(1)) > 2 * s).sum(0), "r of KL with top-1, CE", round(float(rr(C.mean(1)[:, 0], C.mean(1)[:, 1])), 2), round(float(rr(C.mean(1)[:, 0], C.mean(1)[:, 2])), 2)); print((1e3 * C.mean(1)).round(2).tolist())

@@ -1,0 +1,5 @@
+Thu Dec 31 12:33:47 CET 2026 gate opened on mps
+Thu Dec 31 12:36:16 CET 2026 fit opened on mps
+Thu Dec 31 12:36:51 CET 2026 fit.npz written 521ec958b63ae1fd, 35 s
+Thu Dec 31 12:37:16 CET 2026 run opened on mps
+Thu Dec 31 12:41:05 CET 2026 derived.npz written 9e29b218e7ee9d6f, 229 s

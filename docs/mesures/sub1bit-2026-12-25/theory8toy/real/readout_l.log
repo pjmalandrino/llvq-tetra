@@ -1,0 +1,20 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1106.82it/s]
+unsloth/Llama-3.2-1B: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 16 blocks, largest relative difference 7.0e-07
+l all_real   KL 1.743 E 0.682 Eres 0.347 shrink 0.579 lamF 0.445 quad 1.099 | donor all_moved KL 1.595 ratio 0.92 lamF 0.426 quad 0.904 | donor mlp_moved 0.92 | gaussian of target's own covariance 1.38
+l all_flip   KL 2.387 E 1.044 Eres 0.654 shrink 0.624 lamF 0.433 quad 1.384 | donor all_moved KL 2.158 ratio 0.90 lamF 0.415 quad 1.157 | donor mlp_moved 0.90 | gaussian of target's own covariance 1.15
+l all_moved  KL 1.727 E 0.946 Eres 0.639 shrink 0.554 lamF 0.358 quad 1.018 | donor all_moved KL 1.727 ratio 1.00 lamF 0.358 quad 1.018 | donor mlp_moved 0.99 | gaussian of target's own covariance 1.26
+l all_T      KL 0.867 E 0.465 Eres 0.256 shrink 0.458 lamF 0.320 quad 0.623 | donor all_moved KL 0.887 ratio 1.02 lamF 0.327 quad 0.566 | donor mlp_moved 1.01 | gaussian of target's own covariance 1.55
+l all_R      KL 1.659 E 0.850 Eres 0.617 shrink 0.483 lamF 0.312 quad 1.052 | donor all_moved KL 1.416 ratio 0.85 lamF 0.307 quad 0.887 | donor mlp_moved 0.83 | gaussian of target's own covariance 1.09
+l all_src    KL 5.957 E 1.880 Eres 0.724 shrink 1.075 lamF 0.922 quad 3.866 | donor all_moved KL 6.625 ratio 1.11 lamF 0.804 quad 2.805 | donor mlp_moved 1.13 | gaussian of target's own covariance 1.41
+l mlp_real   KL 1.078 E 0.534 Eres 0.316 shrink 0.467 lamF 0.279 quad 0.719 | donor all_moved KL 0.981 ratio 0.91 lamF 0.326 quad 0.625 | donor mlp_moved 0.89 | gaussian of target's own covariance 1.35
+l mlp_flip   KL 1.274 E 0.726 Eres 0.519 shrink 0.456 lamF 0.290 quad 0.842 | donor all_moved KL 1.156 ratio 0.91 lamF 0.287 quad 0.735 | donor mlp_moved 0.87 | gaussian of target's own covariance 1.08
+l mlp_moved  KL 0.775 E 0.620 Eres 0.494 shrink 0.355 lamF 0.213 quad 0.542 | donor all_moved KL 0.826 ratio 1.07 lamF 0.215 quad 0.596 | donor mlp_moved 1.00 | gaussian of target's own covariance 1.15
+l mlp_T      KL 0.530 E 0.343 Eres 0.237 shrink 0.325 lamF 0.228 quad 0.407 | donor all_moved KL 0.487 ratio 0.92 lamF 0.223 quad 0.371 | donor mlp_moved 0.88 | gaussian of target's own covariance 1.29
+l mlp_R      KL 0.932 E 0.605 Eres 0.508 shrink 0.311 lamF 0.127 quad 0.681 | donor all_moved KL 0.760 ratio 0.82 lamF 0.178 quad 0.572 | donor mlp_moved 0.76 | gaussian of target's own covariance 0.88
+l mlp_src    KL 3.254 E 1.353 Eres 0.628 shrink 0.852 lamF 0.585 quad 2.032 | donor all_moved KL 4.014 ratio 1.23 lamF 0.607 quad 1.768 | donor mlp_moved 1.26 | gaussian of target's own covariance 1.70
+l attn_real  KL 0.666 E 0.380 Eres 0.263 shrink 0.341 lamF 0.254 quad 0.492 | donor all_moved KL 0.542 ratio 0.81 lamF 0.226 quad 0.403 | donor mlp_moved 0.78 | gaussian of target's own covariance 1.08
+l attn_flip  KL 0.309 E 0.257 Eres 0.220 shrink 0.191 lamF 0.118 quad 0.266 | donor all_moved KL 0.271 ratio 0.88 lamF 0.111 quad 0.238 | donor mlp_moved 0.81 | gaussian of target's own covariance 0.98
+l attn_moved KL 0.224 E 0.237 Eres 0.213 shrink 0.154 lamF 0.090 quad 0.192 | donor all_moved KL 0.237 ratio 1.06 lamF 0.084 quad 0.215 | donor mlp_moved 0.97 | gaussian of target's own covariance 1.17
+l attn_T     KL 0.148 E 0.126 Eres 0.106 shrink 0.141 lamF 0.094 quad 0.131 | donor all_moved KL 0.131 ratio 0.88 lamF 0.087 quad 0.119 | donor mlp_moved 0.82 | gaussian of target's own covariance 1.08
+l attn_R     KL 0.358 E 0.261 Eres 0.226 shrink 0.188 lamF 0.145 quad 0.304 | donor all_moved KL 0.278 ratio 0.78 lamF 0.109 quad 0.244 | donor mlp_moved 0.73 | gaussian of target's own covariance 0.93
+l attn_src   KL 1.397 E 0.624 Eres 0.357 shrink 0.516 lamF 0.392 quad 1.067 | donor all_moved KL 1.201 ratio 0.86 lamF 0.350 quad 0.713 | donor mlp_moved 0.85 | gaussian of target's own covariance 1.21

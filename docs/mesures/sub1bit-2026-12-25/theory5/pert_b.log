@@ -1,0 +1,11 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 512.91it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+[   52] b Z0 excess raw 0.986 | one tau 0.953 | tau by own entropy, 6 bins 0.957 (best tau low to high entropy [0.8999999761581421, 0.8999999761581421, 0.8999999761581421, 0.8999999761581421, 0.8999999761581421, 0.8999999761581421]) | KL raw 1.026, best single tau 0.988, ORACLE tau a token 0.876 | oracle tau quartiles [0.80000001 0.89999998 1.        ] | tokens wanting softer 0.55 sharper 0.22 | loss share of the 0.55: 0.74 | entropy orig 2.202 compressed 2.561
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory5/pert.py", line 7, in <module>
+    z=np.load(f"st_{w}_{nm}.npz"); f,g=(torch.from_numpy(z[k]).float() for k in "fg"); y=torch.from_numpy(z["y"]); wi=z["w"]; n=len(y); N_=np.zeros((n,len(TA))); K_=N_.copy(); H_=np.zeros(n); FP=0.; en=np.zeros((n,3))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py", line 454, in load
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'st_b_Z0g.npz'

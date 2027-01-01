@@ -1,0 +1,10 @@
+amp 0.05 kept     closes 2e-16 | c 1.00 e 1.00 I/Q 0.00 | R_L 0.0008408 theirs 1.008 fed one block at a time 1.008 | KL 0.0004352 eq19 0.971 lin 0.965 drop I 1.000 eq19 with true gains 0.971
+amp 0.05 weights  closes 2e-16 | c 1.00 e 1.00 I/Q 0.00 | R_L 0.0008401 theirs 1.008 fed one block at a time 1.009 | KL 0.0004344 eq19 0.973 lin 0.967 drop I 1.002 eq19 with true gains 0.973
+amp 0.05 replaced closes 2e-16 | c 0.00 e 1.00 I/Q 2.00 | R_L 0.0007691 theirs 1.001 fed one block at a time 1.102 | KL 0.0003698 eq19 1.143 lin 1.136 drop I 1.177 eq19 with true gains 1.038
+amp 0.2 kept     closes 2e-16 | c 1.00 e 1.00 I/Q 0.00 | R_L 0.01346 theirs 1.011 fed one block at a time 1.010 | KL 0.006521 eq19 1.027 lin 1.017 drop I 1.000 eq19 with true gains 1.027
+amp 0.2 weights  closes 2e-16 | c 1.00 e 1.01 I/Q 0.01 | R_L 0.01352 theirs 1.006 fed one block at a time 1.006 | KL 0.006579 eq19 1.018 lin 1.007 drop I 0.991 eq19 with true gains 1.018
+amp 0.2 replaced closes 4e-16 | c -0.00 e 1.00 I/Q 2.00 | R_L 0.01234 theirs 1.002 fed one block at a time 1.103 | KL 0.005987 eq19 1.118 lin 1.107 drop I 1.089 eq19 with true gains 1.017
+amp 0.6 kept     closes 4e-16 | c 1.00 e 1.00 I/Q 0.00 | R_L 0.1315 theirs 0.984 fed one block at a time 0.985 | KL 0.05924 eq19 0.979 lin 1.070 drop I 1.000 eq19 with true gains 0.978
+amp 0.6 weights  closes 2e-16 | c 0.96 e 1.02 I/Q 0.10 | R_L 0.1334 theirs 0.968 fed one block at a time 0.971 | KL 0.05954 eq19 0.974 lin 1.065 drop I 0.995 eq19 with true gains 0.971
+amp 0.6 replaced closes 2e-16 | c 0.00 e 1.00 I/Q 2.00 | R_L 0.1167 theirs 1.005 fed one block at a time 1.110 | KL 0.05242 eq19 1.106 lin 1.209 drop I 1.130 eq19 with true gains 1.008
+exact recursion, unrolled sum and |I|^2/|C|^2 = 1 + e - 2c hold on 18 cells, position 0 restored or not; drop_I equals the assembly when the error is kept

@@ -1,0 +1,7 @@
+# hashed before the container is built: Tue Dec 29 01:51:15 CET 2026
+56db3e061a564f3ebba51cf292b63235ff2c08f197f44eed6b8417d0bf0632ba  LINES-BLIND.md
+d5b044274a8a38ce168bca01182081185aca1f16a0d4f9cf5f358a92caa2c52e  blind.py
+e3357638907f3ac5d5a67ee09d71ca927b25342f655ad3c06990ed28e2a74c5b  build_sub1.py
+ce61a934170fb4e2384687c06b914de76acc972a802d52c31438ee1388e372ed  judge_blind.py
+e0c8484bdbf0b8bcef9260441af8c3968fceaab3858e6363c55379d3fcf1ed8a  run.sh
+08f22efb8ab98a3370e9edb1f703dc10c8cc99bd14ec42159d96a8fec6a4e247  ../mc/mc.py

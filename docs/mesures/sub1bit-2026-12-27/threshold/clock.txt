@@ -1,0 +1,3 @@
+Sun Dec 27 12:01:57 CET 2026 start
+Sun Dec 27 12:13:46 CET 2026 PREDICT-T.md frozen, ab55c988fd4b955e; no SmolLM2 number computed before this line
+Sun Dec 27 12:31:52 CET 2026 first read of SmolLM2 numbers (all four coders at once)

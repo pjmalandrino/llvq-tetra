@@ -1,0 +1,34 @@
+{'ids': (12,), 'O': (12, 4, 16, 256, 5), 'g5': (12, 4, 16), 'KL': (12, 4, 16)}
+{'ids': (12,), 'O': (12, 4, 16, 256, 5), 'g5': (12, 4, 16), 'KL': (12, 4, 16)}
+O ['q08s', 'q04h', 'q07s', 'q09h', 'q12s', 'q15h', 'q15s', 'q11s', 'q14s', 'q13s', 'q07h', 'q03s']
+real panel means (1e-3): NL / orig / transport / direct
+  q08s  +11.75  +53.12  -52.85  +11.48   map direct  +4.48
+  q04h   -4.47   -2.12   +3.36   -5.71   map direct  -2.29
+  q07s   -0.48   +6.49   -3.81   -3.16   map direct  -2.25
+  q09h   -5.51  +20.12  -19.98   -5.64   map direct  -7.07
+  q12s   +6.35   +1.01   -1.19   +6.53   map direct  +3.85
+  q15h   -4.11  +16.11  -14.62   -5.59   map direct  -3.25
+  q15s   -4.25  +14.32  -13.46   -5.11   map direct  -0.28
+  q11s   -4.01   +0.06   -1.18   -2.89   map direct  -0.26
+  q14s   -4.34   +6.26   -4.98   -5.62   map direct  -3.96
+  q13s   +6.77  +18.31  -17.01   +5.47   map direct  -0.38
+  q07h   -0.86  -15.66  +18.94   -4.14   map direct  -0.74
+  q03s   +2.59   -0.69   +0.46   +2.82   map direct  +1.50
+rms real: NL 5.42 orig 19.06 transport 18.91 direct 5.78 rest 1.51 | map direct 3.22 rest 1.35
+Richardson: b2 0.64 m6 0.65 m9 0.66 b1 7
+gap of NL to this morning's on 16 windows: 8.1e-09
+-- against the contrast C, 12
+R1 direct alone vs C                           +0.82 [0.72, 0.87]
+R1 GN + direct vs C                            +0.96 [0.89, 0.98]
+R1 A0 + direct vs C                            +0.83 [0.58, 0.90]
+R1 A0 + MAP direct vs C (a prediction)         +0.28 [-0.09, 0.49]
+R1 A0 + 1.48 x MAP direct vs C                 +0.38 [-0.02, 0.55]
+R1 map C-type (GN+NL of map) vs C              +0.65 [0.41, 0.72]
+-- against the contrast C, 10
+R1 direct alone vs C                           +0.92 [0.80, 0.95]
+R1 GN + direct vs C                            +0.97 [0.92, 0.98]
+R1 A0 + direct vs C                            +0.92 [0.71, 0.95]
+R1 A0 + MAP direct vs C (a prediction)         +0.29 [-0.14, 0.59]
+R1 A0 + 1.48 x MAP direct vs C                 +0.39 [-0.13, 0.68]
+R1 map C-type (GN+NL of map) vs C              +0.62 [0.30, 0.73]
+real direct beyond 2 SE: 9 | real rest beyond 2 SE: 5

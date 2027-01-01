@@ -1,0 +1,5 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1017.42it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   24] q E0 one coefficient: towards the mean prediction 0.563 | along what another token adds to the mean 0.0003 | towards another token 0.373
+[   39] q SEQ one coefficient: towards the mean prediction 0.263 | along what another token adds to the mean 0.0 | towards another token 0.172
+[   55] q CN_s0 one coefficient: towards the mean prediction 0.133 | along what another token adds to the mean 0.0 | towards another token 0.085

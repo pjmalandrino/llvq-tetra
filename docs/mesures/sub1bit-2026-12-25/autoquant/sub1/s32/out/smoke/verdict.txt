@@ -1,0 +1,8 @@
+**Verdict (2027-01-01).** Ready to launch, no price exists yet: the 308 prices need the GPU. The instrument under the price passes its gate G on the CPU: a rehearsed build, without coder, HAND weights or validation token, ranks the seven tables already read on lot F at Spearman .93 (*measured*, 4 train windows). S3ROB comes first and the control X last, as on F. Group by group it is weaker: Spearman .71 with the true in-place value (S1 .63, S3's slope .63, HAND's own gradient .82), and blocks 0 to 2 are wrong, so they keep S3's price. It cannot separate tables closer than about .03 nat, and it does not rank top-1.
+=====
+1. Resolution. S3ROB is already best among the seven. If the main candidate is under it by less than .03 rehearsed, the build is close to a coin flip. Say it before launching the arm.
+2. Seven known tables are a small sample, and four of them differ by large moves. Gate G says the sign of large changes is right, not that an optimum is found. An optimiser on this price will also exploit its errors.
+3. Surrogate codes. White Gaussian error is not the coder's error; the dose 1 used in the CPU gate is not the builder's rule below block 24 (the GPU run reads the tail everywhere).
+4. 20 fit windows for 3,072 inputs: level too high (1.285 for 1.124), and high-level MLP options may be undervalued because their writer has more to fit. This bias pushes AGAINST neurons.
+5. MPS was not exercised: the code was run on the CPU only. All double-precision algebra stays on the CPU by construction; a failure would show in the first two minutes.
+6. Selection: the gate used lot F results of arms already read. The price itself does not.

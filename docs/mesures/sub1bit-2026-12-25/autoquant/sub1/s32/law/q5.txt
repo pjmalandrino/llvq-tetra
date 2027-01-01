@@ -1,0 +1,50 @@
+rho = sum R / sum S1 = 1.499 (train, uses the assembled model); from Lost Response's own KL, 2 KP / sum S1 = 2.334. rho = 2 gives back S1 exactly
+  S1     predicted +0.162 +0.133 +0.197 -0.126 +0.061 +0.051 | as is rms 0.0626 | scale on F 0.53 rms 0.0091 rho +1.00 | best built arm by it: S3ROB
+  R      predicted +0.274 +0.138 +0.219 -0.080 +0.084 +0.060 | as is rms 0.0989 | scale on F 0.41 rms 0.0238 rho +0.94 | best built arm by it: S2
+  L      predicted +0.305 +0.406 +0.386 -0.261 +0.192 +0.191 | as is rms 0.2356 | scale on F 0.22 rms 0.0209 rho +0.83 | best built arm by it: S3
+  REP    predicted +0.300 +0.304 +0.396 -0.134 +0.090 +0.057 | as is rms 0.1814 | scale on F 0.27 rms 0.0216 rho +0.94 | best built arm by it: S3ROB
+  M2R    predicted +0.121 +0.052 +0.087 -0.049 +0.034 +0.022 | as is rms 0.0205 | scale on F 0.98 rms 0.0205 rho +0.94 | best built arm by it: S2
+  M2X    predicted +0.134 +0.078 +0.117 -0.078 +0.044 +0.031 | as is rms 0.0221 | scale on F 0.79 rms 0.0123 rho +0.94 | best built arm by it: S2
+  M2REP  predicted +0.145 +0.155 +0.198 -0.065 +0.044 +0.028 | as is rms 0.0603 | scale on F 0.55 rms 0.0226 rho +0.94 | best built arm by it: S3ROB
+  M2S    predicted +0.110 +0.088 +0.134 -0.101 +0.040 +0.033 | as is rms 0.0219 | scale on F 0.77 rms 0.0052 rho +1.00 | best built arm by it: S3ROB
+
+TABLES (row) UNDER PRICES (column): share of the column's best gain; then scale x own best = KL on F if the price were right with its F scale (fitted on F, no winner's curse taken off)
+              S1       R       L     REP     M2R     M2X   M2REP     M2S   moved  vs S3ROB  vs S2
+S1         1.000   0.670   0.875   0.859   0.569   0.760   0.851   0.997      65     22     37
+R          0.782   1.000   0.750   0.722   0.999   0.967   0.698   0.775      65     28      0
+L          0.643   0.506   1.000   0.730   0.432   0.563   0.748   0.623      73     20     34
+REP        0.912   0.788   0.822   1.000   0.724   0.809   0.995   0.908      66     18     30
+M2R        0.791   1.000   0.758   0.743   1.000   0.965   0.717   0.785      63     26      4
+M2X        0.807   0.980   0.785   0.666   0.964   1.000   0.645   0.798      67     26     11
+M2REP      0.766   0.648   0.816   0.972   0.598   0.682   1.000   0.764      66     21     35
+M2S        1.000   0.710   0.890   0.890   0.615   0.793   0.879   1.000      63     19     34
+S3ROB*     0.952   0.799   0.951   0.952   0.724   0.841   0.953   0.946      68      0     28
+S2*        0.782   1.000   0.750   0.722   0.999   0.967   0.698   0.775      65     28      0
+ceiling on F by price: S1 0.8337 R 0.8316 L 0.8529 REP 0.8306 M2R 0.8261 M2X 0.8341 M2REP 0.8307 M2S 0.8349
+
+EDGES of the menu under S1 (exact optimum)
+  qk: at the lowest level 26, at the highest 1 of 28
+  vo: at the lowest level 11, at the highest 1 of 28
+  mlp: at the lowest level 10, at the highest 6 of 28
+  S1: shadow price 2.597 e-3 nat a Mbit [np.float64(0.1917), np.float64(0.2073), np.float64(0.2228)]
+  R: shadow price 4.017 e-3 nat a Mbit [np.float64(0.2489), np.float64(0.2735), np.float64(0.2971)]
+  M2S: shadow price 1.911 e-3 nat a Mbit [np.float64(0.1301), np.float64(0.1418), np.float64(0.153)]
+  S1, e-3 nat a Mbit on the last step: MLP 1848->2280 {0: np.float64(3.07), 1: np.float64(1.78), 2: np.float64(2.84), 3: np.float64(3.05), 4: np.float64(2.1), 5: np.float64(2.45), 6: np.float64(1.63), 7: np.float64(1.6), 8: np.float64(1.44), 9: np.float64(1.17), 10: np.float64(0.96), 11: np.float64(0.96), 12: np.float64(0.99), 13: np.float64(0.92), 14: np.float64(0.98), 15: np.float64(0.99), 16: np.float64(1.29), 17: np.float64(1.19), 18: np.float64(1.22), 19: np.float64(1.89), 20: np.float64(1.66), 21: np.float64(1.74), 22: np.float64(1.9), 23: np.float64(1.94), 24: np.float64(2.42), 25: np.float64(2.64), 26: np.float64(5.08), 27: np.float64(10.36)}
+  v+o 600->720 {0: np.float64(28.0), 1: np.float64(1.24), 2: np.float64(0.78), 3: np.float64(1.05), 4: np.float64(1.77), 5: np.float64(1.19), 6: np.float64(1.34), 7: np.float64(1.22), 8: np.float64(0.79), 9: np.float64(1.24), 10: np.float64(1.02), 11: np.float64(1.36), 12: np.float64(0.97), 13: np.float64(0.95), 14: np.float64(1.1), 15: np.float64(1.03), 16: np.float64(1.27), 17: np.float64(1.51), 18: np.float64(1.25), 19: np.float64(1.21), 20: np.float64(1.17), 21: np.float64(1.23), 22: np.float64(1.01), 23: np.float64(1.09), 24: np.float64(1.63), 25: np.float64(2.29), 26: np.float64(2.19), 27: np.float64(1.99)}
+  q+k 240->336 (what a step BELOW 240 would cost at least) {0: np.float64(5.61), 1: np.float64(1.15), 2: np.float64(1.09), 3: np.float64(1.63), 4: np.float64(1.63), 5: np.float64(1.37), 6: np.float64(1.0), 7: np.float64(1.56), 8: np.float64(0.91), 9: np.float64(1.03), 10: np.float64(0.99), 11: np.float64(1.15), 12: np.float64(1.54), 13: np.float64(0.99), 14: np.float64(0.91), 15: np.float64(1.09), 16: np.float64(1.24), 17: np.float64(1.73), 18: np.float64(1.4), 19: np.float64(1.28), 20: np.float64(1.25), 21: np.float64(1.47), 22: np.float64(2.41), 23: np.float64(1.13), 24: np.float64(0.86), 25: np.float64(0.93), 26: np.float64(2.49), 27: np.float64(1.44)}
+
+STABILITY: 40 resamplings of the 16 price windows, groups changed (median) and share of S1's best gain kept
+  S1 [7.    0.996] 0.979
+  M2S [8.    0.991] 0.977
+S1 427131008
+    q [480, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 336, 240]
+    c [720, 480, 360, 360, 480, 480, 480, 360, 360, 480, 480, 480, 360, 360, 360, 360, 360, 600, 360, 480, 480, 480, 480, 360, 480, 600, 600, 480]
+    n [2280, 1464, 2280, 2280, 1848, 1464, 1464, 1464, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1464, 1848, 1848, 1848, 1848, 1848, 1848, 2280, 2280, 2280]
+M2R 427140608
+    q [480, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 336, 240, 240, 240, 240, 240, 240]
+    c [720, 480, 600, 600, 720, 600, 720, 720, 600, 600, 600, 480, 360, 600, 480, 480, 360, 360, 600, 480, 600, 480, 600, 480, 600, 720, 720, 720]
+    n [1464, 1128, 1464, 1464, 1848, 1464, 1464, 1464, 1464, 1128, 1128, 1128, 1128, 1128, 1128, 1464, 1848, 1128, 1464, 1848, 1848, 1464, 1464, 1464, 1464, 1848, 2280, 2280]
+M2S 427137536
+    q [480, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240]
+    c [720, 480, 360, 360, 480, 480, 480, 360, 360, 480, 480, 480, 360, 360, 360, 480, 360, 600, 480, 480, 480, 480, 480, 360, 480, 600, 600, 480]
+    n [2280, 1464, 2280, 2280, 1848, 1464, 1464, 1464, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1464, 1128, 1464, 1848, 1848, 1848, 1848, 1848, 1848, 1848, 2280, 2280]

@@ -1,0 +1,38 @@
+{
+ "original, V20 perplexity": {
+  "observed": 11.817639905125596,
+  "wanted": 11.8176,
+  "tolerance": 0.001,
+  "ok": true
+ },
+ "original, ARC letters, largest gap to the pilot's log-probabilities": {
+  "observed": 3.8623809814453125e-05,
+  "wanted": 0.0,
+  "tolerance": 0.01,
+  "ok": true
+ },
+ "HANDL4_s0, V20 perplexity against log.txt": {
+  "observed": 23.725868818219684,
+  "wanted": 23.72588,
+  "tolerance": 0.02372588,
+  "ok": true
+ },
+ "HANDL4_s0_g2048, V20 perplexity against global.gate.log": {
+  "observed": 20.309175798812,
+  "wanted": 20.309184,
+  "tolerance": 0.020309183999999997,
+  "ok": true
+ },
+ "S2L4_s0, V20 perplexity against log.txt": {
+  "observed": 22.387985155805637,
+  "wanted": 22.387992,
+  "tolerance": 0.022387992000000002,
+  "ok": true
+ },
+ "S2L4_s0_g2048, V20 perplexity against global.gate.log": {
+  "observed": 19.497968604523678,
+  "wanted": 19.497979,
+  "tolerance": 0.019497979000000002,
+  "ok": true
+ }
+}

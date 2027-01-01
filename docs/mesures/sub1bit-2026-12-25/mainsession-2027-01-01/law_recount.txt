@@ -1,0 +1,12 @@
+S2      S1-predicted gain +0.1621  realised F +0.0901  ratio 0.56
+S3      S1-predicted gain +0.1333  realised F +0.0664  ratio 0.50
+S1      S1-predicted gain +0.2073  (not built)
+X       S1-predicted gain -0.1256  realised F -0.0847  ratio 0.67
+S3ROB   S1-predicted gain +0.1973  realised F +0.0967  ratio 0.49
+S2vo    S1-predicted gain +0.0607  realised F +0.0259  ratio 0.43
+PAIRvo  S1-predicted gain +0.0508  realised F +0.0213  ratio 0.42
+S1R     S1-predicted gain +0.1948  (not built)
+one scale 0.532, rms left 0.0091 over 6 arms
+S1: F KL read through that scale 0.8337
+S1R: F KL read through that scale 0.8404
+S3ROB: F KL read through that scale 0.8390

@@ -1,0 +1,13 @@
+train tokens 2518423
+excess mean 0.8674106544180756 KL mean 0.9264563739007164
+E1 share tokens 0.05442110405471422 share excess 0.013339108784562435 mean excess there 0.2126102599561082 teacher NLL there 0.5138985339946829
+  pb>=0.1: tok 0.263 excess share 0.095 mean ex 0.313
+  pb>=0.3: tok 0.113 excess share 0.030 mean ex 0.228
+  pb>=0.5: tok 0.054 excess share 0.013 mean ex 0.213
+  pb>=0.8: tok 0.018 excess share 0.004 mean ex 0.178
+E2 teacher NLL<0.1: tok 0.17425500732779678 excess share 0.16039261462125745 mean ex 0.7984061115141224
+   of which NOT bigram-determined: 0.137542745481192 0.14972715698654857
+target seen earlier in window: tok 0.6723742061553493 excess share 0.4281561084527733 mean ex 0.5523518999185243
+near-certain AND seen-before: 0.1484123106985833 0.0533778346748519
+near-certain AND new to context: 0.025842696629213482 0.10701477994640556
+target is a word-internal piece: tok 0.18942354665363947 excess share 0.2130284126334996 mean ex 0.9755023495043267 teacher nll 1.1787330296393697

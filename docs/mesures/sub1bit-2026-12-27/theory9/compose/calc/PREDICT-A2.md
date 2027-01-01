@@ -1,0 +1,3 @@
+# PREDICT-A2, written after a1.log (blocks 26, 14, and 3) and before any run of a2.py
+Claim: the loss of GPTQ on the attention groups is carried by the KEY OF POSITION 0. One token out of 1,024 in the Hessian, it is read by .4 to .65 of the attention mass.
+P1 restoring only the key of position 0 at run time puts GPTQ under rounding on blocks 3 and 26. P2 weighting position 0 by 100 or more in the Hessian of k does the same with no run-time help. P3 the per-head softmax Fisher weight does it too. P4 damping (.1, 1e-4) does not. P5 recalibrating o on the coded q, k, v moves the KL by under 10 %.

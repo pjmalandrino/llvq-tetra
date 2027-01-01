@@ -1,0 +1,5 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1006.39it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[     8] net
+[   122] SINGLE rtn4 S' 0.8275 attention 0.2536 | delta medians attention 0.205 MLP -0.025
+[   238] SINGLE rtn3 S' 2.9121 attention 0.8679 | delta medians attention 0.591 MLP -0.038

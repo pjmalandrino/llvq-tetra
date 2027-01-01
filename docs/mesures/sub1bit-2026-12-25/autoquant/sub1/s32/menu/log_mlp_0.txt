@@ -1,0 +1,8 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 344.83it/s]
+[   38.6] mlp_00 ready, matquant 9cd44618900b0c33
+[  229.5] GATE block 0 hand level again: 0.0413043 stored 0.0413043 ratio 1.00000 same codes None
+[  229.5] mlp_00 block 0 {'mlp:2664': 0.01548, 'mlp:1464': 0.0413} 191 s, peak RSS 3.12 GB, GPU 8.37 GB
+[  334.6] mlp_00 block 2 {'mlp:2664': 0.01567} 101 s, peak RSS 3.12 GB, GPU 8.24 GB
+[  432.8] mlp_00 block 3 {'mlp:2664': 0.01544} 98 s, peak RSS 3.12 GB, GPU 8.37 GB
+[  549.0] mlp_00 block 4 {'mlp:2664': 0.01197} 116 s, peak RSS 3.12 GB, GPU 8.37 GB
+[  550.2] mlp_00 DONE

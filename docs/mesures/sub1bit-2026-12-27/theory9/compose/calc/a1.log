@@ -1,0 +1,93 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 997.69it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    13] net ready torch.Size([4, 1024])
+[    14] block 26 own attention against the model 5.241872713668272e-07
+[    14] 26 q held-out relative output error, positions 1..: rtn 0.0595 gptq 0.02738 | position 0: rtn 0.12132 gptq 0.56822 | weight error rtn 0.0444 gptq 0.0709
+[    14] 26 k held-out relative output error, positions 1..: rtn 0.04754 gptq 0.02337 | position 0: rtn 0.21166 gptq 0.3929 | weight error rtn 0.0463 gptq 0.069
+[    14] 26 v held-out relative output error, positions 1..: rtn 0.09696 gptq 0.04776 | position 0: rtn 3.12155 gptq 11.35187 | weight error rtn 0.0433 gptq 0.0641
+[    14] 26 o held-out relative output error, positions 1..: rtn 0.05792 gptq 0.03184 | position 0: rtn 0.03609 gptq 0.0131 | weight error rtn 0.0467 gptq 0.1215
+[    14] 26 mass on position 0, mean 0.648 median head 0.678
+[    16] 26 RRRR (qkvo)            KL 0.04523 by window [0.0527, 0.0416, 0.048, 0.0387] | out err over |g|2 0.5296 over stream 0.021472 pattern KL 0.147 mass0 0.559
+[    17] 26 GGGG (qkvo)            KL 0.09155 by window [0.1199, 0.0954, 0.0834, 0.0675] | out err over |g|2 0.8258 over stream 0.035111 pattern KL 0.5017 mass0 0.315
+[    18] 26 R000 (qkvo)            KL 0.01029 by window [0.0115, 0.01, 0.012, 0.0077] | out err over |g|2 0.0852 over stream 0.003601 pattern KL 0.056 mass0 0.584
+[    20] 26 G000 (qkvo)            KL 0.00213 by window [0.0037, 0.0015, 0.0014, 0.002] | out err over |g|2 0.0204 over stream 0.000843 pattern KL 0.0189 mass0 0.661
+[    21] 26 0R00 (qkvo)            KL 0.01152 by window [0.0164, 0.0121, 0.0095, 0.0081] | out err over |g|2 0.0969 over stream 0.004257 pattern KL 0.0694 mass0 0.618
+[    23] 26 0G00 (qkvo)            KL 0.08156 by window [0.1053, 0.0808, 0.0724, 0.0678] | out err over |g|2 0.7235 over stream 0.031155 pattern KL 0.5091 mass0 0.306
+[    24] 26 00R0 (qkvo)            KL 0.01267 by window [0.0164, 0.0111, 0.0118, 0.0114] | out err over |g|2 0.2339 over stream 0.009015 pattern KL 0.0 mass0 0.648
+[    25] 26 00G0 (qkvo)            KL 0.02095 by window [0.0284, 0.0199, 0.0183, 0.0173] | out err over |g|2 0.3116 over stream 0.012641 pattern KL 0.0 mass0 0.648
+[    26] 26 000R (qkvo)            KL 0.00378 by window [0.0048, 0.0029, 0.0037, 0.0038] | out err over |g|2 0.0579 over stream 0.002169 pattern KL 0.0 mass0 0.648
+[    28] 26 000G (qkvo)            KL 0.00239 by window [0.0035, 0.0017, 0.0019, 0.0025] | out err over |g|2 0.0318 over stream 0.001214 pattern KL 0.0 mass0 0.648
+[    29] 26 RR00 (qkvo)            KL 0.02785 by window [0.035, 0.0287, 0.0281, 0.0196] | out err over |g|2 0.2307 over stream 0.010201 pattern KL 0.147 mass0 0.559
+[    30] 26 GG00 (qkvo)            KL 0.07922 by window [0.0982, 0.0813, 0.0707, 0.0667] | out err over |g|2 0.7098 over stream 0.030582 pattern KL 0.5017 mass0 0.315
+[    31] 26 00RR (qkvo)            KL 0.01502 by window [0.0186, 0.0121, 0.0146, 0.0148] | out err over |g|2 0.2634 over stream 0.010124 pattern KL 0.0 mass0 0.648
+[    32] 26 00GG (qkvo)            KL 0.02358 by window [0.0307, 0.0212, 0.0217, 0.0207] | out err over |g|2 0.3422 over stream 0.013837 pattern KL 0.0 mass0 0.648
+[    33] 26 GRRR (qkvo)            KL 0.02732 by window [0.0326, 0.0245, 0.0277, 0.0244] | out err over |g|2 0.3743 over stream 0.014834 pattern KL 0.0846 mass0 0.629
+[    34] 26 RGRR (qkvo)            KL 0.10988 by window [0.1362, 0.1032, 0.1031, 0.0969] | out err over |g|2 1.2492 over stream 0.051157 pattern KL 0.614 mass0 0.274
+[    36] 26 RRGR (qkvo)            KL 0.04174 by window [0.0551, 0.0371, 0.0399, 0.0349] | out err over |g|2 0.4909 over stream 0.020373 pattern KL 0.147 mass0 0.559
+[    37] 26 RRRG (qkvo)            KL 0.05095 by window [0.0612, 0.0462, 0.0575, 0.0389] | out err over |g|2 0.5509 over stream 0.022449 pattern KL 0.147 mass0 0.559
+[    38] 26 RGGG (qkvo)            KL 0.10498 by window [0.139, 0.1098, 0.09, 0.0811] | out err over |g|2 0.9327 over stream 0.039482 pattern KL 0.614 mass0 0.274
+[    39] 26 GRGG (qkvo)            KL 0.03325 by window [0.0422, 0.0295, 0.034, 0.0274] | out err over |g|2 0.4234 over stream 0.017334 pattern KL 0.0846 mass0 0.629
+[    40] 26 GGRG (qkvo)            KL 0.10891 by window [0.1325, 0.1079, 0.1056, 0.0896] | out err over |g|2 1.1368 over stream 0.046847 pattern KL 0.5017 mass0 0.315
+[    41] 26 GGGR (qkvo)            KL 0.07955 by window [0.1008, 0.0777, 0.0724, 0.0673] | out err over |g|2 0.8219 over stream 0.034608 pattern KL 0.5017 mass0 0.315
+[    42] 26 R: pattern frozen      KL 0.01502 by window [0.0186, 0.0121, 0.0146, 0.0148] | out err over |g|2 0.2634 over stream 0.010124 pattern KL 0.0 mass0 0.648
+[    44] 26 G: pattern frozen      KL 0.02358 by window [0.0307, 0.0212, 0.0217, 0.0207] | out err over |g|2 0.3422 over stream 0.013837 pattern KL 0.0 mass0 0.648
+[    45] block 14 own attention against the model 5.738797312915267e-07
+[    45] 14 q held-out relative output error, positions 1..: rtn 0.02988 gptq 0.00928 | position 0: rtn 0.54401 gptq 1.43461 | weight error rtn 0.0421 gptq 0.0636
+[    45] 14 k held-out relative output error, positions 1..: rtn 0.02908 gptq 0.0084 | position 0: rtn 0.20114 gptq 0.23685 | weight error rtn 0.0457 gptq 0.0699
+[    45] 14 v held-out relative output error, positions 1..: rtn 0.07304 gptq 0.02069 | position 0: rtn 0.58377 gptq 1.55069 | weight error rtn 0.0411 gptq 0.0647
+[    45] 14 o held-out relative output error, positions 1..: rtn 0.05816 gptq 0.02249 | position 0: rtn 0.03182 gptq 0.01209 | weight error rtn 0.0429 gptq 0.0835
+[    45] 14 mass on position 0, mean 0.425 median head 0.386
+[    48] 14 RRRR (qkvo)            KL 0.0324 by window [0.0289, 0.0325, 0.0373, 0.0309] | out err over |g|2 0.9558 over stream 0.037679 pattern KL 0.4609 mass0 0.182
+[    51] 14 GGGG (qkvo)            KL 0.01153 by window [0.011, 0.0126, 0.0107, 0.0118] | out err over |g|2 0.4357 over stream 0.017323 pattern KL 0.4849 mass0 0.143
+[    54] 14 R000 (qkvo)            KL 0.0047 by window [0.0042, 0.0059, 0.0047, 0.004] | out err over |g|2 0.1356 over stream 0.005422 pattern KL 0.1178 mass0 0.302
+[    57] 14 G000 (qkvo)            KL 0.00072 by window [0.0007, 0.0007, 0.0008, 0.0007] | out err over |g|2 0.0176 over stream 0.000695 pattern KL 0.014 mass0 0.431
+[    60] 14 0R00 (qkvo)            KL 0.00932 by window [0.0077, 0.0115, 0.0099, 0.0082] | out err over |g|2 0.3473 over stream 0.013551 pattern KL 0.2565 mass0 0.238
+[    63] 14 0G00 (qkvo)            KL 0.00797 by window [0.0076, 0.0079, 0.0079, 0.0085] | out err over |g|2 0.3476 over stream 0.013839 pattern KL 0.4926 mass0 0.138
+[    65] 14 00R0 (qkvo)            KL 0.00976 by window [0.0088, 0.0099, 0.0092, 0.0111] | out err over |g|2 0.2261 over stream 0.008979 pattern KL 0.0 mass0 0.425
+[    68] 14 00G0 (qkvo)            KL 0.00525 by window [0.0055, 0.0048, 0.0052, 0.0055] | out err over |g|2 0.119 over stream 0.00476 pattern KL 0.0 mass0 0.425
+[    71] 14 000R (qkvo)            KL 0.00189 by window [0.0016, 0.0021, 0.0018, 0.002] | out err over |g|2 0.0582 over stream 0.002325 pattern KL 0.0 mass0 0.425
+[    73] 14 000G (qkvo)            KL 0.00066 by window [0.0006, 0.0007, 0.0007, 0.0006] | out err over |g|2 0.0225 over stream 0.000882 pattern KL 0.0 mass0 0.425
+[    76] 14 RR00 (qkvo)            KL 0.02059 by window [0.0175, 0.0193, 0.0292, 0.0164] | out err over |g|2 0.5841 over stream 0.022819 pattern KL 0.4609 mass0 0.182
+[    78] 14 GG00 (qkvo)            KL 0.00853 by window [0.0085, 0.0087, 0.0083, 0.0086] | out err over |g|2 0.3557 over stream 0.014153 pattern KL 0.4849 mass0 0.143
+[    82] 14 00RR (qkvo)            KL 0.01102 by window [0.0097, 0.0114, 0.0108, 0.0122] | out err over |g|2 0.274 over stream 0.010892 pattern KL 0.0 mass0 0.425
+[    84] 14 00GG (qkvo)            KL 0.00592 by window [0.0059, 0.006, 0.0057, 0.006] | out err over |g|2 0.1392 over stream 0.005551 pattern KL 0.0 mass0 0.425
+[    87] 14 GRRR (qkvo)            KL 0.02356 by window [0.0212, 0.0258, 0.0239, 0.0234] | out err over |g|2 0.7015 over stream 0.02766 pattern KL 0.257 mass0 0.245
+[    91] 14 RGRR (qkvo)            KL 0.03141 by window [0.0272, 0.0312, 0.0339, 0.0334] | out err over |g|2 0.9855 over stream 0.03923 pattern KL 0.7324 mass0 0.094
+[    96] 14 RRGR (qkvo)            KL 0.02391 by window [0.0226, 0.0231, 0.03, 0.02] | out err over |g|2 0.6907 over stream 0.027041 pattern KL 0.4609 mass0 0.182
+[   100] 14 RRRG (qkvo)            KL 0.03222 by window [0.0285, 0.0331, 0.036, 0.0313] | out err over |g|2 0.9607 over stream 0.037925 pattern KL 0.4609 mass0 0.182
+[   104] 14 RGGG (qkvo)            KL 0.01534 by window [0.0135, 0.0165, 0.0171, 0.0143] | out err over |g|2 0.582 over stream 0.023137 pattern KL 0.7324 mass0 0.094
+[   107] 14 GRGG (qkvo)            KL 0.01385 by window [0.0136, 0.0168, 0.0132, 0.0117] | out err over |g|2 0.4563 over stream 0.017851 pattern KL 0.257 mass0 0.245
+[   111] 14 GGRG (qkvo)            KL 0.02504 by window [0.0215, 0.0248, 0.0244, 0.0295] | out err over |g|2 0.8144 over stream 0.032475 pattern KL 0.4849 mass0 0.143
+[   115] 14 GGGR (qkvo)            KL 0.01305 by window [0.0136, 0.0138, 0.0118, 0.013] | out err over |g|2 0.4672 over stream 0.018558 pattern KL 0.4849 mass0 0.143
+[   119] 14 R: pattern frozen      KL 0.01102 by window [0.0097, 0.0114, 0.0108, 0.0122] | out err over |g|2 0.274 over stream 0.010892 pattern KL 0.0 mass0 0.425
+[   122] 14 G: pattern frozen      KL 0.00592 by window [0.0059, 0.006, 0.0057, 0.006] | out err over |g|2 0.1392 over stream 0.005551 pattern KL 0.0 mass0 0.425
+[   123] block 3 own attention against the model 5.57690555069712e-07
+[   123] 3 q held-out relative output error, positions 1..: rtn 0.02466 gptq 0.00944 | position 0: rtn 0.18212 gptq 0.83333 | weight error rtn 0.0421 gptq 0.06
+[   123] 3 k held-out relative output error, positions 1..: rtn 0.03995 gptq 0.0149 | position 0: rtn 0.23458 gptq 0.34643 | weight error rtn 0.0462 gptq 0.0654
+[   123] 3 v held-out relative output error, positions 1..: rtn 0.07603 gptq 0.03023 | position 0: rtn 1.12992 gptq 2.70791 | weight error rtn 0.0421 gptq 0.06
+[   123] 3 o held-out relative output error, positions 1..: rtn 0.03732 gptq 0.01626 | position 0: rtn 0.02147 gptq 0.00282 | weight error rtn 0.0446 gptq 0.0792
+[   123] 3 mass on position 0, mean 0.642 median head 0.663
+[   128] 3 RRRR (qkvo)            KL 0.06638 by window [0.0715, 0.0924, 0.0547, 0.047] | out err over |g|2 1.8239 over stream 0.141425 pattern KL 0.7547 mass0 0.232
+[   133] 3 GGGG (qkvo)            KL 0.07944 by window [0.0942, 0.113, 0.0577, 0.053] | out err over |g|2 1.8092 over stream 0.138499 pattern KL 1.0791 mass0 0.197
+[   139] 3 R000 (qkvo)            KL 0.00836 by window [0.0092, 0.0096, 0.0072, 0.0075] | out err over |g|2 0.2674 over stream 0.021321 pattern KL 0.1102 mass0 0.503
+[   144] 3 G000 (qkvo)            KL 0.00124 by window [0.0016, 0.0011, 0.0009, 0.0014] | out err over |g|2 0.0221 over stream 0.001697 pattern KL 0.0128 mass0 0.647
+[   150] 3 0R00 (qkvo)            KL 0.0445 by window [0.0403, 0.07, 0.0417, 0.026] | out err over |g|2 1.0068 over stream 0.076862 pattern KL 0.4611 mass0 0.325
+[   155] 3 0G00 (qkvo)            KL 0.08929 by window [0.0964, 0.1294, 0.0799, 0.0515] | out err over |g|2 1.8261 over stream 0.139452 pattern KL 1.0887 mass0 0.195
+[   160] 3 00R0 (qkvo)            KL 0.01246 by window [0.0177, 0.0131, 0.0105, 0.0086] | out err over |g|2 0.2547 over stream 0.02031 pattern KL 0.0 mass0 0.642
+[   165] 3 00G0 (qkvo)            KL 0.01254 by window [0.0126, 0.0227, 0.0076, 0.0073] | out err over |g|2 0.2067 over stream 0.015834 pattern KL 0.0 mass0 0.642
+[   170] 3 000R (qkvo)            KL 0.00141 by window [0.0015, 0.0013, 0.0015, 0.0013] | out err over |g|2 0.0373 over stream 0.002975 pattern KL 0.0 mass0 0.642
+[   176] 3 000G (qkvo)            KL 0.00054 by window [0.0008, 0.0005, 0.0004, 0.0005] | out err over |g|2 0.0163 over stream 0.001232 pattern KL 0.0 mass0 0.642
+[   181] 3 RR00 (qkvo)            KL 0.06558 by window [0.0605, 0.0999, 0.06, 0.042] | out err over |g|2 1.582 over stream 0.121689 pattern KL 0.7547 mass0 0.232
+[   186] 3 GG00 (qkvo)            KL 0.08883 by window [0.096, 0.1323, 0.0743, 0.0528] | out err over |g|2 1.806 over stream 0.138068 pattern KL 1.0791 mass0 0.197
+[   191] 3 00RR (qkvo)            KL 0.01284 by window [0.0168, 0.0142, 0.0108, 0.0095] | out err over |g|2 0.2757 over stream 0.021943 pattern KL 0.0 mass0 0.642
+[   196] 3 00GG (qkvo)            KL 0.01183 by window [0.011, 0.0212, 0.0072, 0.0079] | out err over |g|2 0.2133 over stream 0.016337 pattern KL 0.0 mass0 0.642
+[   202] 3 GRRR (qkvo)            KL 0.04554 by window [0.0471, 0.0674, 0.0359, 0.0318] | out err over |g|2 1.2419 over stream 0.096297 pattern KL 0.4575 mass0 0.329
+[   208] 3 RGRR (qkvo)            KL 0.08946 by window [0.0963, 0.1178, 0.0844, 0.0594] | out err over |g|2 2.3928 over stream 0.184748 pattern KL 1.376 mass0 0.144
+[   213] 3 RRGR (qkvo)            KL 0.06635 by window [0.0684, 0.1024, 0.0485, 0.0461] | out err over |g|2 1.61 over stream 0.124143 pattern KL 0.7547 mass0 0.232
+[   219] 3 RRRG (qkvo)            KL 0.06438 by window [0.0673, 0.0949, 0.0495, 0.0457] | out err over |g|2 1.8537 over stream 0.143617 pattern KL 0.7547 mass0 0.232
+[   224] 3 RGGG (qkvo)            KL 0.08528 by window [0.1046, 0.1135, 0.0688, 0.0542] | out err over |g|2 2.1345 over stream 0.163536 pattern KL 1.376 mass0 0.144
+[   230] 3 GRGG (qkvo)            KL 0.04265 by window [0.04, 0.0691, 0.0288, 0.0327] | out err over |g|2 1.0531 over stream 0.080864 pattern KL 0.4575 mass0 0.329
+[   236] 3 GGRG (qkvo)            KL 0.08335 by window [0.0894, 0.1166, 0.07, 0.0575] | out err over |g|2 2.1047 over stream 0.162423 pattern KL 1.0791 mass0 0.197
+[   241] 3 GGGR (qkvo)            KL 0.08096 by window [0.098, 0.1102, 0.0612, 0.0544] | out err over |g|2 1.7806 over stream 0.136455 pattern KL 1.0791 mass0 0.197
+[   247] 3 R: pattern frozen      KL 0.01284 by window [0.0168, 0.0142, 0.0108, 0.0095] | out err over |g|2 0.2757 over stream 0.021943 pattern KL 0.0 mass0 0.642
+[   253] 3 G: pattern frozen      KL 0.01183 by window [0.011, 0.0212, 0.0072, 0.0079] | out err over |g|2 0.2133 over stream 0.016337 pattern KL 0.0 mass0 0.642

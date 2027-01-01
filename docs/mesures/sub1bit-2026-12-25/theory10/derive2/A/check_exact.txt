@@ -1,0 +1,52 @@
+== path o, 24 nets, one node, eps .5
+  recursion's f_u, f_v against AD: max 3.5e-16
+  T's f_u, f_v against FULL's: max 0.0e+00
+  2b Z_T against FIXED: max 5.2e-16
+  2b Z - Z_T against DIRECT: max 1.1e-15
+  |DIRECT| / |Z|: median 0.812 max 1.21
+  2c sum of the four pairs against DIRECT: max 8.8e-16
+  2c same WITHOUT P0 on the source E_j, the letter of Step 3: median 0.0424 max 1.64
+  2c same without P0 on the response J_E x only: max 8.8e-16
+  2a |int(GN + NL) - C|, 2 x 2 Gauss: median 7.6e-03 max 8.1e-01; median |C| 1.6e-01
+  2a |int(GN + NL) - C|, 3 x 3 Gauss: median 7.1e-04 max 9.1e-01; median |C| 1.6e-01
+  2a |int(GN + NL) - C|, 6 x 6 Gauss: median 5.6e-07 max 1.8e-01; median |C| 1.6e-01
+  2a |int(GN + NL) - C|, 10 x 10 Gauss: median 3.1e-11 max 1.3e-02; median |C| 1.6e-01
+== path w, 24 nets, one node, eps .5
+  recursion's f_u, f_v against AD: max 4.7e-16
+  T's f_u, f_v against FULL's: max 4.8e-16
+  2b Z_T against FIXED: max 7.1e-16
+  2b Z - Z_T against DIRECT: max 1.2e-15
+  |DIRECT| / |Z|: median 0.817 max 1.1
+  2c sum of the four pairs against DIRECT: max 9.0e-16
+  2c same WITHOUT P0 on the source E_j, the letter of Step 3: median 0.0362 max 2.21
+  2c same without P0 on the response J_E x only: max 9.0e-16
+  2a |int(GN + NL) - C|, 2 x 2 Gauss: median 7.8e-03 max 2.2e+00; median |C| 1.6e-01
+  2a |int(GN + NL) - C|, 3 x 3 Gauss: median 1.2e-03 max 7.6e-01; median |C| 1.6e-01
+  2a |int(GN + NL) - C|, 6 x 6 Gauss: median 2.8e-06 max 1.8e-01; median |C| 1.6e-01
+  2a |int(GN + NL) - C|, 10 x 10 Gauss: median 5.7e-10 max 1.7e-02; median |C| 1.6e-01
+== 2c, which Jacobians enter. E_j replaced by E_j + (h - h*_j) K: same value at the node, another Jacobian. Relative move of each object, path o
+   order  gated group changed (rank)  DIRECT   pairs where it is upstream   other pairs
+   abcd   a (rank 1)                 0.0e+00   0.0e+00                     0.0e+00
+   abcd   b (rank 2)                 4.3e-01   0.0e+00                     1.9e+00
+   abcd   c (rank 3)                 5.2e-01   0.0e+00                     1.3e+00
+   abcd   d (rank 4)                 7.9e-01       nan                     1.9e+00
+   adbc   a (rank 1)                 0.0e+00   0.0e+00                     0.0e+00
+   adbc   d (rank 2)                 2.5e-01   0.0e+00                     5.2e-01
+   adbc   b (rank 3)                 1.1e+00       nan                     2.1e+00
+   adbc   c (rank 4)                 1.4e+00       nan                     2.5e+00
+   badc   b (rank 1)                 0.0e+00   0.0e+00                     0.0e+00
+   badc   a (rank 2)                 1.4e+00   0.0e+00                     2.4e+00
+   badc   d (rank 3)                 3.5e+00   0.0e+00                     6.3e+00
+   badc   c (rank 4)                 7.5e-01       nan                     2.6e+00
+   over 24 orders: pair terms where the changed group is the upstream one: max 0.0e+00 | whole DIRECT, shallowest gated group changed: max 0.0e+00 | whole DIRECT, any other gated group changed: median 1.12 max 3.56 min 4.4e-02
+== 2d, map model E = e + [F(h) - F(H)] A, 24 nets
+  J_E against (output-side A) J_F: max 0.0e+00
+  Z - Z_T against DIRECT: max 1.1e-15
+  A on: |D2E share| / |FIXED| median 0.155 max 0.501 ; |DIRECT| / |FIXED| median 0.678 max 2.13
+  A = 0: |DIRECT| max 0.0e+00 ; |D2E share| max 0.0e+00 ; Z against Z_T max 0.0e+00
+  A = 0 also moves what is left of FIXED (transport and node state): relative move median 0.469 max 0.889
+== stencil of frozen.py (S5, diffs) at the node, path o, relative error of the finite difference on Z, Z_T, Z - Z_T
+  h 0.2: Z median 0.0419 max 0.306 | Z_T median 0.051 max 0.313 | direct median 0.0397 max 0.246
+  h 0.1: Z median 0.0108 max 0.0994 | Z_T median 0.0129 max 0.104 | direct median 0.0101 max 0.0781
+  h 0.05: Z median 0.00272 max 0.0266 | Z_T median 0.00324 max 0.0282 | direct median 0.00252 max 0.0213
+  h 0.025: Z median 0.000681 max 0.00675 | Z_T median 0.000811 max 0.00718 | direct median 0.000631 max 0.00544

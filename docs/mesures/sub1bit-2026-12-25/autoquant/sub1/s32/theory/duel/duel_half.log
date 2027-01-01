@@ -1,0 +1,22 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1015.94it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3848.57it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   32] noise levels set, energy ratios within 0.02
+[   45] window 0 done, 25 s
+[   58] window 1 done, 38 s
+[   71] window 2 done, 51 s
+[   83] window 3 done, 63 s
+[   95] window 4 done, 75 s
+[  107] window 5 done, 87 s
+[  118] window 6 done, 98 s
+[  130] window 7 done, 109 s
+[  141] window 8 done, 121 s
+[  152] window 9 done, 132 s
+[  163] window 10 done, 143 s
+[  174] window 11 done, 154 s
+[  185] window 12 done, 165 s
+[  197] window 13 done, 176 s
+[  208] window 14 done, 188 s
+[  219] window 15 done, 199 s
+[  219] DONE half

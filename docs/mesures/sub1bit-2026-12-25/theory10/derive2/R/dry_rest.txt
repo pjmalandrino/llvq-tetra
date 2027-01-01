@@ -1,0 +1,65 @@
+ok   mixed: E forward against swap.py's backward pass 1.0e-07 (limit 0.001)
+ok   mixed: E_own forward against swap.py's backward pass 5.2e-07 (limit 0.001)
+ok   mixed: E_up forward against swap.py's backward pass 3.9e-07 (limit 0.001)
+ok   mixed: E_rest forward against swap.py's backward pass 2.1e-07 (limit 0.001)
+ok   mixed: own + up + rest = E 7.5e-08 (limit 0.001)
+ok   k = 55: E forward against swap.py's backward pass 1.4e-07 (limit 0.001)
+ok   k = 55: E_own forward against swap.py's backward pass 5.7e-07 (limit 0.001)
+ok   k = 55: E_up forward against swap.py's backward pass 2.1e-07 (limit 0.001)
+ok   k = 55: E_rest forward against swap.py's backward pass 2.5e-07 (limit 0.001)
+ok   k = 55: own + up + rest = E 6.7e-08 (limit 0.001)
+ok   group 1: E forward against swap.py's backward pass 1.5e-07 (limit 0.001)
+ok   group 1: E_own forward against swap.py's backward pass 2.5e-07 (limit 0.001)
+ok   group 1: E_up forward against swap.py's backward pass 6.7e-08 (limit 0.001)
+ok   group 1: E_rest forward against swap.py's backward pass 3.4e-07 (limit 0.001)
+ok   group 1: own + up + rest = E 1.4e-07 (limit 0.001)
+ok   mutant: a crossed gated group pushed at gate 1, E moves by 1.8e-01 (must be above 0.001)
+ok   gain network at s = 0 is the clean model 0.0e+00 (limit 1e-05)
+ok   planted gains: RG = R 1.2e-06 (limit 0.001)
+ok   planted gains: |bg|2 = |b|2 8.2e-07 (limit 0.001)
+ok   planted gains: <b, bg> = |b|2 4.1e-07 (limit 0.001)
+ok   planted gains: the same KL 8.9e-07 (limit 0.001)
+ok   planted gains: one gain a type moves RC away from R by 8.1e-01 (must be above 0.01)
+ok   planted gains: final state of the gain network against the real one with j and k off 1.8e-06 (limit 0.0001)
+ok   mutant: j and k left at their gates in the gain network, RG leaves R by 1.1e+00 (must be above 0.01)
+ok   U, R, gamma against agent 2's projection(), and surrogates against an explicit one (sum 0, same norm) 2.2e-16 (limit 1e-12)
+agent 2's counterexample: gamma 0.497 U -0.01 R 0.01
+ok   counterexample 4.6e-04 (limit 0.001)
+[   73] operators drawn 0 s
+[   86] one q08s windows 4 14 s | worst closure of the adjoint split so far 2.6e-07
+[   95] one q12s windows 4 23 s | worst closure of the adjoint split so far 2.6e-07
+[  109] one q08s windows 8 36 s | worst closure of the adjoint split so far 4.6e-07
+[  119] one q12s windows 8 46 s | worst closure of the adjoint split so far 4.6e-07
+[  119] DONE one
+[  124] q08s node 0: 4.9 s, gap over rms to P/one.npz {'E': '2.0e-07', 'E_own': '1.3e-06', 'E_up': '5.3e-07', 'E_rest': '1.5e-07'}
+[  124] q08s |a| / |b| in the mu metric, a pair [0.068, 0.067, 0.029, 0.1]
+[  129] q12s node 3: 3.4 s, gap over rms to P/one.npz {'E': '1.1e-07', 'E_own': '1.7e-06', 'E_up': '7.3e-07', 'E_rest': '5.8e-08'}
+[  129] q12s |a| / |b| in the mu metric, a pair [0.083, 0.083, 0.07, 0.019]
+[  131] q12s one push 0.78 s, one gain network of 4 pairs 0.30 s
+[  131] gate ok   q08s E against P/one.npz, 4 pairs x 4 windows (limit 0.001) 2.01e-07
+[  131] gate ok   q08s E_up against P/one.npz, 4 pairs x 4 windows (limit 0.001) 5.29e-07
+[  131] gate ok   q08s E_rest against P/one.npz, 4 pairs x 4 windows (limit 0.001) 1.52e-07
+[  131] gate ok   q08s own + up + rest against E, over rms (limit 0.001) 6.27e-08
+[  131] gate ok   q08s numerical noise of q(j and k off), two codes, over |a| (limit .01) 0.00e+00
+[  131] gate ok   q12s E against P/one.npz, 4 pairs x 4 windows (limit 0.001) 1.07e-07
+[  131] gate ok   q12s E_up against P/one.npz, 4 pairs x 4 windows (limit 0.001) 7.34e-07
+[  131] gate ok   q12s E_rest against P/one.npz, 4 pairs x 4 windows (limit 0.001) 5.81e-08
+[  131] gate ok   q12s own + up + rest against E, over rms (limit 0.001) 9.93e-08
+[  131] gate ok   q12s numerical noise of q(j and k off), two codes, over |a| (limit .01) 0.00e+00
+[  131] gate ok   gain network with every s = 0 against the clean final state, relative (limit 1e-5) 0.00e+00
+gate function on the toy: PASS
+[  146] old q12s windows 4 15 s | worst gap to P/one.npz 3.9e-06
+[  169] old q08s windows 4 38 s | worst gap to P/one.npz 3.9e-06
+[  186] old q12s windows 8 55 s | worst gap to P/one.npz 3.9e-06
+[  209] old q08s windows 8 78 s | worst gap to P/one.npz 3.9e-06
+[  209] DONE old
+[  233] new n01 windows 4 23 s 
+[  242] new n22 windows 4 33 s 
+[  266] new n01 windows 8 56 s 
+[  275] new n22 windows 8 66 s 
+[  275] DONE new
+ok   stage old, worst gap to its reference 3.9e-06 (limit 0.001)
+[  299] old q08s windows 4 24 s | worst gap to P/one.npz 1.4e-06
+one altered E_rest in one.npz: VOID: E, E_up or E_rest leaves P/one.npz by 4.2e-02 of its rms, q08s, node 2, window 4
+unsealed: NOT SEALED: /var/folders/rz/c9mm7q_96vz5lt21c943wbf40000gn/T/tmp50d_0lip/LINES.md is missing
+DRY PASS

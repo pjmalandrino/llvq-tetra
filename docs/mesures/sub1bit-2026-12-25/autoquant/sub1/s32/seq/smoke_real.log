@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 910.06it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1179.94it/s]
+[  213.8] step window 15.31 s with curvature, 5.10 s without, mean of blocks 22 and 24: 10 windows for 1.0 min
+[  298.4] arm ../../build/arms/S3ROB_s0, tail real, blocks 22-24, 10 windows for the step, 10 for its curvature, 4 to choose, 4 for audit
+[  524.8] block 22: damping 10.0; select KL 0.79586 -> 0.76919 (predicted -0.04926); audit 0.80974 -> 0.77664; local error 0.11798 -> 0.12518; largest change 1.10; gradients 155.6 rest 55.5 s
+[  736.5] block 23: damping 3.0; select KL 0.76919 -> 0.76219 (predicted -0.03313); audit 0.77664 -> 0.76963; local error 0.12685 -> 0.12920; largest change 0.84; gradients 151.3 rest 57.7 s
+[  942.9] block 24: damping 10.0; select KL 0.76219 -> 0.75854 (predicted -0.01147); audit 0.76963 -> 0.76671; local error 0.11482 -> 0.11501; largest change 0.40; gradients 141.1 rest 62.2 s
+[  962.6] assembled model, before -> after: sel 0.79586 -> 0.75854, aud 0.80974 -> 0.76671
+[  963.8] codes unchanged: o and down differ by row and column scales, up by row scales, every other tensor bit-identical

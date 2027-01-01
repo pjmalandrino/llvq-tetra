@@ -1,0 +1,17 @@
+Wed Dec 30 23:00:48 CET 2026
+23:00  up 41 days, 16:22, 1 user, load averages: 3.00 4.24 5.31
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1038.58it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3663.15it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   83] stencil: gaps of 'TJ 180 = -DIRECT' and 'TJ 45 linear' at h 0.2 ['3.0e-04', '6.0e-05'] at h / 2 ['5.8e-05', '3.5e-05'] rms DIRECT a window 6.9e-03
+[   99] gate S skew and orthogonal 1.43e-06
+[   99] gate token norm kept, relative 1.79e-07
+[   99] gate base against frozen.py, NL and FIXED 1.01e-09
+[   99] gate TJ 0 = DIRECT 2.74e-06
+[   99] gate TJ identities at h / 2, over rms DIRECT, times 1e-3 8.30e-06
+[   99] gate FJ 0 = real, corners 3.14e-06
+[   99] gate off has no DIRECT 3.24e-06
+[   99] mutant gap (must be large) 1.45e-02
+[   99] GATE PASS []
+rc=0 Wed Dec 30 23:02:33 CET 2026

@@ -1,0 +1,21 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 450.69it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2826.03it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   68] ref   singles/ref on A min 1.000 max 1.000 | S_A 1.4263 (1.4263) S_B 1.4159 (1.4159) | joint A 1.7718 B 1.7919 | mlp only A 0.7731 B 0.6778 (S mlp A 0.8175 B 0.8088) | amp [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0] | B windows [1.906, 1.879, 1.579, 1.804]
+[  158] prod sweep 0 S 1.3208 worst ratio [1.01, 2.314]
+[  241] prod sweep 1 S 0.7882 worst ratio [0.832, 1.004]
+[  324] prod sweep 2 S 0.8169 worst ratio [0.993, 1.0]
+[  420] prod  singles/ref on A min 0.993 max 1.000 | S_A 1.4257 (1.4263) S_B 1.4719 (1.4159) | joint A 2.0399 B 1.9099 | mlp only A 0.9034 B 0.8152 (S mlp A 0.8169 B 0.8648) | amp [0.96, 0.72, 0.99, 0.81, 0.67, 0.8, 0.79, 0.74, 0.78, 0.74, 0.72, 0.82, 0.82, 0.81, 0.83, 0.8, 0.75, 0.75, 0.77, 0.75, 0.68, 0.7, 0.7, 0.78, 0.78, 0.77, 0.89, 0.82] | B windows [2.043, 2.116, 1.737, 1.743]
+[  490] neu2 sweep 0 S 0.7622 worst ratio [0.717, 1.172]
+[  586] neu2 sweep 1 S 0.8208 worst ratio [0.969, 1.069]
+[  671] neu2 sweep 2 S 0.8174 worst ratio [0.998, 1.001]
+[  788] neu2  singles/ref on A min 0.998 max 1.001 | S_A 1.4262 (1.4263) S_B 1.3996 (1.4159) | joint A 1.7822 B 1.7798 | mlp only A 0.7849 B 0.6963 (S mlp A 0.8174 B 0.7925) | amp [1.15, 0.97, 1.08, 1.06, 1.02, 1.03, 0.96, 0.99, 1.01, 1.02, 1.04, 1.02, 1.05, 1.03, 1.01, 1.0, 1.03, 1.0, 1.05, 1.02, 0.98, 1.03, 0.98, 0.94, 1.06, 0.99, 1.1, 1.04] | B windows [1.839, 1.944, 1.578, 1.759]
+[  887] rdel sweep 0 S 3.0403 worst ratio [1.054, 33.68]
+[  968] rdel sweep 1 S 0.7525 worst ratio [0.066, 1.246]
+[ 1047] rdel sweep 2 S 0.7931 worst ratio [0.329, 1.002]
+[ 1172] rdel  singles/ref on A min 0.991 max 1.342 | S_A 1.4359 (1.4263) S_B 1.4133 (1.4159) | joint A 2.5125 B 2.4892 | mlp only A 1.3484 B 1.2858 (S mlp A 0.8270 B 0.8062) | amp [0.8, 0.65, 0.98, 0.75, 0.61, 0.65, 0.7, 0.6, 0.65, 0.6, 0.58, 0.63, 0.66, 0.67, 0.67, 0.63, 0.55, 0.52, 0.56, 0.59, 0.52, 0.58, 0.62, 0.71, 0.8, 0.75, 0.75, 0.46] | B windows [2.538, 2.851, 2.22, 2.348]
+[ 1250] gaus sweep 0 S 1.2519 worst ratio [0.662, 2.872]
+[ 1330] gaus sweep 1 S 0.8142 worst ratio [0.964, 1.02]
+[ 1398] gaus sweep 2 S 0.8174 worst ratio [0.999, 1.0]
+[ 1517] gaus  singles/ref on A min 0.999 max 1.000 | S_A 1.4263 (1.4263) S_B 1.3830 (1.4159) | joint A 2.6862 B 2.6096 | mlp only A 1.0575 B 1.0259 (S mlp A 0.8174 B 0.7759) | amp [1.18, 0.73, 1.16, 0.9, 0.82, 0.97, 0.88, 0.77, 0.8, 0.71, 0.63, 0.69, 0.74, 0.74, 0.72, 0.69, 0.67, 0.63, 0.72, 0.75, 0.67, 0.81, 0.9, 1.02, 1.04, 1.03, 1.22, 0.58] | B windows [2.674, 2.857, 2.438, 2.469]

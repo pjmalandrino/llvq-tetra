@@ -2,7 +2,7 @@
 //! write the dense reconstructions (prereg LEWM-G, §3).
 //!
 //! ```text
-//! matquant --arm <tetra|leech1c12|gptq2g192|gptq2g64|gptq3g64|scalar2g192loop|scalar2g64loop|identity> \
+//! matquant --arm <tetra|leech1c12|gptq2g192|gptq2g64|gptq3g64|scalar2g192loop|scalar2g64loop|identity|tetrak0..tetrak10> \
 //!          --in <pairs.safetensors> --out <recon.safetensors> [--seed <u64>]
 //! ```
 //!
@@ -31,7 +31,7 @@ fn main() -> Result<()> {
                 seed = v.parse().with_context(|| format!("--seed {v:?}: not a u64"))?;
             }
             other => bail!(
-                "unknown argument {other:?}; usage: matquant --arm <tetra|leech1c12|gptq2g192|gptq2g64|gptq3g64|scalar2g192loop|scalar2g64loop|identity> \
+                "unknown argument {other:?}; usage: matquant --arm <tetra|leech1c12|gptq2g192|gptq2g64|gptq3g64|scalar2g192loop|scalar2g64loop|identity|tetrak0..tetrak10> \
                  --in <file.safetensors> --out <file.safetensors> [--seed <u64>]"
             ),
         }

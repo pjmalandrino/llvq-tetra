@@ -1,0 +1,10 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1055.79it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   202] SBIAS rtn4, bias removed: S' 0.3039 attention 0.159 MLP 0.1449
+[   208] SHARE attention, coded products 0.022
+[   209] SHARE MLP neurons 0.008
+[   211] SHARE MLP product 0.008
+[   214] SHARE MLP rdelr 0.009
+[   218] SHARE MLP gausr 0.008
+[   220] SHARE MLP rdel 0.077
+[   224] SHARE MLP gaus 0.136

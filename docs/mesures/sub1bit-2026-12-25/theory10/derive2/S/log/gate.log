@@ -1,0 +1,63 @@
+Thu Dec 31 13:16:30 CET 2026
+13:16  up 42 days,  6:38, 1 user, load averages: 1.17 1.41 1.40
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 955.75it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3521.17it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] structure 3 s
+[   49] time, block-local sums on 55 groups 3.04 s
+[   60] time, the 30 networks 7.1 s
+[   60] MPS memory, GB 10.4
+[   60] gate (build) ok   MLP: neurons kept here and not in the container, or the reverse, worst block: 0.00e+00 (tolerance 5e-01)
+[   60] gate (build) ok   MLP: kept rows of gate and up are the original's, largest difference: 0.00e+00 (tolerance 1e-30)
+[   60] gate (build) ok   MLP: refitted down outside the kept neurons, largest value: 0.00e+00 (tolerance 1e-30)
+[   60] gate (build) ok   block 1 mlp: gate coded again against the container, relative: 0.00e+00 (tolerance 5e-02)
+[   60] gate (build) ok   block 1 mlp: up coded again against the container, relative: 0.00e+00 (tolerance 5e-02)
+[   60] gate (build) ok   block 1 mlp: down coded again against the container, relative: 0.00e+00 (tolerance 5e-02)
+[   60] gate (build) ok   block 1 attn: q coded again against the container, relative: 0.00e+00 (tolerance 5e-02)
+[   60] gate (build) ok   block 1 attn: k coded again against the container, relative: 0.00e+00 (tolerance 5e-02)
+[   60] gate (build) ok   block 1 attn: v coded again against the container, relative: 0.00e+00 (tolerance 5e-02)
+[   60] gate (build) ok   block 1 attn: o coded again against the container, relative: 0.00e+00 (tolerance 5e-02)
+[   60] gate (build) ok   attention: the gauge undone on the uncut o gives the original o, relative, worst block: 3.91e-15 (tolerance 1e-06)
+[   60] gate (build) ok   attention: q of CUT against P P^T W by a direct SVD, relative, worst of blocks (1, 14, 27): 4.80e-08 (tolerance 1e-03)
+[   60] gate (build) ok   attention: k of CUT against P P^T W by a direct SVD, relative, worst of blocks (1, 14, 27): 5.22e-08 (tolerance 1e-03)
+[   60] gate (build) ok   attention: v of CUT against P P^T W by a direct SVD, relative, worst of blocks (1, 14, 27): 4.75e-08 (tolerance 1e-03)
+[   60] gate (build) ok   attention: o of CUT against P P^T W by a direct SVD, relative, worst of blocks (1, 14, 27): 4.43e-08 (tolerance 1e-03)
+[   60] gate ok   MLP, 28 blocks: neurons not kept or not removed as in the coded model, CUT and REFIT: 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   MLP: kept weights of CUT, and kept gate and up of REFIT, against the original's, largest difference: 0.00e+00 (tolerance 1e-30)
+[   60] gate ok   MLP: removed weights of CUT and REFIT, largest value: 0.00e+00 (tolerance 1e-30)
+[   60] gate ok   attention, 27 blocks, the coded model: ranks 168/120/120/168, singular value r + 1 over value r, worst of 108: 7.37e-07 (tolerance 1e-02)
+[   60] gate ok   attention, 27 blocks, CUT: ranks 168/120/120/168, singular value r + 1 over value r, worst of 108: 6.11e-07 (tolerance 1e-02)
+[   60] gate ok   attention, 27 blocks, REFIT: ranks 168/120/120/168, singular value r + 1 over value r, worst of 108: 6.11e-07 (tolerance 1e-02)
+[   60] gate ok   attention: q, k, v of CUT and REFIT are the same (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   full: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   full: R = Q against REAL of H/derived.py, nat: 9.01e-08 (tolerance 1e-06)
+[   60] gate ok   full: R = F against FS of H/derived.py, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   attn: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   attn: R = Q against REAL of H/derived.py, nat: 9.10e-08 (tolerance 1e-06)
+[   60] gate ok   attn: R = F against FS of H/derived.py, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   mlp: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   mlp: R = Q against REAL of H/derived.py, nat: 5.59e-07 (tolerance 1e-06)
+[   60] gate ok   mlp: R = F against FS of H/derived.py, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   early: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   early: R = Q against REAL of H/derived.py, nat: 2.36e-07 (tolerance 1e-06)
+[   60] gate ok   early: R = F against FS of H/derived.py, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   late: REAL and FS against the modes of F/fixed.py, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   late: R = Q against REAL of H/derived.py, nat: 1.48e-07 (tolerance 1e-06)
+[   60] gate ok   late: R = F against FS of H/derived.py, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   CUT_g with c = 0 against CUT, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   planted, coded = CUT: RECON against FS, five sets, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   planted, cut = original: RECON against REAL, five sets, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   60] gate ok   along REAL, full: sums of dF dF, dE dF, dE dE against G/gain.py's, worst relative of 54 groups: 3.53e-09 (tolerance 1e-02)
+[   60] gate ok   along REAL and FS, five sets: sums and stream sizes finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   planted, coded = CUT: its network against its own REAL, five sets, worst, nat: 4.11e-07 (tolerance 1e-06)
+[   60] gate ok   planted, coded = REFIT: its network against its own REAL, five sets, worst, nat: 5.32e-07 (tolerance 1e-06)
+[   60] gate ok   block-local: gains, shares and c finite on groups 1 to 55 (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   block-local: gains of the coded groups against H/derived.py's own measure, three probes, worst of 165: 2.33e-09 (tolerance 1e-03)
+[   60] gate ok   full: the six networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   attn: the six networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   mlp: the six networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   early: the six networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] gate ok   late: the six networks run to the end, outputs finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   60] GATE PASS on mps
+rc=0 Thu Dec 31 13:17:34 CET 2026

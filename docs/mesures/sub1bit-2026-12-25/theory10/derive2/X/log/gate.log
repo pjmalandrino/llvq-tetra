@@ -1,0 +1,32 @@
+Thu Dec 31 16:24:05 CET 2026
+16:24  up 42 days,  9:45, 1 user, load averages: 1.54 1.81 1.91
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 986.08it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3636.68it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   65] time, one window of the stage run, seconds 42.1
+[   79] MPS memory, GB 20.8
+[   79] gate ok   the variants FF, QQ, CC of the 28 attentions and the MLPs against the models of ../W/, relative, worst of 168: 0.00e+00 (tolerance 1e-05)
+[   79] gate ok   one half put back in ../W/'s container by swapping its two matrices, blocks 1, 9, 27, relative, worst: 0.00e+00 (tolerance 1e-05)
+[   79] gate ok   the 4 full networks, the 420 networks of the 84 groups and the 84 gradients: finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   79] gate ok   REAL: block 0's attention put back, against ../W/'s program, nat: 7.62e-08 (tolerance 1e-05)
+[   79] gate ok   REAL: every group put back, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   REAL: both halves of block 9's attention, then block 20's MLP put back, against ../W/'s program without that group, worst, nat: 5.29e-07 (tolerance 1e-05)
+[   79] gate ok   FS: block 0's attention put back, against ../W/'s program, nat: 0.00e+00 (tolerance 1e-05)
+[   79] gate ok   FS: every group put back, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   FS: both halves of block 9's attention, then block 20's MLP put back, against ../W/'s program without that group, worst, nat: 0.00e+00 (tolerance 1e-05)
+[   79] gate ok   CUT: block 0's attention put back, against ../W/'s program, nat: 1.34e-07 (tolerance 1e-05)
+[   79] gate ok   CUT: every group put back, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   CUT: both halves of block 9's attention, then block 20's MLP put back, against ../W/'s program without that group, worst, nat: 3.24e-07 (tolerance 1e-05)
+[   79] gate ok   OWN: against ../W/'s forward of the container, nat: 0.00e+00 (tolerance 1e-05)
+[   79] gate ok   REAL: a group put back from the stored stream against the whole forward, 4 groups, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   CUT: a group put back from the stored stream against the whole forward, 4 groups, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   FS: a group put back from the stored stream against the whole forward, 4 groups, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   OWN: a group put back from the stored stream against the whole forward, 4 groups, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   SOLO: from the clean stream against the whole forward, 4 groups, worst, nat: 0.00e+00 (tolerance 1e-06)
+[   79] gate ok   the gradient of (12, 'vo') against central differences at 3 and 6 %, relative: 2.73e-05 (tolerance 1e-02)
+[   79] gate ok   the gradient of (20, 'mlp') against central differences at 3 and 6 %, relative: 4.90e-04 (tolerance 1e-02)
+[   79] gate ok   the same gradient with AutoQuant's own first position and loss against its stored R.npz, 2 of its windows, 84 groups, relative norm, worst window: 3.83e-06 (tolerance 1e-03)
+[   79] gate ok   the same, largest gap of one group over the mean |R|: 2.49e-05 (tolerance 1e-03)
+[   79] GATE PASS on mps
+rc=0 Thu Dec 31 16:25:29 CET 2026

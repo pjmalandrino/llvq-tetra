@@ -1,0 +1,26 @@
+Sun Dec 27 02:19:39 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1065.17it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3631.96it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  141] q_seq_wt2 perplexity, 32 windows of 1,024: original 12.653 coded 20.972
+[  141] SCORE q_seq_wt2 all tokens T1 PASS median gap on G 0.019 (max .06), Spearman 0.99 (min .8), G_2 0.063 (under .25); G_1 0.75, G_27 1.68
+[  141] SCORE q_seq_wt2 all tokens T2 FAIL log-R2 0.912 (min .95)
+[  141] SCORE q_seq_wt2 all tokens T3 FAIL Rhat/R 0.61 to 1.05 (.65 to 1.20), last 1.05
+[  141] SCORE q_seq_wt2 all tokens T4 FAIL I/C by thirds [0.12, 0.53, 0.49] for .25 .80 .66 (factor 1.5)
+[  141] SCORE q_seq_wt2 all tokens T5 PASS share of P [0.877, 0.901, 0.814] for .91 .91 .82 (.05)
+[  141] SCORE q_seq_wt2 all tokens T6 FAIL median ratio of the channel median of R 0.61 (.8 to 1.25)
+[  141] SCORE q_seq_wt2 all tokens T7 FAIL median ratio of the channel median of Q 0.71 (.75 to 1.33)
+[  141] G all tokens [0.755, 0.063, 1.005, 1.0, 1.012, 1.011, 1.007, 1.014, 1.015, 1.049, 1.045, 1.013, 1.039, 0.997, 1.102, 1.201, 1.175, 1.157, 1.147, 1.115, 1.029, 0.954, 0.991, 0.904, 0.942, 0.907, 1.679]
+[  141] I/C by block all tokens [0.0, 0.17, 0.01, 0.22, 0.27, 0.28, 0.35, 0.35, 0.39, 0.44, 0.47, 0.45, 0.57, 0.59, 0.63, 0.63, 0.5, 0.56, 0.48, 0.47, 0.48, 0.5, 0.48, 0.5, 0.56, 0.58, 0.59, 0.29]
+[  141] SCORE q_seq_wt2 without position 0 T1 FAIL median gap on G 0.085 (max .06), Spearman 0.37 (min .8), G_2 0.144 (under .25); G_1 0.75, G_27 1.48
+[  141] SCORE q_seq_wt2 without position 0 T2 PASS log-R2 0.995 (min .95)
+[  141] SCORE q_seq_wt2 without position 0 T3 PASS Rhat/R 0.92 to 1.11 (.65 to 1.20), last 1.11
+[  141] SCORE q_seq_wt2 without position 0 T4 FAIL I/C by thirds [0.25, 0.53, 0.51] for .25 .80 .66 (factor 1.5)
+[  141] SCORE q_seq_wt2 without position 0 T5 FAIL share of P [0.715, 0.829, 0.811] for .91 .91 .82 (.05)
+[  141] SCORE q_seq_wt2 without position 0 T6 FAIL median ratio of the channel median of R 0.61 (.8 to 1.25)
+[  141] SCORE q_seq_wt2 without position 0 T7 FAIL median ratio of the channel median of Q 0.71 (.75 to 1.33)
+[  141] G without position 0 [0.754, 0.144, 1.119, 0.967, 1.105, 1.052, 1.018, 1.018, 0.967, 1.008, 0.962, 0.984, 1.006, 0.932, 1.061, 0.955, 0.922, 0.899, 0.878, 0.851, 0.827, 0.813, 0.898, 0.829, 0.898, 0.869, 1.481]
+[  141] I/C by block without position 0 [0.0, 0.17, 0.11, 0.22, 0.27, 0.28, 0.35, 0.35, 0.39, 0.44, 0.47, 0.45, 0.57, 0.59, 0.63, 0.63, 0.5, 0.56, 0.48, 0.47, 0.48, 0.5, 0.48, 0.5, 0.56, 0.58, 0.59, 0.44]
+[  141] block 27, G before the final norm 1.679 after it 1.124 (theirs 1.78)
+rc=0 Sun Dec 27 02:22:06 CET 2026

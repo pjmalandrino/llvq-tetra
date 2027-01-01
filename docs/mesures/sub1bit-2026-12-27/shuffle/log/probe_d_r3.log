@@ -1,0 +1,10 @@
+Sun Dec 27 08:24:55 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 886.53it/s]
+h2oai/h2o-danube3-500m-base: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 16 blocks, largest relative difference 6.2e-07
+[    6] d r3 windows (32, 1024) measured on 8 overlap with the container's calibration windows 0
+[    6] group 1 of 32 t med 0 MPS GB 4.0
+[  107] group 9 of 32 t med 0.1792 MPS GB 8.0
+[  204] group 17 of 32 t med 0.2809 MPS GB 8.0
+[  310] group 25 of 32 t med 0.2467 MPS GB 8.0
+[  393] DONE d r3 386 s
+rc=0 Sun Dec 27 08:31:35 CET 2026

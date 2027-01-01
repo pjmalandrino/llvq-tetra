@@ -1,0 +1,8 @@
+solver = enumeration on 30 instances
+forced re-solves = solver with the option forced, on 20 instances, every option
+1 text scan: nothing
+2 shuffled ids: same allocation row by row
+3 alone, with file access refused: runs
+4a mutant (bonus by position): KILLED by the shuffle test
+4b mutant (bonus by name): KILLED by the text scan
+GATE blindness PASS

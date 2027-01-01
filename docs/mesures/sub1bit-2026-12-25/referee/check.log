@@ -1,0 +1,38 @@
+CLAIM 6. point, S, Z0, T, final, final/Z0, final/T, final/S, share of (Z0-final) in Z0
+('q', 0.5) 3.140 2.043 2.077 1.416 0.693 0.682 0.451
+('q', 0.75) 2.075 1.497 1.440 1.044 0.697 0.725 0.503
+('q', 1.0) 1.517 1.105 1.064 0.806 0.730 0.758 0.532
+('q', 1.5) 0.858 0.647 0.604 0.492 0.761 0.814 0.574
+('s', 0.5) 3.121 2.506 2.539 1.739 0.694 0.685 0.557
+('s', 0.75) 2.029 1.873 1.784 1.256 0.671 0.704 0.619
+('s', 1.0) 1.523 1.432 1.360 0.992 0.693 0.730 0.651
+('s', 1.5) 0.887 0.867 0.801 0.628 0.725 0.784 0.709
+('l', 1.0) 1.536 1.391 1.584 1.057 0.760 0.667 0.688
+sd/mean of final/Z0 0.044  final/T 0.068  final/S 0.147
+leave-one-family-out, Z0             constant: rms 0.051 max 0.081 | power: rms 0.035 max 0.072
+leave-one-family-out, S              constant: rms 0.208 max 0.354 | power: rms 0.189 max 0.244
+leave-one-family-out, rate only 1/r  constant: rms 0.202 max 0.300 | power: rms 0.199 max 0.313
+larger budget, same model, about 1.0 b/w: final/Z0 = 0.596 (896 steps + 2,048 global, CN_s0, no stored state; Z0 at 0.9999 b/w)  final/T for CN_s0 0.683, law .755T^.882 gives 0.731 for 0.659
+other container/recipe, final/T: {'SK_s0': 0.703, 'SK_s1': 0.712, 'N1_s0': 0.73, 'N1_s1': 0.743, 'CM_s0 big': 0.666, 'CN_s1 big': 0.709}
+share of the pipeline's recovery already in Z0, q: (E0-Z0)/(E0-final) = 0.74
+share of the pipeline's recovery already in Z0, s: (E0-Z0)/(E0-final) = 0.55
+
+CLAIM 3, coded rows, chosen containers, first position as restored in the maps
+q Spearman(KL, c k E s) all 0.95 attn 0.87 mlp 0.97 | body only attn 0.86 mlp 0.96 | E alone: attn 0.07 mlp 0.00 | k alone: attn 0.39 mlp 0.54 | within factor 1.5: 96 % | sum pred/meas 0.77
+s Spearman(KL, c k E s) all 0.94 attn 0.85 mlp 0.94 | body only attn 0.92 mlp 0.94 | E alone: attn -0.23 mlp 0.04 | k alone: attn 0.58 mlp 0.64 | within factor 1.5: 80 % | sum pred/meas 0.88
+b Spearman(KL, c k E s) all 0.93 attn 0.59 mlp 0.97 | body only attn 0.70 mlp 0.95 | E alone: attn -0.32 mlp -0.11 | k alone: attn 0.04 mlp 0.54 | within factor 1.5: 89 % | sum pred/meas 0.72
+
+CLAIM 4, Fisher frame (the frame of the 'two thirds'), t = 1
+q all lambda_unigram from product 0.357, joint 0.556, product/joint 0.64 | share along 0.67 | quad/KL 0.74 | along-direction loss over the TRUE KL 0.50
+q mlp lambda_unigram from product 0.134, joint 0.167, product/joint 0.80 | share along 0.39 | quad/KL 0.71 | along-direction loss over the TRUE KL 0.28
+q attn lambda_unigram from product 0.258, joint 0.425, product/joint 0.61 | share along 0.61 | quad/KL 0.79 | along-direction loss over the TRUE KL 0.48
+q REPAIRED share along 0.49
+s all lambda_unigram from product 0.426, joint 0.499, product/joint 0.85 | share along 0.64 | quad/KL 0.64 | along-direction loss over the TRUE KL 0.41
+s mlp lambda_unigram from product 0.251, joint 0.281, product/joint 0.90 | share along 0.43 | quad/KL 0.71 | along-direction loss over the TRUE KL 0.30
+s attn lambda_unigram from product 0.233, joint 0.303, product/joint 0.77 | share along 0.51 | quad/KL 0.75 | along-direction loss over the TRUE KL 0.38
+s REPAIRED share along 0.51
+b all lambda_unigram from product 0.346, joint 0.559, product/joint 0.62 | share along 0.68 | quad/KL 0.64 | along-direction loss over the TRUE KL 0.43
+b mlp lambda_unigram from product 0.166, joint 0.212, product/joint 0.78 | share along 0.36 | quad/KL 0.68 | along-direction loss over the TRUE KL 0.24
+b attn lambda_unigram from product 0.215, joint 0.362, product/joint 0.59 | share along 0.55 | quad/KL 0.75 | along-direction loss over the TRUE KL 0.41
+0.6B control J1.0alltrue uni, self, random other token's logits: [0.67 0.67 0.5 ]
+0.6B control REPAIRED uni, self, random other token's logits: [0.49 0.48 0.4 ]

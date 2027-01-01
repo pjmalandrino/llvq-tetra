@@ -1,0 +1,102 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 84.38it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    55] calibration streams ready
+[    60] 26 hessians
+[    66] 26 coded
+[    66] 26 k file relative output error 1.. 0.0234 at 0 0.3929
+[    66] 26 k count relative output error 1.. 0.0234 at 0 0.3919
+[    66] 26 k p0x100 relative output error 1.. 0.0242 at 0 0.1232
+[    66] 26 k p0x1024 relative output error 1.. 0.0273 at 0 0.0224
+[    66] 26 k no p0 relative output error 1.. 0.0233 at 0 0.606
+[    66] 26 k damp.1 relative output error 1.. 0.0231 at 0 0.3184
+[    66] 26 k damp1e-4 relative output error 1.. 0.0237 at 0 0.4029
+[    66] 26 k fisher relative output error 1.. 0.0281 at 0 0.0314
+[    68] 26 rounding                           KL 0.04523 se 0.00316 | out err over |g|2 0.5296 | mass on position 0 0.559 (original 0.648)
+[    69] 26 rounding, key of 0 restored        KL 0.02360 se 0.00160 | out err over |g|2 0.3383 | mass on position 0 0.659 (original 0.648)
+[    70] 26 rounding, value of 0 restored      KL 0.03770 se 0.00311 | out err over |g|2 0.4203 | mass on position 0 0.559 (original 0.648)
+[    71] 26 rounding, key and value of 0 restored KL 0.01649 se 0.00101 | out err over |g|2 0.2251 | mass on position 0 0.659 (original 0.648)
+[    72] 26 GPTQ file                          KL 0.09155 se 0.01105 | out err over |g|2 0.8258 | mass on position 0 0.315 (original 0.648)
+[    73] 26 GPTQ file, key of 0 restored       KL 0.02889 se 0.00312 | out err over |g|2 0.3978 | mass on position 0 0.674 (original 0.648)
+[    75] 26 GPTQ file, value of 0 restored     KL 0.08933 se 0.01209 | out err over |g|2 0.7606 | mass on position 0 0.315 (original 0.648)
+[    76] 26 GPTQ file, key and value of 0 restored KL 0.00830 se 0.00146 | out err over |g|2 0.0959 | mass on position 0 0.674 (original 0.648)
+[    77] 26 GPTQ with k count                  KL 0.09094 se 0.01054 | out err over |g|2 0.8244 | mass on position 0 0.316 (original 0.648)
+[    78] 26 GPTQ with k p0x100                 KL 0.03245 se 0.00221 | out err over |g|2 0.4187 | mass on position 0 0.635 (original 0.648)
+[    79] 26 GPTQ with k p0x1024                KL 0.02977 se 0.00315 | out err over |g|2 0.4053 | mass on position 0 0.658 (original 0.648)
+[    80] 26 GPTQ with k no p0                  KL 0.13069 se 0.01328 | out err over |g|2 1.1788 | mass on position 0 0.203 (original 0.648)
+[    82] 26 GPTQ with k damp.1                 KL 0.08343 se 0.00849 | out err over |g|2 0.7750 | mass on position 0 0.403 (original 0.648)
+[    83] 26 GPTQ with k damp1e-4               KL 0.08620 se 0.00907 | out err over |g|2 0.8091 | mass on position 0 0.339 (original 0.648)
+[    84] 26 GPTQ with k fisher                 KL 0.02910 se 0.00317 | out err over |g|2 0.3989 | mass on position 0 0.655 (original 0.648)
+[    85] 26 GPTQ with v p0x100                 KL 0.08840 se 0.00956 | out err over |g|2 0.7746 | mass on position 0 0.315 (original 0.648)
+[    86] 26 GPTQ with v p0x1024                KL 0.08649 se 0.01079 | out err over |g|2 0.7643 | mass on position 0 0.315 (original 0.648)
+[    87] 26 GPTQ with v mixed                  KL 0.08830 se 0.01132 | out err over |g|2 0.7656 | mass on position 0 0.315 (original 0.648)
+[    88] 26 GPTQ, k and v p0x100               KL 0.01598 se 0.00164 | out err over |g|2 0.1601 | mass on position 0 0.635 (original 0.648)
+[    90] 26 GPTQ, k and v p0x1024              KL 0.01061 se 0.00168 | out err over |g|2 0.1170 | mass on position 0 0.658 (original 0.648)
+[    91] 26 GPTQ, k fisher, v mixed            KL 0.00968 se 0.00136 | out err over |g|2 0.1089 | mass on position 0 0.655 (original 0.648)
+[    95] 26 GPTQ, o after coded q k v          KL 0.08664 se 0.01005 | out err over |g|2 0.8289 | mass on position 0 0.315 (original 0.648)
+[    96] 26 rounding with GPTQ fisher k        KL 0.02636 se 0.00205 | out err over |g|2 0.3695 | mass on position 0 0.585 (original 0.648)
+[   101] 3 hessians
+[   107] 3 coded
+[   107] 3 k file relative output error 1.. 0.0149 at 0 0.3464
+[   107] 3 k count relative output error 1.. 0.0149 at 0 0.3464
+[   107] 3 k p0x100 relative output error 1.. 0.0159 at 0 0.1653
+[   107] 3 k p0x1024 relative output error 1.. 0.0215 at 0 0.0411
+[   107] 3 k no p0 relative output error 1.. 0.0149 at 0 0.7154
+[   107] 3 k damp.1 relative output error 1.. 0.0147 at 0 0.3164
+[   107] 3 k damp1e-4 relative output error 1.. 0.015 at 0 0.3967
+[   107] 3 k fisher relative output error 1.. 0.0202 at 0 0.0615
+[   113] 3 rounding                           KL 0.06638 se 0.01006 | out err over |g|2 1.8239 | mass on position 0 0.232 (original 0.642)
+[   118] 3 rounding, key of 0 restored        KL 0.01852 se 0.00269 | out err over |g|2 0.4306 | mass on position 0 0.570 (original 0.642)
+[   122] 3 rounding, value of 0 restored      KL 0.06461 se 0.00995 | out err over |g|2 1.8025 | mass on position 0 0.232 (original 0.642)
+[   127] 3 rounding, key and value of 0 restored KL 0.01436 se 0.00179 | out err over |g|2 0.3542 | mass on position 0 0.570 (original 0.642)
+[   132] 3 GPTQ file                          KL 0.07944 se 0.01448 | out err over |g|2 1.8092 | mass on position 0 0.197 (original 0.642)
+[   136] 3 GPTQ file, key of 0 restored       KL 0.01495 se 0.00287 | out err over |g|2 0.2559 | mass on position 0 0.657 (original 0.642)
+[   140] 3 GPTQ file, value of 0 restored     KL 0.07683 se 0.01445 | out err over |g|2 1.7764 | mass on position 0 0.197 (original 0.642)
+[   144] 3 GPTQ file, key and value of 0 restored KL 0.00336 se 0.00047 | out err over |g|2 0.0727 | mass on position 0 0.657 (original 0.642)
+[   147] 3 GPTQ with k count                  KL 0.07923 se 0.01448 | out err over |g|2 1.8139 | mass on position 0 0.196 (original 0.642)
+[   151] 3 GPTQ with k p0x100                 KL 0.03875 se 0.00585 | out err over |g|2 0.9753 | mass on position 0 0.366 (original 0.642)
+[   156] 3 GPTQ with k p0x1024                KL 0.02596 se 0.00585 | out err over |g|2 0.4487 | mass on position 0 0.525 (original 0.642)
+[   161] 3 GPTQ with k no p0                  KL 0.09550 se 0.01748 | out err over |g|2 2.2966 | mass on position 0 0.093 (original 0.642)
+[   165] 3 GPTQ with k damp.1                 KL 0.07332 se 0.01498 | out err over |g|2 1.7079 | mass on position 0 0.198 (original 0.642)
+[   172] 3 GPTQ with k damp1e-4               KL 0.07400 se 0.01347 | out err over |g|2 1.8153 | mass on position 0 0.175 (original 0.642)
+[   178] 3 GPTQ with k fisher                 KL 0.02495 se 0.00308 | out err over |g|2 0.5389 | mass on position 0 0.492 (original 0.642)
+[   183] 3 GPTQ with v p0x100                 KL 0.07773 se 0.01489 | out err over |g|2 1.7771 | mass on position 0 0.197 (original 0.642)
+[   188] 3 GPTQ with v p0x1024                KL 0.07560 se 0.01347 | out err over |g|2 1.7720 | mass on position 0 0.197 (original 0.642)
+[   193] 3 GPTQ with v mixed                  KL 0.07621 se 0.01465 | out err over |g|2 1.7595 | mass on position 0 0.197 (original 0.642)
+[   199] 3 GPTQ, k and v p0x100               KL 0.03256 se 0.00507 | out err over |g|2 0.8984 | mass on position 0 0.366 (original 0.642)
+[   204] 3 GPTQ, k and v p0x1024              KL 0.01562 se 0.00304 | out err over |g|2 0.3167 | mass on position 0 0.525 (original 0.642)
+[   209] 3 GPTQ, k fisher, v mixed            KL 0.01606 se 0.00121 | out err over |g|2 0.4104 | mass on position 0 0.492 (original 0.642)
+[   219] 3 GPTQ, o after coded q k v          KL 0.07988 se 0.01353 | out err over |g|2 1.8170 | mass on position 0 0.197 (original 0.642)
+[   225] 3 rounding with GPTQ fisher k        KL 0.03868 se 0.00592 | out err over |g|2 1.1774 | mass on position 0 0.360 (original 0.642)
+[   230] 14 hessians
+[   236] 14 coded
+[   236] 14 k file relative output error 1.. 0.0084 at 0 0.2368
+[   236] 14 k count relative output error 1.. 0.0084 at 0 0.2369
+[   236] 14 k p0x100 relative output error 1.. 0.009 at 0 0.0629
+[   236] 14 k p0x1024 relative output error 1.. 0.0108 at 0 0.0152
+[   236] 14 k no p0 relative output error 1.. 0.0083 at 0 0.5865
+[   236] 14 k damp.1 relative output error 1.. 0.0086 at 0 0.2466
+[   236] 14 k damp1e-4 relative output error 1.. 0.0086 at 0 0.2744
+[   236] 14 k fisher relative output error 1.. 0.0102 at 0 0.0339
+[   240] 14 rounding                           KL 0.03240 se 0.00181 | out err over |g|2 0.9558 | mass on position 0 0.182 (original 0.425)
+[   244] 14 rounding, key of 0 restored        KL 0.01903 se 0.00129 | out err over |g|2 0.4933 | mass on position 0 0.356 (original 0.425)
+[   247] 14 rounding, value of 0 restored      KL 0.03175 se 0.00206 | out err over |g|2 0.9296 | mass on position 0 0.182 (original 0.425)
+[   250] 14 rounding, key and value of 0 restored KL 0.01718 se 0.00153 | out err over |g|2 0.4439 | mass on position 0 0.356 (original 0.425)
+[   253] 14 GPTQ file                          KL 0.01153 se 0.00042 | out err over |g|2 0.4357 | mass on position 0 0.143 (original 0.425)
+[   256] 14 GPTQ file, key of 0 restored       KL 0.00700 se 0.00012 | out err over |g|2 0.1692 | mass on position 0 0.441 (original 0.425)
+[   259] 14 GPTQ file, value of 0 restored     KL 0.01058 se 0.00040 | out err over |g|2 0.4142 | mass on position 0 0.143 (original 0.425)
+[   263] 14 GPTQ file, key and value of 0 restored KL 0.00288 se 0.00012 | out err over |g|2 0.0785 | mass on position 0 0.441 (original 0.425)
+[   266] 14 GPTQ with k count                  KL 0.01154 se 0.00042 | out err over |g|2 0.4364 | mass on position 0 0.143 (original 0.425)
+[   269] 14 GPTQ with k p0x100                 KL 0.00772 se 0.00024 | out err over |g|2 0.2035 | mass on position 0 0.343 (original 0.425)
+[   272] 14 GPTQ with k p0x1024                KL 0.00771 se 0.00019 | out err over |g|2 0.1932 | mass on position 0 0.438 (original 0.425)
+[   275] 14 GPTQ with k no p0                  KL 0.02086 se 0.00410 | out err over |g|2 0.7380 | mass on position 0 0.039 (original 0.425)
+[   278] 14 GPTQ with k damp.1                 KL 0.01431 se 0.00295 | out err over |g|2 0.4896 | mass on position 0 0.152 (original 0.425)
+[   281] 14 GPTQ with k damp1e-4               KL 0.01269 se 0.00060 | out err over |g|2 0.5144 | mass on position 0 0.138 (original 0.425)
+[   284] 14 GPTQ with k fisher                 KL 0.00728 se 0.00022 | out err over |g|2 0.1825 | mass on position 0 0.401 (original 0.425)
+[   287] 14 GPTQ with v p0x100                 KL 0.01079 se 0.00024 | out err over |g|2 0.4298 | mass on position 0 0.143 (original 0.425)
+[   290] 14 GPTQ with v p0x1024                KL 0.01085 se 0.00044 | out err over |g|2 0.4400 | mass on position 0 0.143 (original 0.425)
+[   293] 14 GPTQ with v mixed                  KL 0.01038 se 0.00031 | out err over |g|2 0.3996 | mass on position 0 0.143 (original 0.425)
+[   297] 14 GPTQ, k and v p0x100               KL 0.00598 se 0.00028 | out err over |g|2 0.1542 | mass on position 0 0.343 (original 0.425)
+[   300] 14 GPTQ, k and v p0x1024              KL 0.00466 se 0.00020 | out err over |g|2 0.1175 | mass on position 0 0.438 (original 0.425)
+[   303] 14 GPTQ, k fisher, v mixed            KL 0.00410 se 0.00018 | out err over |g|2 0.1046 | mass on position 0 0.401 (original 0.425)
+[   310] 14 GPTQ, o after coded q k v          KL 0.01180 se 0.00039 | out err over |g|2 0.4346 | mass on position 0 0.143 (original 0.425)
+[   313] 14 rounding with GPTQ fisher k        KL 0.01891 se 0.00097 | out err over |g|2 0.5137 | mass on position 0 0.290 (original 0.425)

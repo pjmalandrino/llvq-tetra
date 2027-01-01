@@ -1,0 +1,5 @@
+1562baa696f3ad1a00b1c0fbba2fefef094fc3e3770d0ceeae0282da2d33539d  PREDICTIONS-S.md
+addea6c3cb6b2695c86db89bce5789ffeb84ba0546eae199c2dbb7463fc25b48  hc2.py
+Mon Dec 28 22:25:05 CET 2026
+1f9b7086b4b805c8b396e4fe6536bc483579360bec3f47374b27ec36a6447346  hc2.py
+(hc2.py after the lock was made optional, HC_NOLOCK; the only change is the diff above; Mon Dec 28 22:30:56 CET 2026)

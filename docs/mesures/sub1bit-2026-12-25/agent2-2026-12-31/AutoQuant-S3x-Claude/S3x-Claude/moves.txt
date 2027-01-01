@@ -1,0 +1,32 @@
+S1 [(0, 27), (3, 27), (4, 27), (1, 27), (23, 27)] [0.043611 0.044253 0.050691 0.031646 0.030429]
+S2 [(0, 27), (3, 27), (4, 27), (1, 27), (23, 27)] [0.066692 0.068004 0.058699 0.047946 0.03938 ]
+S3 [(0, 27), (3, 27), (4, 27), (1, 27), (23, 27)] [-0.04984  -0.027485 -0.026758 -0.009086 -0.006012]
+windows 0 3
+HAND_LR swap [0.01959 0.02466 0.0151  0.0226  0.01174] S2 proxy gained vs S3, levels final 0.113946 [0 3 3]
+ISO_REAL swap [-0.04605 -0.0005   0.01077  0.00824  0.01668] S2 proxy gained vs S3, levels final 0.039433 [0 0 3]
+REP_LR swap [ 0.01451 -0.01506  0.00627  0.02645  0.00916] S2 proxy gained vs S3, levels final 0.06071 [0 0 3]
+ISO_LR swap [-0.12484 -0.04122 -0.03341 -0.01635 -0.01131] S2 proxy gained vs S3, levels final -0.000939 [0 0 0]
+HAND_REAL swap [0.07189 0.07092 0.06348 0.05099 0.04036] S2 proxy gained vs S3, levels final 0.121119 [0 3 3]
+windows 4 7
+HAND_LR swap [0.0382  0.03857 0.01294 0.02813 0.0166 ] S2 proxy gained vs S3, levels final 0.1115 [0 3 3]
+ISO_REAL swap [-0.04982 -0.01875 -0.02729 -0.01012  0.01139] S2 proxy gained vs S3, levels final 0.018555 [0 0 2]
+REP_LR swap [ 0.00147 -0.01122 -0.02067  0.0197   0.01211] S2 proxy gained vs S3, levels final 0.079224 [0 0 3]
+HAND_REAL swap [0.04645 0.0554  0.0417  0.04042 0.03696] S2 proxy gained vs S3, levels final 0.124745 [0 3 3]
+windows 0 7
+HAND_LR swap [0.0291  0.03184 0.01412 0.02531 0.01365] S2 proxy gained vs S3, levels final 0.113039 [0 3 3]
+ISO_REAL swap [-0.04828 -0.00982 -0.00814 -0.00022  0.01434] S2 proxy gained vs S3, levels final 0.029889 [0 0 3]
+REP_LR swap [ 0.00747 -0.01308 -0.00689  0.02355  0.0105 ] S2 proxy gained vs S3, levels final 0.079288 [0 0 3]
+HAND_REAL swap [0.05875 0.06299 0.05201 0.0463  0.03898] S2 proxy gained vs S3, levels final 0.129738 [0 3 3]
+8 REP slopes, 16 S1 windows S3 S2 proxy gain 0.076943 changes 34 final levels [0 0 3]
+8 REP slopes, 16 S1 windows S1 S2 proxy gain 0.044867 changes 27 final levels [0 1 3]
+8 REP slopes, 16 S1 windows geom S2 proxy gain 0.079915 changes 29 final levels [0 1 3]
+8 REP slopes, 16 S1 windows avg S2 proxy gain 0.071607 changes 33 final levels [0 1 3]
+8 REP slopes, 16 S1 windows typegeom S2 proxy gain 0.081338 changes 30 final levels [0 2 3]
+8 REP slopes, 16 S1 windows sec S2 proxy gain 0.038813 changes 36 final levels [0 0 2]
+4 ->27: other selectors
+S3 -0.0267576
+S1 0.0506908
+geom 0.0127877
+typegeom 0.0169302
+avg 0.0304536
+sec -0.0209955

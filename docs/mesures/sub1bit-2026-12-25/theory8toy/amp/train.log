@@ -1,0 +1,20 @@
+base {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'soft', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 0} val 3.0618 time 489
+sharp {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'sharp', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 0, 'B': 32} val 1.6907 time 124
+copy {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'copy', 'tied': 0, 'steps': 3000, 'rank': 16, 'seed': 0, 'B': 32} val 2.2367 time 175
+copy300 {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'copy', 'tied': 0, 'steps': 300, 'rank': 16, 'seed': 0, 'B': 32} val 4.0519 time 26
+base400 {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'soft', 'tied': 0, 'steps': 400, 'rank': 16, 'seed': 0, 'B': 32} val 3.7888 time 74
+lag {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'lag', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 0, 'B': 32} val 3.2326 time 117
+sup {'L': 6, 'd': 32, 'norm': 'pre', 'src': 'soft', 'tied': 0, 'steps': 2000, 'rank': 128, 'seed': 0, 'B': 32} val 4.0533 time 81
+nonorm {'L': 6, 'd': 64, 'norm': 'none', 'src': 'soft', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 0, 'B': 32} val 3.5190 time 139
+post {'L': 6, 'd': 64, 'norm': 'post', 'src': 'soft', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 0, 'B': 32} val 3.0997 time 109
+tied {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'soft', 'tied': 1, 'steps': 2000, 'rank': 16, 'seed': 0, 'B': 32} val 3.1847 time 113
+rich {'L': 6, 'd': 96, 'norm': 'pre', 'src': 'rich', 'tied': 0, 'steps': 3500, 'rank': 16, 'seed': 0, 'B': 32} val 2.2415 time 460
+sharp12 {'L': 12, 'd': 64, 'norm': 'pre', 'src': 'sharp', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 0, 'B': 32} val 1.6715 time 196
+combo {'L': 12, 'd': 64, 'norm': 'pre', 'src': 'combo', 'tied': 0, 'steps': 2500, 'rank': 16, 'seed': 0, 'B': 32} val 1.7677 time 313
+d12 {'L': 12, 'd': 64, 'norm': 'pre', 'src': 'soft', 'tied': 0, 'steps': 1500, 'rank': 16, 'seed': 0, 'B': 32} val 3.2309 time 164
+d24 {'L': 24, 'd': 64, 'norm': 'pre', 'src': 'soft', 'tied': 0, 'steps': 1000, 'rank': 16, 'seed': 0, 'B': 32} val 3.5473 time 238
+post_s1 {'L': 6, 'd': 64, 'norm': 'post', 'src': 'soft', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 1, 'B': 32} val 3.0999 time 118
+nonorm_s1 {'L': 6, 'd': 64, 'norm': 'none', 'src': 'soft', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 1, 'B': 32} val 3.3462 time 107
+base_s1 {'L': 6, 'd': 64, 'norm': 'pre', 'src': 'soft', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 1, 'B': 32} val 3.0700 time 128
+sharp24 {'L': 24, 'd': 64, 'norm': 'pre', 'src': 'sharp', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 0, 'B': 32} val 1.7076 time 413
+sharp12_s1 {'L': 12, 'd': 64, 'norm': 'pre', 'src': 'sharp', 'tied': 0, 'steps': 2000, 'rank': 16, 'seed': 1, 'B': 32} val 1.6768 time 255

@@ -1,0 +1,29 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 894.56it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3692.71it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   26] start
+[  465] ref singles S_A 1.4263386502861977 S_B 1.4159213788807392 A0 0.26675522327423096 0.26271331310272217
+[  688] minus sweep 0 S 1.0773 worst ratio [0.344, 1.271]
+[  923] minus sweep 1 S 1.4308 worst ratio [0.974, 1.04]
+[ 1115] minus sweep 2 S 1.4265 worst ratio [1.0, 1.001]
+[ 1481] matched minus: S_A 1.4264793051406741 S_B 1.4196219220757484 worst on A [1.    1.001] on B [0.664 1.313]
+[ 1481] t [1.688, 1.189, 0.897, 1.003, 1.08, 1.436, 0.942, 1.096, 1.016, 1.046, 0.975, 1.01, 1.056, 1.015, 0.959, 0.95, 0.904, 1.03, 1.03, 1.016, 0.988, 1.007, 1.146, 0.997, 1.034, 1.006, 1.018, 1.044, 1.026, 1.017, 1.067, 1.01, 1.079, 1.067, 1.101, 1.037, 1.081, 1.107, 1.091, 1.084, 1.064, 1.029, 1.16, 1.14, 0.921, 1.08, 0.994, 1.146, 1.197, 1.147, 1.107, 1.088, 1.097, 1.166, 0.984, 1.127]
+[ 1618] odd Gram: trace/2 0.9858818 1'G1/2 1.3846459 mean cos 0.01095232 rms cos 0.033990078 predicted sd over mean of random signs 0.045892075
+[ 1618] even Gram trace/2 0.28810436 1'G1/2 2.4839745 | full + Gram trace/2 1.2222195 1'G1/2 4.8362393
+[ 1630] ref       map A 1.4263 joint A 1.7718 | map B 1.4159 joint B 1.7919 | quad 1.385 | n+ 56 | windows A [2.197, 1.553, 1.863, 1.475] B [1.906, 1.879, 1.579, 1.804]
+[ 1652] allminus  map A 1.4265 joint A 6.7051 | map B 1.4196 joint B 6.2834 | quad 1.385 | n+ 0 | windows A [7.085, 6.597, 6.988, 6.15] B [7.119, 5.978, 6.061, 5.975]
+[ 1669] rand0     map A 1.4263 joint A 2.4915 | map B 1.4394 joint B 2.4187 | quad 0.971 | n+ 31 | windows A [2.852, 2.589, 2.426, 2.099] B [2.375, 2.338, 2.333, 2.627]
+[ 1686] rand1     map A 1.4264 joint A 3.5268 | map B 1.4389 joint B 3.3274 | quad 1.094 | n+ 30 | windows A [3.889, 3.26, 3.835, 3.123] B [3.434, 3.193, 3.141, 3.543]
+[ 1704] rand2     map A 1.4264 joint A 3.1813 | map B 1.3949 joint B 3.2183 | quad 1.006 | n+ 28 | windows A [3.535, 3.075, 3.554, 2.561] B [3.489, 2.996, 3.17, 3.219]
+[ 1719] rand3     map A 1.4264 joint A 3.7883 | map B 1.3898 joint B 3.5595 | quad 0.935 | n+ 31 | windows A [4.282, 3.95, 3.71, 3.212] B [3.871, 3.661, 3.269, 3.437]
+[ 1737] rand4     map A 1.4264 joint A 3.0335 | map B 1.4510 joint B 2.8748 | quad 1.002 | n+ 29 | windows A [3.586, 2.898, 2.933, 2.717] B [3.105, 2.899, 2.544, 2.95]
+[ 1748] rand5     map A 1.4264 joint A 2.4594 | map B 1.4228 joint B 2.4807 | quad 1.021 | n+ 32 | windows A [2.869, 2.198, 2.644, 2.126] B [2.304, 2.339, 2.288, 2.992]
+[ 1762] rand6     map A 1.4265 joint A 6.0769 | map B 1.4219 joint B 4.8987 | quad 0.960 | n+ 28 | windows A [6.71, 6.31, 5.687, 5.601] B [5.268, 5.788, 4.62, 3.919]
+[ 1776] rand7     map A 1.4265 joint A 3.6165 | map B 1.3754 joint B 3.2937 | quad 0.970 | n+ 28 | windows A [4.045, 3.531, 4.052, 2.838] B [3.53, 3.249, 3.357, 3.038]
+[ 1792] rand8     map A 1.4264 joint A 2.7351 | map B 1.3845 joint B 2.7313 | quad 0.988 | n+ 29 | windows A [3.284, 2.592, 2.689, 2.375] B [3.026, 2.615, 2.539, 2.746]
+[ 1806] rand9     map A 1.4265 joint A 5.0940 | map B 1.3905 joint B 5.5707 | quad 0.992 | n+ 28 | windows A [4.58, 3.981, 4.388, 7.427] B [5.117, 8.564, 4.694, 3.908]
+[ 1821] rand10    map A 1.4264 joint A 2.4697 | map B 1.4504 joint B 2.5586 | quad 0.922 | n+ 30 | windows A [3.04, 2.155, 2.338, 2.345] B [3.009, 2.433, 2.443, 2.35]
+[ 1838] rand11    map A 1.4264 joint A 3.7286 | map B 1.4037 joint B 3.7503 | quad 0.896 | n+ 26 | windows A [3.989, 3.759, 3.966, 3.201] B [4.54, 3.559, 3.969, 2.933]
+[ 1858] max       map A 1.4265 joint A 5.9915 | map B 1.4018 joint B 5.6794 | quad 1.569 | n+ 8 | windows A [6.426, 6.088, 6.106, 5.347] B [6.248, 5.185, 5.831, 5.453]
+[ 1873] min       map A 1.4265 joint A 3.5321 | map B 1.3905 joint B 3.4935 | quad 0.759 | n+ 30 | windows A [4.131, 3.526, 3.557, 2.914] B [4.271, 3.416, 3.198, 3.088]

@@ -1,0 +1,12 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1259.99it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   94] Q06 neurons t 0.125: lambda 0.0089 lambda/S 0.5485 L 0.0002 N 0.0219 L/S2 0.759 N/S 1.348
+[   94] Q06 neurons t 0.125: S 0.01625 S/t2 1.0398 (mlp 0.7231 attn 0.3167) Z 0.02210 Z/t2 1.4143 kappa 1.3601 | A0 0.00148 Z with A0 0.0245 | other units CE 0.534 KLrev 1.372 mean-lnBC 1.366 -lnmeanBC 1.352 1-BC 1.348 angle 0.179
+[  181] Q06 neurons t 0.25: lambda 0.0336 lambda/S 0.5133 L 0.0029 N 0.0808 L/S2 0.668 N/S 1.236
+[  181] Q06 neurons t 0.25: S 0.06537 S/t2 1.0460 (mlp 0.7283 attn 0.3177) Z 0.08363 Z/t2 1.3381 kappa 1.2792 | A0 0.00628 Z with A0 0.0971 | other units CE 9.844 KLrev 1.388 mean-lnBC 1.311 -lnmeanBC 1.277 1-BC 1.264 angle 0.176
+[  273] Q06 neurons t 0.5: lambda 0.1146 lambda/S 0.4323 L 0.0341 N 0.2861 L/S2 0.485 N/S 1.079
+[  273] Q06 neurons t 0.5: S 0.26515 S/t2 1.0606 (mlp 0.7398 attn 0.3208) Z 0.32017 Z/t2 1.2807 kappa 1.2075 | A0 0.03227 Z with A0 0.3733 | other units CE 1.948 KLrev 1.391 mean-lnBC 1.298 -lnmeanBC 1.167 1-BC 1.125 angle 0.170
+[  372] Q06 neurons t 0.75: lambda 0.2254 lambda/S 0.3699 L 0.1384 N 0.5252 L/S2 0.373 N/S 0.862
+[  372] Q06 neurons t 0.75: S 0.60921 S/t2 1.0830 (mlp 0.7580 attn 0.3250) Z 0.66363 Z/t2 1.1798 kappa 1.0893 | A0 0.10567 Z with A0 0.8343 | other units CE 1.546 KLrev 1.269 mean-lnBC 1.185 -lnmeanBC 1.030 1-BC 0.956 angle 0.165
+[  453] Q06 neurons t 1.0: lambda 0.3617 lambda/S 0.3264 L 0.3888 N 0.7541 L/S2 0.317 N/S 0.681
+[  453] Q06 neurons t 1.0: S 1.10801 S/t2 1.1080 (mlp 0.7771 attn 0.3309) Z 1.14291 Z/t2 1.1429 kappa 1.0315 | A0 0.23826 Z with A0 1.5515 | other units CE 1.359 KLrev 1.176 mean-lnBC 1.139 -lnmeanBC 0.969 1-BC 0.856 angle 0.163

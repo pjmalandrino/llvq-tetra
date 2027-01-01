@@ -1,0 +1,104 @@
+
+==== sign: 80 quadruplets, 10 nets, coded context, eps 1. Units 1e-3 nat
+state             mean GN   mean F   mean D   size F   size D   coh F   coh D  R mean  R size
+real                30.14    20.26    41.76    175.3    215.3   0.116   0.194    2.06    1.23
+TJ 90               30.14    20.26     9.42    175.3    194.5   0.116   0.048    0.46    1.11
+TS 90               11.85     7.37    11.92    173.4    219.0   0.042   0.054    1.62    1.26
+FJ 90               66.45    18.15    11.60    257.8    215.6   0.070   0.054    0.64    0.84
+FJ 180             137.26    32.86    50.63    437.7    243.0   0.075   0.208    1.54    0.56
+FW 90               24.68    17.71    11.08    140.4    160.2   0.126   0.069    0.63    1.14
+TJ 90 band          30.14    20.26     9.75    175.3    199.8   0.116   0.049    0.48    1.14
+TJ 90 against real: mean D    0.23 [0.21, 0.24]  size D    0.90 [0.90, 0.91]  coherence D    0.25 [0.23, 0.26] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.84
+TB 90 against real: mean D    0.23 [0.22, 0.25]  size D    0.93 [0.92, 0.94]  coherence D    0.25 [0.24, 0.26] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.81
+TS 90 against real: mean D    0.29 [0.27, 0.29]  size D    1.02 [1.01, 1.02]  coherence D    0.28 [0.27, 0.29] | mean F    0.36 [0.32, 0.40]  size F    0.99 [0.98, 1.00]  coherence F    0.37 [0.33, 0.40] | panels with mean abs D below real 0.74
+FJ 90 against real: mean D    0.28 [0.25, 0.30]  size D    1.00 [0.99, 1.01]  coherence D    0.28 [0.25, 0.30] | mean F    0.90 [0.85, 0.99]  size F    1.47 [1.45, 1.49]  coherence F    0.61 [0.58, 0.66] | panels with mean abs D below real 0.82
+FW 90 against real: mean D    0.27 [0.23, 0.28]  size D    0.74 [0.74, 0.75]  coherence D    0.36 [0.31, 0.38] | mean F    0.87 [0.78, 0.94]  size F    0.80 [0.79, 0.81]  coherence F    1.09 [0.99, 1.17] | panels with mean abs D below real 0.79
+FJ 180: slope of D on -D(0)    1.02 [1.00, 1.07] F change, rms over rms D(0)    1.07 [0.93, 1.13] GN change    2.95 [2.69, 3.14]
+finite dose, response dial: C(t) - C(0) against the line (cos t - 1) D(0) + sin t D_r, no fit, D(0) and D_r tangent, at theta = 0
+  t  45: R1    0.73 [0.72, 0.77]  slope    1.40 [1.35, 1.47]  sign kept 0.89 | without D_r: R1    0.63 [0.60, 0.66] | rms C 31.08 (real 28.33); KL level over real 1.03
+  t  90: R1    0.64 [0.61, 0.68]  slope    1.34 [1.28, 1.43]  sign kept 0.86 | without D_r: R1    0.63 [0.59, 0.66] | rms C 69.15 (real 28.33); KL level over real 1.11
+  t 135: R1    0.57 [0.53, 0.61]  slope    1.25 [1.20, 1.35]  sign kept 0.88 | without D_r: R1    0.57 [0.53, 0.61] | rms C 114.70 (real 28.33); KL level over real 1.19
+  t 180: R1    0.55 [0.50, 0.58]  slope    1.22 [1.17, 1.32]  sign kept 0.85 | without D_r: R1    0.55 [0.50, 0.58] | rms C 134.03 (real 28.33); KL level over real 1.23
+  response removed: C - C(0) against -D(0): R1    0.78 [0.76, 0.80] rms C 65.17
+  whole error, t  45: rms C over real    0.92 [0.88, 0.96]; KL level over real 1.00
+  whole error, t  90: rms C over real    0.61 [0.58, 0.68]; KL level over real 0.95
+  whole error, t 135: rms C over real    0.65 [0.62, 0.68]; KL level over real 0.89
+  whole error, t 180: rms C over real    0.83 [0.78, 0.88]; KL level over real 0.86
+
+==== lowrank: 80 quadruplets, 10 nets, coded context, eps 1. Units 1e-3 nat
+state             mean GN   mean F   mean D   size F   size D   coh F   coh D  R mean  R size
+real                38.15    22.86    40.19    159.3    188.4   0.144   0.213    1.76    1.18
+TJ 90               38.15    22.86     8.42    159.3    164.6   0.144   0.051    0.37    1.03
+TS 90               10.39     7.46    10.73    166.0    187.4   0.045   0.057    1.44    1.13
+FJ 90               86.45    20.13     9.76    242.7    174.0   0.083   0.056    0.48    0.72
+FJ 180             140.19    42.70    43.80    366.6    197.0   0.116   0.222    1.03    0.54
+FW 90               20.15    12.09     8.89    120.1    133.6   0.101   0.066    0.74    1.11
+TJ 90 band          38.15    22.86     7.67    159.3    162.2   0.144   0.047    0.34    1.02
+TJ 90 against real: mean D    0.21 [0.20, 0.25]  size D    0.87 [0.87, 0.89]  coherence D    0.24 [0.23, 0.28] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.72
+TB 90 against real: mean D    0.19 [0.18, 0.21]  size D    0.86 [0.85, 0.87]  coherence D    0.22 [0.21, 0.25] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.73
+TS 90 against real: mean D    0.27 [0.24, 0.28]  size D    0.99 [0.98, 1.01]  coherence D    0.27 [0.24, 0.29] | mean F    0.33 [0.31, 0.35]  size F    1.04 [1.02, 1.07]  coherence F    0.31 [0.29, 0.34] | panels with mean abs D below real 0.68
+FJ 90 against real: mean D    0.24 [0.23, 0.28]  size D    0.92 [0.92, 0.94]  coherence D    0.26 [0.25, 0.30] | mean F    0.88 [0.81, 0.92]  size F    1.52 [1.46, 1.55]  coherence F    0.58 [0.53, 0.60] | panels with mean abs D below real 0.71
+FW 90 against real: mean D    0.22 [0.21, 0.25]  size D    0.71 [0.70, 0.74]  coherence D    0.31 [0.29, 0.34] | mean F    0.53 [0.47, 0.56]  size F    0.75 [0.73, 0.78]  coherence F    0.70 [0.64, 0.74] | panels with mean abs D below real 0.78
+FJ 180: slope of D on -D(0)    1.07 [1.06, 1.09] F change, rms over rms D(0)    1.26 [1.22, 1.29] GN change    2.62 [2.54, 2.70]
+finite dose, response dial: C(t) - C(0) against the line (cos t - 1) D(0) + sin t D_r, no fit, D(0) and D_r tangent, at theta = 0
+  t  45: R1    0.79 [0.78, 0.80]  slope    1.58 [1.52, 1.62]  sign kept 0.91 | without D_r: R1    0.69 [0.65, 0.70] | rms C 40.18 (real 27.15); KL level over real 1.02
+  t  90: R1    0.78 [0.77, 0.80]  slope    1.60 [1.56, 1.62]  sign kept 0.94 | without D_r: R1    0.76 [0.74, 0.78] | rms C 82.84 (real 27.15); KL level over real 1.07
+  t 135: R1    0.79 [0.76, 0.81]  slope    1.54 [1.51, 1.56]  sign kept 0.89 | without D_r: R1    0.78 [0.76, 0.81] | rms C 124.25 (real 27.15); KL level over real 1.11
+  t 180: R1    0.79 [0.76, 0.82]  slope    1.51 [1.49, 1.53]  sign kept 0.88 | without D_r: R1    0.79 [0.76, 0.82] | rms C 139.58 (real 27.15); KL level over real 1.13
+  response removed: C - C(0) against -D(0): R1    0.79 [0.78, 0.82] rms C 78.73
+  whole error, t  45: rms C over real    0.90 [0.87, 0.94]; KL level over real 0.99
+  whole error, t  90: rms C over real    0.55 [0.50, 0.59]; KL level over real 0.92
+  whole error, t 135: rms C over real    0.63 [0.61, 0.68]; KL level over real 0.82
+  whole error, t 180: rms C over real    0.66 [0.62, 0.69]; KL level over real 0.78
+
+==== mask: 80 quadruplets, 10 nets, coded context, eps 1. Units 1e-3 nat
+state             mean GN   mean F   mean D   size F   size D   coh F   coh D  R mean  R size
+real                41.26    29.96    44.74    305.2    306.5   0.098   0.146    1.49    1.00
+TJ 90               41.26    29.96    13.77    305.2    252.4   0.098   0.055    0.46    0.83
+TS 90               15.74    15.72    18.61    277.3    305.1   0.057   0.061    1.18    1.10
+FJ 90               91.88    46.50    16.18    616.0    272.3   0.075   0.059    0.35    0.44
+FJ 180             181.01   115.72    52.45   1004.6    322.9   0.115   0.162    0.45    0.32
+FW 90               22.81    15.86    11.70    167.2    181.4   0.095   0.064    0.74    1.09
+TJ 90 band          41.26    29.96    13.27    305.2    264.8   0.098   0.050    0.44    0.87
+TJ 90 against real: mean D    0.31 [0.29, 0.33]  size D    0.82 [0.82, 0.83]  coherence D    0.37 [0.35, 0.40] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.72
+TB 90 against real: mean D    0.30 [0.28, 0.31]  size D    0.86 [0.85, 0.88]  coherence D    0.34 [0.33, 0.36] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.75
+TS 90 against real: mean D    0.42 [0.39, 0.46]  size D    1.00 [0.99, 1.00]  coherence D    0.42 [0.40, 0.46] | mean F    0.52 [0.42, 0.59]  size F    0.91 [0.88, 0.95]  coherence F    0.58 [0.48, 0.66] | panels with mean abs D below real 0.66
+FJ 90 against real: mean D    0.36 [0.34, 0.38]  size D    0.89 [0.88, 0.90]  coherence D    0.41 [0.39, 0.42] | mean F    1.55 [1.26, 1.76]  size F    2.02 [1.83, 2.06]  coherence F    0.77 [0.68, 0.86] | panels with mean abs D below real 0.71
+FW 90 against real: mean D    0.26 [0.25, 0.27]  size D    0.59 [0.58, 0.60]  coherence D    0.44 [0.42, 0.46] | mean F    0.53 [0.48, 0.57]  size F    0.55 [0.53, 0.58]  coherence F    0.97 [0.88, 1.04] | panels with mean abs D below real 0.75
+FJ 180: slope of D on -D(0)    0.95 [0.90, 0.99] F change, rms over rms D(0)    2.86 [2.55, 3.01] GN change    3.64 [3.36, 3.90]
+finite dose, response dial: C(t) - C(0) against the line (cos t - 1) D(0) + sin t D_r, no fit, D(0) and D_r tangent, at theta = 0
+  t  45: R1    0.78 [0.76, 0.80]  slope    1.14 [1.12, 1.17]  sign kept 0.84 | without D_r: R1    0.59 [0.55, 0.62] | rms C 34.17 (real 31.52); KL level over real 1.02
+  t  90: R1    0.73 [0.69, 0.76]  slope    1.04 [1.01, 1.07]  sign kept 0.81 | without D_r: R1    0.68 [0.63, 0.71] | rms C 58.80 (real 31.52); KL level over real 1.08
+  t 135: R1    0.67 [0.62, 0.72]  slope    0.94 [0.90, 0.98]  sign kept 0.80 | without D_r: R1    0.65 [0.60, 0.70] | rms C 86.69 (real 31.52); KL level over real 1.14
+  t 180: R1    0.65 [0.59, 0.70]  slope    0.90 [0.86, 0.95]  sign kept 0.72 | without D_r: R1    0.65 [0.59, 0.70] | rms C 96.52 (real 31.52); KL level over real 1.17
+  response removed: C - C(0) against -D(0): R1    0.85 [0.82, 0.87] rms C 55.79
+  whole error, t  45: rms C over real    0.80 [0.76, 0.83]; KL level over real 0.97
+  whole error, t  90: rms C over real    0.57 [0.52, 0.63]; KL level over real 0.89
+  whole error, t 135: rms C over real    0.64 [0.61, 0.67]; KL level over real 0.83
+  whole error, t 180: rms C over real    0.74 [0.69, 0.81]; KL level over real 0.81
+
+==== noise: 80 quadruplets, 10 nets, coded context, eps 1. Units 1e-3 nat
+state             mean GN   mean F   mean D   size F   size D   coh F   coh D  R mean  R size
+real                19.34     9.32     7.65    114.9    114.5   0.081   0.067    0.82    1.00
+TJ 90               19.34     9.32     5.98    114.9    114.1   0.081   0.052    0.64    0.99
+TS 90                8.98     4.50     6.30    109.3    117.1   0.041   0.054    1.40    1.07
+FJ 90               25.54    11.34     6.12    117.1    113.9   0.097   0.054    0.54    0.97
+FJ 180              32.08    13.75     7.67    122.0    115.3   0.113   0.067    0.56    0.94
+FW 90               27.04     9.56     7.35    113.2    117.2   0.084   0.063    0.77    1.04
+TJ 90 band          19.34     9.32     5.80    114.9    116.0   0.081   0.050    0.62    1.01
+TJ 90 against real: mean D    0.78 [0.71, 0.84]  size D    1.00 [0.99, 1.00]  coherence D    0.78 [0.72, 0.84] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.54
+TB 90 against real: mean D    0.76 [0.66, 0.82]  size D    1.01 [1.01, 1.02]  coherence D    0.75 [0.65, 0.81] | mean F    1.00 [1.00, 1.00]  size F    1.00 [1.00, 1.00]  coherence F    1.00 [1.00, 1.00] | panels with mean abs D below real 0.62
+TS 90 against real: mean D    0.82 [0.77, 0.87]  size D    1.02 [1.02, 1.03]  coherence D    0.80 [0.76, 0.85] | mean F    0.48 [0.43, 0.54]  size F    0.95 [0.94, 0.98]  coherence F    0.51 [0.43, 0.56] | panels with mean abs D below real 0.57
+FJ 90 against real: mean D    0.80 [0.73, 0.86]  size D    1.00 [0.99, 1.00]  coherence D    0.80 [0.74, 0.86] | mean F    1.22 [1.18, 1.30]  size F    1.02 [1.02, 1.02]  coherence F    1.19 [1.15, 1.26] | panels with mean abs D below real 0.55
+FW 90 against real: mean D    0.96 [0.83, 1.05]  size D    1.02 [1.01, 1.04]  coherence D    0.94 [0.82, 1.01] | mean F    1.03 [0.96, 1.12]  size F    0.99 [0.97, 1.03]  coherence F    1.04 [0.97, 1.16] | panels with mean abs D below real 0.51
+FJ 180: slope of D on -D(0)    0.98 [0.96, 1.01] F change, rms over rms D(0)    0.85 [0.77, 0.91] GN change    2.01 [1.63, 2.17]
+finite dose, response dial: C(t) - C(0) against the line (cos t - 1) D(0) + sin t D_r, no fit, D(0) and D_r tangent, at theta = 0
+  t  45: R1    0.82 [0.75, 0.85]  slope    1.13 [1.07, 1.15]  sign kept 0.89 | without D_r: R1    0.28 [0.20, 0.31] | rms C 14.77 (real 12.71); KL level over real 1.01
+  t  90: R1    0.83 [0.78, 0.84]  slope    1.24 [1.15, 1.27]  sign kept 0.86 | without D_r: R1    0.58 [0.55, 0.60] | rms C 20.04 (real 12.71); KL level over real 1.02
+  t 135: R1    0.81 [0.80, 0.82]  slope    1.31 [1.19, 1.35]  sign kept 0.89 | without D_r: R1    0.74 [0.72, 0.77] | rms C 25.47 (real 12.71); KL level over real 1.03
+  t 180: R1    0.80 [0.78, 0.84]  slope    1.33 [1.20, 1.38]  sign kept 0.88 | without D_r: R1    0.80 [0.78, 0.84] | rms C 27.57 (real 12.71); KL level over real 1.04
+  response removed: C - C(0) against -D(0): R1    0.79 [0.77, 0.82] rms C 18.88
+  whole error, t  45: rms C over real    1.46 [1.32, 1.55]; KL level over real 1.00
+  whole error, t  90: rms C over real    1.66 [1.48, 1.79]; KL level over real 1.01
+  whole error, t 135: rms C over real    1.45 [1.32, 1.58]; KL level over real 1.02
+  whole error, t 180: rms C over real    1.26 [1.05, 1.37]; KL level over real 1.02

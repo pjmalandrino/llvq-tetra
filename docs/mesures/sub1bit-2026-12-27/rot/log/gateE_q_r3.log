@@ -1,0 +1,11 @@
+Sun Dec 27 15:58:49 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 957.24it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    8] group 1 streams 1
+[   18] group 17 streams 1
+[   25] group 33 streams 1
+[   31] group 49 streams 1
+[   35] q r3 plain 1.4808621 [1.4623, 1.6554, 1.5793, 1.1378, 1.6225, 1.7729, 1.3322, 1.2845]
+[   35] GATE q r3 mlp identity over plain 6.34e-08
+[   35] DONE 27 s
+rc=0 Sun Dec 27 15:59:31 CET 2026

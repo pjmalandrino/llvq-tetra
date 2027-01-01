@@ -1,0 +1,4 @@
+stored tables S1, S3, S3ROB reproduced from the stored prices
+every price moved by a random 0.05% (one sigma)            | S1  0.0 [0, 5] loss 0.00% max 0.00% | S3  0.0 [0, 2] loss 0.00% max 0.00% | S3ROB  0.0 [0, 4] loss 0.00% max 0.05%
+every price moved by a random 0.20% (one sigma)            | S1  4.0 [0, 7] loss 0.00% max 0.01% | S3  1.0 [0, 4] loss 0.00% max 0.01% | S3ROB  2.0 [0, 7] loss 0.05% max 0.22%
+every price moved by a random 0.50% (one sigma)            | S1  4.5 [0, 8] loss 0.01% max 0.03% | S3  3.0 [0, 6] loss 0.01% max 0.04% | S3ROB  4.0 [0, 10] loss 0.25% max 0.56%

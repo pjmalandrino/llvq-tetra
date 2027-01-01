@@ -1,0 +1,33 @@
+init sign
+init lowrank
+init mask
+init proj
+init noise
+init skew
+init xsign
+init xlowrank
+trained sign
+trained lowrank
+trained mask
+trained proj
+trained noise
+trained skew
+trained xsign
+trained xlowrank
+320 pairs a row. neg = share of pairs with a negative mean; coh = rms of means / rms of token sizes. 1e-3 nat
+init     sign      tot mean   -9.20 neg 0.89 coh 0.26 | up mean  -19.48 neg 1.00 coh 0.60 | sq mean  -27.07 neg 1.00 coh 0.65 | al mean   +0.13 neg 0.51 coh 0.07 | own mean   -0.11 neg 0.53 coh 0.10 | rest mean  +10.40 neg 0.01 coh 0.24 | R1 of sq + al for up 0.79
+init     lowrank   tot mean   -8.88 neg 0.88 coh 0.25 | up mean  -19.32 neg 1.00 coh 0.57 | sq mean  -27.43 neg 1.00 coh 0.62 | al mean   +0.04 neg 0.47 coh 0.08 | own mean   -0.44 neg 0.56 coh 0.12 | rest mean  +10.87 neg 0.03 coh 0.24 | R1 of sq + al for up 0.74
+init     mask      tot mean   -8.78 neg 0.90 coh 0.23 | up mean  -20.16 neg 1.00 coh 0.54 | sq mean  -30.01 neg 1.00 coh 0.57 | al mean   +0.24 neg 0.48 coh 0.06 | own mean   -0.44 neg 0.52 coh 0.12 | rest mean  +11.82 neg 0.01 coh 0.25 | R1 of sq + al for up 0.66
+init     proj      tot mean   -8.45 neg 0.88 coh 0.24 | up mean  -19.64 neg 1.00 coh 0.58 | sq mean  -28.03 neg 1.00 coh 0.63 | al mean   +0.39 neg 0.44 coh 0.09 | own mean   -0.16 neg 0.54 coh 0.11 | rest mean  +11.35 neg 0.00 coh 0.25 | R1 of sq + al for up 0.76
+init     noise     tot mean   -0.38 neg 0.54 coh 0.07 | up mean   -0.19 neg 0.58 coh 0.07 | sq mean   -0.05 neg 0.54 coh 0.07 | al mean   -0.20 neg 0.59 coh 0.07 | own mean   +0.08 neg 0.55 coh 0.10 | rest mean   -0.27 neg 0.54 coh 0.07 | R1 of sq + al for up 0.87
+init     skew      tot mean   +0.00 neg 0.47 coh 0.07 | up mean   +0.03 neg 0.48 coh 0.06 | sq mean   -0.13 neg 0.54 coh 0.05 | al mean   +0.02 neg 0.47 coh 0.07 | own mean   +0.17 neg 0.48 coh 0.11 | rest mean   -0.20 neg 0.50 coh 0.06 | R1 of sq + al for up 0.75
+init     xsign     tot mean   +4.21 neg 0.08 coh 0.30 | up mean   +6.92 neg 0.00 coh 0.54 | sq mean   +6.95 neg 0.00 coh 0.65 | al mean   -0.11 neg 0.50 coh 0.07 | own mean   +0.14 neg 0.47 coh 0.14 | rest mean   -2.85 neg 0.92 coh 0.18 | R1 of sq + al for up 1.00
+init     xlowrank  tot mean   +4.14 neg 0.13 coh 0.31 | up mean   +6.86 neg 0.00 coh 0.55 | sq mean   +6.68 neg 0.00 coh 0.66 | al mean   +0.06 neg 0.43 coh 0.07 | own mean   +0.22 neg 0.47 coh 0.18 | rest mean   -2.94 neg 0.94 coh 0.18 | R1 of sq + al for up 0.99
+trained  sign      tot mean  -23.26 neg 0.75 coh 0.31 | up mean  -23.30 neg 0.96 coh 0.52 | sq mean  -35.53 neg 1.00 coh 0.53 | al mean   -1.65 neg 0.50 coh 0.12 | own mean   -2.79 neg 0.62 coh 0.16 | rest mean   +2.83 neg 0.30 coh 0.09 | R1 of sq + al for up 0.59
+trained  lowrank   tot mean  -17.42 neg 0.73 coh 0.31 | up mean  -14.89 neg 0.95 coh 0.48 | sq mean  -23.11 neg 1.00 coh 0.45 | al mean   -1.69 neg 0.52 coh 0.16 | own mean   -3.42 neg 0.62 coh 0.24 | rest mean   +0.89 neg 0.38 coh 0.07 | R1 of sq + al for up 0.36
+trained  mask      tot mean  -26.56 neg 0.75 coh 0.25 | up mean  -28.28 neg 0.93 coh 0.42 | sq mean  -49.16 neg 1.00 coh 0.38 | al mean   -2.70 neg 0.46 coh 0.11 | own mean   -3.49 neg 0.63 coh 0.12 | rest mean   +5.21 neg 0.35 coh 0.10 | R1 of sq + al for up 0.21
+trained  proj      tot mean  -31.20 neg 0.69 coh 0.32 | up mean  -29.59 neg 0.95 coh 0.50 | sq mean  -49.38 neg 1.00 coh 0.49 | al mean   -2.33 neg 0.45 coh 0.12 | own mean   -4.38 neg 0.60 coh 0.19 | rest mean   +2.77 neg 0.32 coh 0.08 | R1 of sq + al for up 0.34
+trained  noise     tot mean   -1.32 neg 0.56 coh 0.07 | up mean   +0.28 neg 0.48 coh 0.05 | sq mean   -0.18 neg 0.50 coh 0.05 | al mean   -0.00 neg 0.53 coh 0.05 | own mean   -1.67 neg 0.66 coh 0.18 | rest mean   +0.07 neg 0.45 coh 0.05 | R1 of sq + al for up -0.00
+trained  skew      tot mean   -3.44 neg 0.67 coh 0.10 | up mean   +0.14 neg 0.48 coh 0.05 | sq mean   -0.88 neg 0.59 coh 0.08 | al mean   -0.54 neg 0.54 coh 0.06 | own mean   -3.53 neg 0.68 coh 0.26 | rest mean   -0.04 neg 0.53 coh 0.05 | R1 of sq + al for up -2.22
+trained  xsign     tot mean   +6.04 neg 0.21 coh 0.27 | up mean   +6.87 neg 0.17 coh 0.41 | sq mean   +7.17 neg 0.00 coh 0.40 | al mean   +0.47 neg 0.61 coh 0.10 | own mean   -0.74 neg 0.73 coh 0.13 | rest mean   -0.09 neg 0.48 coh 0.12 | R1 of sq + al for up 0.95
+trained  xlowrank  tot mean   +2.99 neg 0.24 coh 0.20 | up mean   +3.41 neg 0.23 coh 0.42 | sq mean   +3.38 neg 0.00 coh 0.45 | al mean   +0.02 neg 0.57 coh 0.08 | own mean   -0.54 neg 0.66 coh 0.14 | rest mean   +0.11 neg 0.43 coh 0.07 | R1 of sq + al for up 0.99

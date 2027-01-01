@@ -1,0 +1,86 @@
+quantity of the table, Mbit against HAND or nat
+  v+o blocks 18-27 (PRIMARY)  S2:+7.47 S3:+1.49 S3ROB:+2.24 X:+3.73 S2vo:+0.75 PAIRvo:-5.98
+  v+o all (SECONDARY)         S2:+16.43 S3:+5.97 S3ROB:+5.97 X:+16.43 S2vo:-0.00 PAIRvo:-0.01
+  all bits 18-27              S2:+16.77 S3:+7.52 S3ROB:+10.66 X:-11.14 S2vo:+0.75 PAIRvo:-5.98
+  MLP all                     S2:+5.37 S3:+14.03 S3ROB:+16.72 X:+5.37 S2vo:+0.00 PAIRvo:+0.00
+  MLP 18-27                   S2:+17.32 S3:+14.93 S3ROB:+17.32 X:-5.97 S2vo:+0.00 PAIRvo:+0.00
+  v+o block 27                S2:+1.49 S3:-0.75 S3ROB:-0.75 X:+0.00 S2vo:+0.75 PAIRvo:-0.75
+  MLP 27                      S2:+5.08 S3:-2.09 S3ROB:+5.08 X:+0.00 S2vo:+0.00 PAIRvo:+0.00
+  bits 0-6                    S2:+2.96 S3:+24.45 S3ROB:+20.73 X:+3.32 S2vo:+3.73 PAIRvo:+7.46
+  R gain on v+o               S2:+0.17 S3:+0.09 S3ROB:+0.10 X:-0.02 S2vo:+0.08 PAIRvo:+0.06
+  R gain                      S2:+0.27 S3:+0.14 S3ROB:+0.22 X:-0.08 S2vo:+0.08 PAIRvo:+0.06
+  S1 gain                     S2:+0.16 S3:+0.13 S3ROB:+0.20 X:-0.13 S2vo:+0.06 PAIRvo:+0.05
+  L gain                      S2:+0.30 S3:+0.41 S3ROB:+0.39 X:-0.26 S2vo:+0.19 PAIRvo:+0.19
+  REP gain                    S2:+0.30 S3:+0.30 S3ROB:+0.40 X:-0.13 S2vo:+0.09 PAIRvo:+0.06
+
+F: rho top-1 with KL gain +0.94 (6 arms); one scale 16.7 points a nat; left over {'S2': np.float64(0.37), 'S3': np.float64(-0.01), 'S3ROB': np.float64(-0.03), 'X': np.float64(0.41), 'S2vo': np.float64(0.34), 'PAIRvo': np.float64(-0.21)}
+   v+o blocks 18-27 (PRIMARY)   rho with top-1 +0.43, with KL +0.31, with the left over +0.71
+   v+o all (SECONDARY)          rho with top-1 +0.14, with KL +0.09, with the left over +0.77
+   all bits 18-27               rho with top-1 +1.00, with KL +0.94, with the left over -0.09
+   MLP all                      rho with top-1 +0.50, with KL +0.65, with the left over -0.03
+   MLP 18-27                    rho with top-1 +0.97, with KL +0.97, with the left over -0.26
+   v+o block 27                 rho with top-1 +0.21, with KL -0.03, with the left over +0.76
+   MLP 27                       rho with top-1 +0.56, with KL +0.56, with the left over +0.06
+   bits 0-6                     rho with top-1 +0.03, with KL +0.26, with the left over -0.71
+   R gain on v+o                rho with top-1 +1.00, with KL +0.94, with the left over -0.09
+   R gain                       rho with top-1 +1.00, with KL +0.94, with the left over -0.09
+   S1 gain                      rho with top-1 +0.94, with KL +1.00, with the left over -0.26
+   L gain                       rho with top-1 +0.77, with KL +0.83, with the left over -0.31
+   REP gain                     rho with top-1 +0.83, with KL +0.94, with the left over -0.37
+   pair S2-S3ROB: top-1 +0.28 [-0.01,+0.60]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, v+o block 27, R gain on v+o, R gain
+   pair S2-S3: top-1 +0.77 [+0.45,+1.08]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, MLP 18-27, v+o block 27, MLP 27, R gain on v+o, R gain, S1 gain
+   pair S2vo-PAIRvo: top-1 +0.63 [+0.32,+0.95]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, v+o block 27, R gain on v+o, R gain, S1 gain, L gain, REP gain
+   pair S3ROB-S3: top-1 +0.49 [+0.15,+0.81]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, MLP all, MLP 18-27, MLP 27, R gain on v+o, R gain, S1 gain, REP gain
+
+V20: rho top-1 with KL gain +1.00 (6 arms); one scale 18.3 points a nat; left over {'S2': np.float64(0.21), 'S3': np.float64(0.11), 'S3ROB': np.float64(0.01), 'X': np.float64(0.4), 'S2vo': np.float64(0.36), 'PAIRvo': np.float64(-0.14)}
+   v+o blocks 18-27 (PRIMARY)   rho with top-1 +0.43, with KL +0.43, with the left over +0.49
+   v+o all (SECONDARY)          rho with top-1 +0.14, with KL +0.14, with the left over +0.60
+   all bits 18-27               rho with top-1 +1.00, with KL +1.00, with the left over -0.26
+   MLP all                      rho with top-1 +0.50, with KL +0.50, with the left over -0.15
+   MLP 18-27                    rho with top-1 +0.97, with KL +0.97, with the left over -0.44
+   v+o block 27                 rho with top-1 +0.21, with KL +0.21, with the left over +0.70
+   MLP 27                       rho with top-1 +0.56, with KL +0.56, with the left over -0.09
+   bits 0-6                     rho with top-1 +0.03, with KL +0.03, with the left over -0.60
+   R gain on v+o                rho with top-1 +1.00, with KL +1.00, with the left over -0.26
+   R gain                       rho with top-1 +1.00, with KL +1.00, with the left over -0.26
+   S1 gain                      rho with top-1 +0.94, with KL +0.94, with the left over -0.37
+   L gain                       rho with top-1 +0.77, with KL +0.77, with the left over -0.37
+   REP gain                     rho with top-1 +0.83, with KL +0.83, with the left over -0.43
+   pair S2-S3ROB: top-1 +0.37 [+0.08,+0.67]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, v+o block 27, R gain on v+o, R gain
+   pair S2-S3: top-1 +0.73 [+0.43,+1.05]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, MLP 18-27, v+o block 27, MLP 27, R gain on v+o, R gain, S1 gain
+   pair S2vo-PAIRvo: top-1 +0.61 [+0.21,+0.99]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, v+o block 27, R gain on v+o, R gain, S1 gain, L gain, REP gain
+   pair S3ROB-S3: top-1 +0.36 [-0.09,+0.77]; right signs: v+o blocks 18-27 (PRIMARY), v+o all (SECONDARY), all bits 18-27, MLP all, MLP 18-27, MLP 27, R gain on v+o, R gain, S1 gain, REP gain
+
+C4: rho top-1 with KL gain +0.80 (4 arms); one scale 10.5 points a nat; left over {'S2': np.float64(-0.31), 'S3': np.float64(0.3), 'S3ROB': np.float64(-0.09), 'X': np.float64(-0.23)}
+   v+o blocks 18-27 (PRIMARY)   rho with top-1 -0.80, with KL -0.60, with the left over -1.00
+   v+o all (SECONDARY)          rho with top-1 -1.00, with KL -0.80, with the left over -0.80
+   all bits 18-27               rho with top-1 +0.20, with KL +0.40, with the left over -0.40
+   MLP all                      rho with top-1 +0.74, with KL +0.95, with the left over +0.74
+   MLP 18-27                    rho with top-1 +0.32, with KL +0.63, with the left over -0.21
+   v+o block 27                 rho with top-1 -0.74, with KL -0.74, with the left over -0.95
+   MLP 27                       rho with top-1 -0.32, with KL +0.21, with the left over -0.63
+   bits 0-6                     rho with top-1 +0.80, with KL +0.60, with the left over +1.00
+   R gain on v+o                rho with top-1 +0.20, with KL +0.40, with the left over -0.40
+   R gain                       rho with top-1 +0.20, with KL +0.40, with the left over -0.40
+   S1 gain                      rho with top-1 +0.40, with KL +0.80, with the left over +0.00
+   L gain                       rho with top-1 +1.00, with KL +0.80, with the left over +0.80
+   REP gain                     rho with top-1 +0.80, with KL +1.00, with the left over +0.60
+   pair S2-S3ROB: top-1 -0.48 [-0.74,-0.24]; right signs: MLP all, bits 0-6, S1 gain, L gain, REP gain
+   pair S2-S3: top-1 -0.65 [-0.93,-0.37]; right signs: MLP all, bits 0-6, L gain, REP gain
+   pair S3ROB-S3: top-1 -0.16 [-0.48,+0.15]; right signs: bits 0-6, L gain
+
+PER WINDOW, inside an arm: Pearson of the KL gain with the top-1 gain; left over top-1 at equal KL gain between arms (window by window)
+  F S2      r +0.56  slope  21.6 points a nat, intercept -0.07 | r of top-1 gain with HAND top-1 -0.48, HAND KL +0.41
+  F S3      r +0.65  slope  24.2 points a nat, intercept -0.50 | r of top-1 gain with HAND top-1 -0.60, HAND KL +0.58
+  F S3ROB   r +0.63  slope  23.1 points a nat, intercept -0.64 | r of top-1 gain with HAND top-1 -0.52, HAND KL +0.40
+  F X       r +0.10  slope   3.8 points a nat, intercept -0.68 | r of top-1 gain with HAND top-1 -0.39, HAND KL +0.31
+  F S2vo    r +0.47  slope  19.9 points a nat, intercept +0.26 | r of top-1 gain with HAND top-1 -0.46, HAND KL +0.35
+  F PAIRvo  r +0.65  slope  27.2 points a nat, intercept -0.44 | r of top-1 gain with HAND top-1 -0.62, HAND KL +0.48
+  C4 S2      r +0.06  slope   0.7 points a nat, intercept +1.86 | r of top-1 gain with HAND top-1 -0.12, HAND KL -0.05
+  C4 S3      r +0.30  slope   5.3 points a nat, intercept +1.48 | r of top-1 gain with HAND top-1 -0.24, HAND KL +0.13
+  C4 S3ROB   r +0.30  slope   4.3 points a nat, intercept +1.44 | r of top-1 gain with HAND top-1 -0.22, HAND KL -0.08
+  C4 X       r -0.03  slope  -0.3 points a nat, intercept -1.33 | r of top-1 gain with HAND top-1 +0.04, HAND KL -0.02
+
+TRAINED (L4): S2 minus HAND
+  after blocks {'F': (0.0662, 1.38), 'V20': (0.0591, 0.9), 'C4': (0.133, 1.55)}  points a nat F 20.9
+  after _g2048 {'F': (0.0422, 0.74), 'V20': (0.0415, 0.51), 'C4': (0.0926, 0.92)}  points a nat F 17.7

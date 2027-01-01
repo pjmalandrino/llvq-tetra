@@ -1,0 +1,1 @@
+HELD by the operator on 2026-12-30 at 18:52: one seed first. This directory exists so that run_hand.sh stops after seed 0 (its own 'exists' check, exit 4) without being edited or killed. Remove it to run seed 1.

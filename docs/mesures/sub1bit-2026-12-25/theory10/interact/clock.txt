@@ -1,0 +1,13 @@
+- Tue Dec 29 21:27:55 CET 2026 panels.json written 30ab421a76f99208
+A Tue Dec 29 21:30:57 CET 2026 maps-A.pt written d27ff70855e37ed1, 6 s
+B Tue Dec 29 21:31:26 CET 2026 maps-B.pt written 662736f23eac6fea, 6 s
+A Tue Dec 29 21:32:34 CET 2026 noise-A.npz written a11142d44b8a465f, 45 s
+B Tue Dec 29 21:33:42 CET 2026 noise-B.npz written 4d00720e64d0f381, 45 s
+A Tue Dec 29 21:59:59 CET 2026 pred-A.npz b22a5ef9867b73a0; PREDICTIONS-A.csv 68c2de8148142c77cf60b07dd12b8aabd68a9916203d68e927f3b01c315be2a8; seconds {'prep': 0.08928170846775174, 'gram': 181.21551070921123, 'prop': 1230.783547792118, 'pairs': 140.1412562080659}
+B Tue Dec 29 22:26:54 CET 2026 pred-B.npz bcd2c1d0ac2cf80a; PREDICTIONS-B.csv 871247da3c878a121864945570a81329d0007631046a5634a046654117eade9c; seconds {'prep': 0.09677395783364773, 'gram': 192.46039649937302, 'prop': 1251.9577333335765, 'pairs': 146.86238491768017}
+- Tue Dec 29 22:31:42 CET 2026 SEAL.sha256 written 321b24f091b29f43, before any panel allocation is measured
+A Tue Dec 29 22:32:08 CET 2026 EVALUATE opened
+A Tue Dec 29 22:44:37 CET 2026 eval-A.npz written 1193234f7e3d7263, 748 s
+B Tue Dec 29 22:45:00 CET 2026 EVALUATE opened
+B Tue Dec 29 22:58:14 CET 2026 eval-B.npz written 444c89fbeb3ea2a3, 794 s
+- Tue Dec 29 23:01:37 CET 2026 RESULTS.md written 995743fb1690d6e2

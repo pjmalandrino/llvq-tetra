@@ -1,0 +1,4 @@
+{'q15s': 1194, 'q11s': 800, 'n00': 1430} old 120579 new 354392 nodes 128 384
+rate 0.0145 s a group run, fixed 3.1 s a node; predicted n00 23.8 measured 23.0
+old 2144 s
+new 6325 s

@@ -1,0 +1,6 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1160.85it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+s E0 first=all KL 2.0110 CE excess 1.9648 se 0.045
+s E0 first=S KL 2.0088 CE excess 1.9626 se 0.045
+s SEQ first=all KL 2.0826 CE excess 2.0229 se 0.046
+s SEQ first=S KL 2.0833 CE excess 2.0236 se 0.046

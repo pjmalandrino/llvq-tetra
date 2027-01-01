@@ -1,0 +1,47 @@
+Thu Dec 31 12:21:29 CET 2026
+12:21  up 42 days,  5:43, 1 user, load averages: 0.14 0.51 0.49
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1079.71it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3567.09it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   21] identities 5 s
+[   23] time, clean pass and 55 sources 0.707 s
+[   24] time, REAL with the sums of the fit 0.626 s
+[   24] time, FS 0.163 s
+[   25] time, LIN 1.384 s
+[   25] time, G_one 0.216 s
+[   26] time, G_kind 0.197 s
+[   26] time, G_scalar 0.191 s
+[   26] time, G_chan 0.196 s
+[   26] time, G_scalar_shuf 0.201 s
+[   26] MPS memory, GB 7.8
+[   26] gate ok   sources against fixed.source, worst relative: 0.00e+00 (tolerance 1e-07)
+[   26] gate ok   REAL: loss against F/fixed.py, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   REAL: final state, relative: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   FS: loss against F/fixed.py, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   FS: final state, relative: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   metrics: KL column against fixed.metrics, worst position, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   all gains 0 against FS, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   all channel gains 0 against FS, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   C = exact dE against REAL, loss, nat: 1.96e-07 (tolerance 1e-06)
+[   26] gate ok   the same, final state, relative: 8.21e-07 (tolerance 1e-04)
+[   26] gate ok   group 1: dE and dF on the real trajectory (clean input), sum of squares: 0.00e+00 (tolerance 1e-12)
+[   26] gate ok   float64 copies of group 21 against the real groups, value, relative: 1.39e-06 (tolerance 1e-04)
+[   26] gate ok   LIN: J_E dh of group 21 against float64 central differences on the CPU, relative: 2.11e-06 (tolerance 1e-03)
+[   26] gate ok      step control of that difference, 1e-4 against 5e-5, group 21: 3.78e-09 (tolerance 1e-05)
+[   26] gate ok   float64 copies of group 36 against the real groups, value, relative: 2.57e-06 (tolerance 1e-04)
+[   26] gate ok   LIN: J_E dh of group 36 against float64 central differences on the CPU, relative: 4.34e-06 (tolerance 1e-03)
+[   26] gate ok      step control of that difference, 1e-4 against 5e-5, group 36: 6.14e-09 (tolerance 1e-05)
+[   26] gate ok   planted gains on the original weights: worst error of the 54 fitted gains: 5.45e-08 (tolerance 1e-03)
+[   26] gate ok   planted gains: G_scalar with the fitted gains against its REAL, loss, nat: 2.03e-07 (tolerance 1e-04)
+[   26] gate ok   fit on this window: gains finite, group 1 at 0 (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   the permutation keeps the kind and the gains (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   FS runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   LIN runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   G_one runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   G_kind runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   G_scalar runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   G_chan runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] gate ok   G_scalar_shuf runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   26] GATE PASS on mps
+rc=0 Thu Dec 31 12:21:59 CET 2026

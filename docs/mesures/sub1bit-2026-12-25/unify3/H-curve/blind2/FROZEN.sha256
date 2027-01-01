@@ -1,0 +1,15 @@
+# hashed before any container of these two arms is built: Tue Dec 29 04:01:57 CET 2026
+99bd425a573e954716a7a3cffcca80cc574d12297ce90b9788ed55917b420e6c  LINES-q_n0.4.md
+6fce6b547f9f31513d779956493910b8d8082414d2f65374e00d2dfd57efa4e3  LINES-s_n0.7.md
+9aad874074603ce7cfbba512b122052afc8b83275e2015c130e1cc7e3fac0cd5  blind.py
+e3357638907f3ac5d5a67ee09d71ca927b25342f655ad3c06990ed28e2a74c5b  build_sub1.py
+1fbb4f34fd9dfb4aded6f23ab8a72a79dce9c99f3e1a0c12b135329bd7782f72  judge2b.py
+3e844878159563efaa3f7e1eefd41362e54ce80feb991ee08427d85f8b2fe6de  run2.sh
+08f22efb8ab98a3370e9edb1f703dc10c8cc99bd14ec42159d96a8fec6a4e247  ../mc/mc.py
+# addendum hashed before any container is built: Tue Dec 29 04:05:41 CET 2026
+8efbf3729c6823454c339be838d83e7a3979b0a8d9b2b0e63dd7f5db1db4bd65  LINES-s_n0.65.md
+99bd425a573e954716a7a3cffcca80cc574d12297ce90b9788ed55917b420e6c  LINES-q_n0.4.md
+6fce6b547f9f31513d779956493910b8d8082414d2f65374e00d2dfd57efa4e3  LINES-s_n0.7.md
+9aad874074603ce7cfbba512b122052afc8b83275e2015c130e1cc7e3fac0cd5  blind.py
+1fbb4f34fd9dfb4aded6f23ab8a72a79dce9c99f3e1a0c12b135329bd7782f72  judge2b.py
+25c8050c1deec363d010dcf8d2abffb4c434f4d82befeeafe3a8b03d3eefa3ff  run3.sh

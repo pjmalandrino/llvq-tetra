@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 79.84it/s]
+block 3 gate: 2.031 b/entry; coder-metric rel. distortion 0.0084 (Shannon iid 0.0598, iso water-filling 0.0046); true metric: coded 0.0129, iso WF 0.0062, aniso WF 0.0010 (of P; signal 1.395)
+block 3 up: 2.031 b/entry; coder-metric rel. distortion 0.0334 (Shannon iid 0.0598, iso water-filling 0.0194); true metric: coded 0.0190, iso WF 0.0102, aniso WF 0.0016 (of P; signal 0.572)
+block 3 down: 2.011 b/entry; coder-metric rel. distortion 0.0470 (Shannon iid 0.0616, iso water-filling 0.0308); true metric: coded 0.0410, iso WF 0.0268, aniso WF 0.0047 (of P; signal 0.872)
+block 3 A: linearised power gate 2.072 up 0.803 down 1.000; surrogate RD at 1.0 b/w: rows-iid 0.0907, cols-iid 0.0634; 60 s
+block 20 gate: 2.031 b/entry; coder-metric rel. distortion 0.0111 (Shannon iid 0.0598, iso water-filling 0.0058); true metric: coded 0.0089, iso WF 0.0045, aniso WF 0.0007 (of P; signal 0.786)
+block 20 up: 2.031 b/entry; coder-metric rel. distortion 0.0152 (Shannon iid 0.0598, iso water-filling 0.0086); true metric: coded 0.0212, iso WF 0.0076, aniso WF 0.0012 (of P; signal 1.069)
+block 20 down: 2.011 b/entry; coder-metric rel. distortion 0.0418 (Shannon iid 0.0616, iso water-filling 0.0255); true metric: coded 0.0392, iso WF 0.0239, aniso WF 0.0041 (of P; signal 0.940)
+block 20 A: linearised power gate 1.013 up 1.209 down 1.000; surrogate RD at 1.0 b/w: rows-iid 0.0541, cols-iid 0.0427; 71 s
+block 26 gate: 2.031 b/entry; coder-metric rel. distortion 0.0143 (Shannon iid 0.0598, iso water-filling 0.0082); true metric: coded 0.0094, iso WF 0.0047, aniso WF 0.0007 (of P; signal 0.814)
+block 26 up: 2.031 b/entry; coder-metric rel. distortion 0.0245 (Shannon iid 0.0598, iso water-filling 0.0135); true metric: coded 0.0166, iso WF 0.0068, aniso WF 0.0011 (of P; signal 0.826)
+block 26 down: 2.011 b/entry; coder-metric rel. distortion 0.0385 (Shannon iid 0.0616, iso water-filling 0.0241); true metric: coded 0.0352, iso WF 0.0221, aniso WF 0.0039 (of P; signal 0.916)
+block 26 A: linearised power gate 1.042 up 0.947 down 1.000; surrogate RD at 1.0 b/w: rows-iid 0.0549, cols-iid 0.0446; 61 s

@@ -1,0 +1,6 @@
+qk (240, 168) predicted / measured: median 1.040 range 0.978 to 1.162
+qk (480, 336) predicted / measured: median 1.035 range 0.980 to 1.167
+vo 360 predicted / measured: median 1.061 range 0.965 to 1.333
+vo 720 predicted / measured: median 1.013 range 0.948 to 1.066
+mlp 1128 predicted / measured: median 1.074 range 0.997 to 1.291
+mlp 2280 predicted / measured: median 1.059 range 0.977 to 1.188

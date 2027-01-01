@@ -1,0 +1,20 @@
+2027-01-01 00:46:54 ref start
+2027-01-01 00:46:54 load 2.53
+2027-01-01 00:46:54 lock taken by 34491
+2027-01-01 00:46:54 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval_lots.py --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval HANDT_s0=/Users/pjmalandrino/llvq-sub1bit-runs/CH48_s0 HANDT_s0_g2048=/Users/pjmalandrino/llvq-sub1bit-runs/CH48_s0_g2048@/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval/CH48_s0_g2048.gate.log
+2027-01-01 00:50:18 END rc=0 wall 204 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval/HANDT_s0.log
+2027-01-01 00:50:18 lock released after 204 s
+2027-01-01 00:50:18 ref rc=0
+2027-01-01 00:50:18 train start
+2027-01-01 00:50:18 load 0.55
+2027-01-01 00:50:18 lock taken by 35308
+2027-01-01 00:50:18 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/recipe_alloc.py --alloc /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/train/S3_ROBUST.json --channels --model Qwen/Qwen3-0.6B-Base --revision da87bfb608c14b7cf20ba1ce41287e8de496c0cd --device mps --threads 4 --cache /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/cache --eval-split validation --save-recon --bpw 0.973 --product-word 48 --metric --ls-down --dose --fp-ppl --loss-windows 2 --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 --calib 128 --holdout 4 --steps0 0 --steps 0 --eval-windows 20 --steps0 128 --steps 192 --seed 0 --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0
+2027-01-01 02:02:32 END rc=0 wall 4334 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0.log
+[ 4329.9] perplexity 22.192075 on 20 windows (FP 11.817640)
+2027-01-01 02:02:32 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/ideas/sink/sink_global.py --device mps --cache /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/cache --threads 4 --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0_g2048 --model Qwen/Qwen3-0.6B-Base --seed 0 --eval-windows 20 --eval-split validation --save-recon --windows 2048 --holdout 16 --steps 2048 --log-every 256 --recon /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0/recon
+2027-01-01 02:20:37 END rc=0 wall 1085 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0_g2048.log
+[ 1078.1] perplexity 22.192075 -> 19.530483 on 20 windows (FP 11.817640); held-out KL 0.69539 -> 0.57708
+2027-01-01 02:20:37 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval_lots.py --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval S3ROB_s0=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0 S3ROB_s0_g2048=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0_g2048@/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0_g2048.gate.log
+2027-01-01 02:25:02 END rc=0 wall 265 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval/S3ROB_s0.log
+2027-01-01 02:25:03 lock released after 5685 s
+2027-01-01 02:25:03 train rc=0

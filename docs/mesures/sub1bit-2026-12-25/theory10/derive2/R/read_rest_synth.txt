@@ -1,0 +1,465 @@
+agent 2's counterexample, one pair: {'up': -0.01, 'rest': 0.01, 'gamma': 0.4975, 'overlap': -0.005, 'perp': 0.015}
+
+#### INVENTED: gamma U carries sign and size, the gains too
+
+PRIMARY: new quadruplets without group 1 (18 quadruplets, 72 pairs, 16 windows), rms R 3.47e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.65 [0.57, 0.75]
+  A1  the first minus the second, paired                       0.35 [0.25, 0.43]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.65 [0.57, 0.75]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.98 [0.94, 0.98]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R            -0.11 [-0.31, 0.10]
+      R1 of gamma U minus max(0, that constant), paired        0.98 [0.85, 0.98]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.15 [0.14, 0.24]
+      share of pairs with |remainder| < |gamma U|              0.99 [0.94, 1.00]
+      slope of R on gamma U                                    0.97 [0.89, 1.03]
+      uncentred cosine of gamma U and R                        0.99 [0.98, 0.99]
+      gamma token by token: R1                                 0.98 [0.96, 0.98]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.94 [0.90, 0.95]
+  B1  median R1, 8 sign surrogates of b                       -0.05 [-0.11, 0.01]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.10 [-0.15, -0.04]
+  B1  R1 minus max(0, both medians), paired                    0.94 [0.90, 0.95]  threshold 0.00: separated
+      signs: scalar-gain rest right                            0.99 [0.96, 1.00]
+      signs: scalar-gain minus constant, paired                0.33 [0.22, 0.43]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       1.26 [1.17, 1.34]
+      uncentred cosine                                         0.99 [0.98, 0.99]
+      R1 with one gain a type                                  0.95 [0.91, 0.96]
+      R1 own gain a group minus one gain a type, paired       -0.01 [-0.02, 0.01]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.61 [0.50, 0.72]
+  A1w the first minus the second, paired                       0.39 [0.28, 0.50]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.39 [0.28, 0.49]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.35 [0.25, 0.43]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.33 [0.22, 0.43]  threshold 0.00: separated
+  flagged: a too small 0, gamma's sign not stable over windows 0 more, of 72 pairs (kept in the count above)
+  beside, unflagged pairs (72), point values: gamma U right 1.00, constant 0.65, R1 of gamma U 0.98, R1 of the gain rest 0.94, its signs 0.99
+  beside, pairs with |R| beyond 2 window SE (72), point values: gamma U right 1.00, constant 0.65, R1 of gamma U 0.98, R1 of the gain rest 0.94, its signs 0.99
+
+APART: new quadruplets with group 1 (6 quadruplets, 24 pairs, 16 windows), rms R 3.47e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.71 [0.50, 0.92]
+  A1  the first minus the second, paired                       0.29 [0.08, 0.50]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.71 [0.50, 0.92]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.98 [0.92, 0.98]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R             0.14 [-0.35, 0.51]
+      R1 of gamma U minus max(0, that constant), paired        0.83 [0.46, 0.98]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.16 [0.13, 0.28]
+      share of pairs with |remainder| < |gamma U|              0.92 [0.83, 1.00]
+      slope of R on gamma U                                    0.99 [0.89, 1.10]
+      uncentred cosine of gamma U and R                        0.99 [0.96, 0.99]
+      gamma token by token: R1                                 0.98 [0.94, 0.99]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.94 [0.88, 0.96]
+  B1  median R1, 8 sign surrogates of b                       -0.13 [-0.26, 0.02]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.21 [-0.33, -0.05]
+  B1  R1 minus max(0, both medians), paired                    0.94 [0.88, 0.96]  threshold 0.00: separated
+      signs: scalar-gain rest right                            1.00 [1.00, 1.00]
+      signs: scalar-gain minus constant, paired                0.29 [0.08, 0.50]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       1.26 [1.13, 1.40]
+      uncentred cosine                                         0.99 [0.97, 0.99]
+      R1 with one gain a type                                  0.94 [0.88, 0.96]
+      R1 own gain a group minus one gain a type, paired        0.00 [-0.03, 0.03]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.74 [0.51, 0.92]
+  A1w the first minus the second, paired                       0.26 [0.08, 0.49]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.26 [0.08, 0.49]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.29 [0.08, 0.50]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.29 [0.08, 0.50]  threshold 0.00: separated
+VERDICTS {'A1': 'HOLDS', 'A2': 'HOLDS', 'B1': 'HOLDS', 'VOID': 'no'}
+#### planted HOLDS HOLDS HOLDS no -> RIGHT
+
+#### INVENTED: positive overlap everywhere, U negative everywhere, R with its own sign
+
+PRIMARY: new quadruplets without group 1 (18 quadruplets, 72 pairs, 16 windows), rms R 3.49e-3 nat
+  A1  signs: gamma U right                                     0.65 [0.57, 0.75]
+  A1  signs: constant negative right                           0.65 [0.57, 0.75]
+  A1  the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      half-half accuracy of gamma U (constant = .50)           0.50 [0.50, 0.50]
+      share of pairs with gamma > 0                            1.00 [1.00, 1.00]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                      -1.24 [-1.77, -0.80]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R            -0.10 [-0.30, 0.12]
+      R1 of gamma U minus max(0, that constant), paired       -1.24 [-1.77, -0.84]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     1.50 [1.34, 1.66]
+      share of pairs with |remainder| < |gamma U|              0.47 [0.33, 0.62]
+      slope of R on gamma U                                    0.11 [-0.05, 0.25]
+      uncentred cosine of gamma U and R                        0.14 [-0.06, 0.36]
+      gamma token by token: R1                                -1.21 [-1.68, -0.78]
+      gamma token by token: signs right                        0.65 [0.57, 0.75]
+  B1  R1 of the scalar-gain rest on R                         -1.07 [-1.52, -0.69]
+  B1  median R1, 8 sign surrogates of b                       -0.06 [-0.13, 0.01]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.12 [-0.18, -0.04]
+  B1  R1 minus max(0, both medians), paired                   -1.07 [-1.52, -0.69]  threshold 0.00: separated
+      signs: scalar-gain rest right                            0.44 [0.32, 0.57]
+      signs: scalar-gain minus constant, paired               -0.21 [-0.32, -0.08]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                      -0.03 [-0.28, 0.17]
+      uncentred cosine                                        -0.03 [-0.25, 0.18]
+      R1 with one gain a type                                 -1.10 [-1.58, -0.72]
+      R1 own gain a group minus one gain a type, paired        0.03 [-0.13, 0.21]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     0.61 [0.51, 0.73]
+  A1w signs weighted by |R|: constant right                    0.61 [0.51, 0.73]
+  A1w the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      signs weighted by |R|: gain rest minus constant         -0.18 [-0.35, 0.01]  threshold 0.00: not separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.00 [0.00, 0.00]  threshold 0.00: not separated
+      gain rest minus constant, windows fixed                 -0.21 [-0.32, -0.08]  threshold 0.00: separated
+  flagged: a too small 0, gamma's sign not stable over windows 0 more, of 72 pairs (kept in the count above)
+  beside, unflagged pairs (72), point values: gamma U right 0.65, constant 0.65, R1 of gamma U -1.24, R1 of the gain rest -1.07, its signs 0.44
+  beside, pairs with |R| beyond 2 window SE (72), point values: gamma U right 0.65, constant 0.65, R1 of gamma U -1.24, R1 of the gain rest -1.07, its signs 0.44
+
+APART: new quadruplets with group 1 (6 quadruplets, 24 pairs, 16 windows), rms R 3.31e-3 nat
+  A1  signs: gamma U right                                     0.71 [0.50, 0.92]
+  A1  signs: constant negative right                           0.71 [0.50, 0.92]
+  A1  the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      half-half accuracy of gamma U (constant = .50)           0.50 [0.50, 0.50]
+      share of pairs with gamma > 0                            1.00 [1.00, 1.00]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                      -0.77 [-2.15, 0.10]  threshold 0.00: not separated
+      R1 of the constant -2.006e-3 (old mean) on R             0.16 [-0.31, 0.51]
+      R1 of gamma U minus max(0, that constant), paired       -0.93 [-2.20, -0.27]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     1.33 [0.95, 1.77]
+      share of pairs with |remainder| < |gamma U|              0.50 [0.29, 0.71]
+      slope of R on gamma U                                    0.30 [0.03, 0.54]
+      uncentred cosine of gamma U and R                        0.42 [0.05, 0.69]
+      gamma token by token: R1                                -0.76 [-2.15, 0.08]
+      gamma token by token: signs right                        0.71 [0.50, 0.92]
+  B1  R1 of the scalar-gain rest on R                         -0.76 [-1.66, -0.29]
+  B1  median R1, 8 sign surrogates of b                        0.02 [-0.12, 0.08]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.13 [-0.24, -0.03]
+  B1  R1 minus max(0, both medians), paired                   -0.78 [-1.71, -0.29]  threshold 0.00: separated
+      signs: scalar-gain rest right                            0.54 [0.42, 0.67]
+      signs: scalar-gain minus constant, paired               -0.17 [-0.42, 0.12]  threshold 0.00: not separated
+      slope of R on the scalar-gain rest                      -0.11 [-0.42, 0.15]
+      uncentred cosine                                        -0.09 [-0.27, 0.10]
+      R1 with one gain a type                                 -0.83 [-1.87, -0.33]
+      R1 own gain a group minus one gain a type, paired        0.07 [-0.10, 0.35]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     0.75 [0.55, 0.92]
+  A1w signs weighted by |R|: constant right                    0.75 [0.55, 0.92]
+  A1w the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      signs weighted by |R|: gain rest minus constant         -0.21 [-0.39, -0.01]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.00 [0.00, 0.00]  threshold 0.00: not separated
+      gain rest minus constant, windows fixed                 -0.17 [-0.42, 0.12]  threshold 0.00: not separated
+VERDICTS {'A1': "KILLED: gamma U's sign is no better than the constant (gamma U is negative in every pair: it IS the constant, the line cannot hold)", 'A2': 'KILLED: with its own size, gamma U is no better than 0', 'B1': 'KILLED', 'VOID': 'no'}
+#### planted KILLED KILLED KILLED no -> RIGHT
+
+#### INVENTED: agent 2's counterexample in every pair
+
+PRIMARY: new quadruplets without group 1 (18 quadruplets, 72 pairs, 16 windows), rms R 10.16e-3 nat
+  A1  signs: gamma U right                                     0.00 [0.00, 0.00]
+  A1  signs: constant negative right                           0.00 [0.00, 0.00]
+  A1  the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      half-half accuracy of gamma U (constant = .50)           0.00 [0.00, 0.00]
+      share of pairs with gamma > 0                            1.00 [1.00, 1.00]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                      -1.20 [-1.25, -1.14]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R            -0.43 [-0.44, -0.42]
+      R1 of gamma U minus max(0, that constant), paired       -1.20 [-1.25, -1.14]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     1.48 [1.46, 1.50]
+      share of pairs with |remainder| < |gamma U|              0.00 [0.00, 0.00]
+      slope of R on gamma U                                   -2.05 [-2.12, -1.97]
+      uncentred cosine of gamma U and R                       -1.00 [-0.99, -0.98]
+      gamma token by token: R1                                -1.22 [-1.27, -1.16]
+      gamma token by token: signs right                        0.00 [0.00, 0.00]
+  B1  R1 of the scalar-gain rest on R                         -2.93 [-3.09, -2.74]
+  B1  median R1, 8 sign surrogates of b                       -0.06 [-0.13, -0.01]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.08 [-0.15, 0.01]
+  B1  R1 minus max(0, both medians), paired                   -2.93 [-3.09, -2.74]  threshold 0.00: separated
+      signs: scalar-gain rest right                            0.00 [0.00, 0.00]
+      signs: scalar-gain minus constant, paired                0.00 [0.00, 0.00]  threshold 0.00: not separated
+      slope of R on the scalar-gain rest                      -1.01 [-1.05, -0.96]
+      uncentred cosine                                        -0.99 [-0.99, -0.98]
+      R1 with one gain a type                                 -2.91 [-3.05, -2.76]
+      R1 own gain a group minus one gain a type, paired       -0.01 [-0.16, 0.15]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     0.00 [0.00, 0.00]
+  A1w signs weighted by |R|: constant right                    0.00 [0.00, 0.00]
+  A1w the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      signs weighted by |R|: gain rest minus constant          0.00 [0.00, 0.00]  threshold 0.00: not separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.00 [0.00, 0.00]  threshold 0.00: not separated
+      gain rest minus constant, windows fixed                  0.00 [0.00, 0.00]  threshold 0.00: not separated
+  flagged: a too small 0, gamma's sign not stable over windows 0 more, of 72 pairs (kept in the count above)
+  beside, unflagged pairs (72), point values: gamma U right 0.00, constant 0.00, R1 of gamma U -1.20, R1 of the gain rest -2.93, its signs 0.00
+  beside, pairs with |R| beyond 2 window SE (72), point values: gamma U right 0.00, constant 0.00, R1 of gamma U -1.20, R1 of the gain rest -2.93, its signs 0.00
+
+APART: new quadruplets with group 1 (6 quadruplets, 24 pairs, 16 windows), rms R 9.95e-3 nat
+  A1  signs: gamma U right                                     0.00 [0.00, 0.00]
+  A1  signs: constant negative right                           0.00 [0.00, 0.00]
+  A1  the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      half-half accuracy of gamma U (constant = .50)           0.00 [0.00, 0.00]
+      share of pairs with gamma > 0                            1.00 [1.00, 1.00]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                      -1.26 [-1.39, -1.13]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R            -0.44 [-0.47, -0.41]
+      R1 of gamma U minus max(0, that constant), paired       -1.26 [-1.39, -1.13]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     1.50 [1.46, 1.54]
+      share of pairs with |remainder| < |gamma U|              0.00 [0.00, 0.00]
+      slope of R on gamma U                                   -1.97 [-2.12, -1.81]
+      uncentred cosine of gamma U and R                       -0.99 [-1.00, -0.97]
+      gamma token by token: R1                                -1.25 [-1.36, -1.15]
+      gamma token by token: signs right                        0.00 [0.00, 0.00]
+  B1  R1 of the scalar-gain rest on R                         -2.97 [-3.23, -2.71]
+  B1  median R1, 8 sign surrogates of b                       -0.12 [-0.25, -0.01]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.11 [-0.21, 0.02]
+  B1  R1 minus max(0, both medians), paired                   -2.97 [-3.23, -2.71]  threshold 0.00: separated
+      signs: scalar-gain rest right                            0.00 [0.00, 0.00]
+      signs: scalar-gain minus constant, paired                0.00 [0.00, 0.00]  threshold 0.00: not separated
+      slope of R on the scalar-gain rest                      -1.00 [-1.07, -0.93]
+      uncentred cosine                                        -1.00 [-1.00, -0.98]
+      R1 with one gain a type                                 -2.93 [-3.18, -2.70]
+      R1 own gain a group minus one gain a type, paired       -0.04 [-0.29, 0.20]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     0.00 [0.00, 0.00]
+  A1w signs weighted by |R|: constant right                    0.00 [0.00, 0.00]
+  A1w the first minus the second, paired                       0.00 [0.00, 0.00]  threshold 0.00: not separated
+      signs weighted by |R|: gain rest minus constant          0.00 [0.00, 0.00]  threshold 0.00: not separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.00 [0.00, 0.00]  threshold 0.00: not separated
+      gain rest minus constant, windows fixed                  0.00 [0.00, 0.00]  threshold 0.00: not separated
+VERDICTS {'A1': "KILLED: gamma U's sign is no better than the constant (gamma U is negative in every pair: it IS the constant, the line cannot hold)", 'A2': 'KILLED: with its own size, gamma U is no better than 0', 'B1': 'KILLED', 'VOID': 'no'}
+#### planted KILLED KILLED KILLED no -> RIGHT
+
+#### INVENTED: right sign, a third of the size
+
+PRIMARY: new quadruplets without group 1 (18 quadruplets, 72 pairs, 16 windows), rms R 3.43e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.65 [0.57, 0.75]
+  A1  the first minus the second, paired                       0.35 [0.25, 0.43]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.65 [0.57, 0.75]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.56 [0.54, 0.58]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R            -0.09 [-0.30, 0.13]
+      R1 of gamma U minus max(0, that constant), paired        0.56 [0.44, 0.58]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.66 [0.65, 0.68]
+      share of pairs with |remainder| < |gamma U|              0.00 [0.00, 0.06]
+      slope of R on gamma U                                    2.90 [2.71, 3.05]
+      uncentred cosine of gamma U and R                        0.99 [0.98, 0.99]
+      gamma token by token: R1                                 0.55 [0.53, 0.57]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.37 [0.35, 0.38]
+  B1  median R1, 8 sign surrogates of b                       -0.05 [-0.13, 0.02]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.06 [-0.14, 0.00]
+  B1  R1 minus max(0, both medians), paired                    0.37 [0.34, 0.38]  threshold 0.00: separated
+      signs: scalar-gain rest right                            1.00 [1.00, 1.00]
+      signs: scalar-gain minus constant, paired                0.35 [0.25, 0.43]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       4.85 [4.59, 5.07]
+      uncentred cosine                                         0.99 [0.98, 1.00]
+      R1 with one gain a type                                  0.35 [0.34, 0.37]
+      R1 own gain a group minus one gain a type, paired        0.01 [-0.00, 0.03]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.62 [0.52, 0.73]
+  A1w the first minus the second, paired                       0.38 [0.27, 0.48]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.38 [0.27, 0.48]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.35 [0.25, 0.43]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.35 [0.25, 0.43]  threshold 0.00: separated
+  flagged: a too small 0, gamma's sign not stable over windows 0 more, of 72 pairs (kept in the count above)
+  beside, unflagged pairs (72), point values: gamma U right 1.00, constant 0.65, R1 of gamma U 0.56, R1 of the gain rest 0.37, its signs 1.00
+  beside, pairs with |R| beyond 2 window SE (72), point values: gamma U right 1.00, constant 0.65, R1 of gamma U 0.56, R1 of the gain rest 0.37, its signs 1.00
+
+APART: new quadruplets with group 1 (6 quadruplets, 24 pairs, 16 windows), rms R 3.52e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.71 [0.50, 0.92]
+  A1  the first minus the second, paired                       0.29 [0.08, 0.50]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.71 [0.50, 0.92]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.54 [0.49, 0.57]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R             0.16 [-0.30, 0.50]
+      R1 of gamma U minus max(0, that constant), paired        0.37 [0.03, 0.56]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.68 [0.66, 0.71]
+      share of pairs with |remainder| < |gamma U|              0.00 [0.00, 0.08]
+      slope of R on gamma U                                    3.10 [2.81, 3.35]
+      uncentred cosine of gamma U and R                        0.99 [0.98, 1.00]
+      gamma token by token: R1                                 0.54 [0.49, 0.57]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.35 [0.33, 0.38]
+  B1  median R1, 8 sign surrogates of b                       -0.11 [-0.20, -0.01]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.10 [-0.24, -0.01]
+  B1  R1 minus max(0, both medians), paired                    0.35 [0.33, 0.38]  threshold 0.00: separated
+      signs: scalar-gain rest right                            1.00 [1.00, 1.00]
+      signs: scalar-gain minus constant, paired                0.29 [0.08, 0.50]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       5.07 [4.68, 5.42]
+      uncentred cosine                                         1.00 [0.98, 1.00]
+      R1 with one gain a type                                  0.35 [0.32, 0.38]
+      R1 own gain a group minus one gain a type, paired        0.00 [-0.03, 0.03]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.75 [0.54, 0.92]
+  A1w the first minus the second, paired                       0.25 [0.08, 0.46]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.25 [0.08, 0.46]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.29 [0.08, 0.50]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.29 [0.08, 0.50]  threshold 0.00: separated
+VERDICTS {'A1': 'HOLDS', 'A2': 'PARTIAL', 'B1': "HOLDS, but R1 under .5 or slope outside [.5, 2]: no sentence 'the rest is a loss of gain'", 'VOID': 'no'}
+#### planted HOLDS PARTIAL HOLDS no -> RIGHT
+
+#### INVENTED: a too small in half of the pairs
+
+PRIMARY: new quadruplets without group 1 (18 quadruplets, 72 pairs, 16 windows), rms R 3.42e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.65 [0.57, 0.75]
+  A1  the first minus the second, paired                       0.35 [0.25, 0.43]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.65 [0.57, 0.75]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.99 [0.96, 0.99]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R            -0.10 [-0.31, 0.12]
+      R1 of gamma U minus max(0, that constant), paired        0.99 [0.86, 0.99]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.09 [0.10, 0.19]
+      share of pairs with |remainder| < |gamma U|              1.00 [1.00, 1.00]
+      slope of R on gamma U                                    1.01 [0.96, 1.05]
+      uncentred cosine of gamma U and R                        1.00 [0.98, 0.99]
+      gamma token by token: R1                                 0.99 [0.96, 0.99]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.99 [0.96, 0.99]
+  B1  median R1, 8 sign surrogates of b                       -0.04 [-0.15, -0.00]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.14 [-0.20, -0.05]
+  B1  R1 minus max(0, both medians), paired                    0.99 [0.96, 0.99]  threshold 0.00: separated
+      signs: scalar-gain rest right                            1.00 [1.00, 1.00]
+      signs: scalar-gain minus constant, paired                0.35 [0.25, 0.43]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       1.00 [0.94, 1.04]
+      uncentred cosine                                         0.99 [0.98, 0.99]
+      R1 with one gain a type                                  0.99 [0.96, 0.99]
+      R1 own gain a group minus one gain a type, paired        0.00 [-0.01, 0.02]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.62 [0.51, 0.73]
+  A1w the first minus the second, paired                       0.38 [0.27, 0.49]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.38 [0.27, 0.49]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.35 [0.25, 0.43]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.35 [0.25, 0.43]  threshold 0.00: separated
+  flagged: a too small 36, gamma's sign not stable over windows 0 more, of 72 pairs (kept in the count above)
+  beside, unflagged pairs (36), point values: gamma U right 1.00, constant 0.61, R1 of gamma U 0.99, R1 of the gain rest 0.99, its signs 1.00
+  beside, pairs with |R| beyond 2 window SE (72), point values: gamma U right 1.00, constant 0.65, R1 of gamma U 0.99, R1 of the gain rest 0.99, its signs 1.00
+
+APART: new quadruplets with group 1 (6 quadruplets, 24 pairs, 16 windows), rms R 3.35e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.71 [0.50, 0.92]
+  A1  the first minus the second, paired                       0.29 [0.08, 0.50]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.71 [0.50, 0.92]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.99 [0.94, 0.99]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R             0.15 [-0.37, 0.50]
+      R1 of gamma U minus max(0, that constant), paired        0.83 [0.47, 0.99]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.12 [0.08, 0.23]
+      share of pairs with |remainder| < |gamma U|              1.00 [1.00, 1.00]
+      slope of R on gamma U                                    1.00 [0.90, 1.09]
+      uncentred cosine of gamma U and R                        0.99 [0.98, 1.00]
+      gamma token by token: R1                                 0.99 [0.95, 0.99]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.98 [0.94, 0.99]
+  B1  median R1, 8 sign surrogates of b                       -0.09 [-0.18, 0.00]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.15 [-0.23, -0.04]
+  B1  R1 minus max(0, both medians), paired                    0.98 [0.94, 0.99]  threshold 0.00: separated
+      signs: scalar-gain rest right                            1.00 [1.00, 1.00]
+      signs: scalar-gain minus constant, paired                0.29 [0.08, 0.50]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       0.95 [0.87, 1.03]
+      uncentred cosine                                         0.99 [0.97, 1.00]
+      R1 with one gain a type                                  0.98 [0.94, 0.99]
+      R1 own gain a group minus one gain a type, paired       -0.00 [-0.03, 0.03]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.74 [0.53, 0.91]
+  A1w the first minus the second, paired                       0.26 [0.09, 0.47]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.26 [0.09, 0.47]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.29 [0.08, 0.50]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.29 [0.08, 0.50]  threshold 0.00: separated
+VERDICTS {'A1': 'HOLDS', 'A2': 'HOLDS', 'B1': 'HOLDS', 'VOID': ['a too small in 36 of 72 pairs']}
+#### planted HOLDS HOLDS HOLDS ['a -> RIGHT
+
+PRIMARY: new quadruplets without group 1 (18 quadruplets, 72 pairs, 16 windows), rms R 3.49e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.65 [0.57, 0.75]
+  A1  the first minus the second, paired                       0.35 [0.25, 0.43]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.65 [0.57, 0.75]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.99 [0.96, 0.99]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R            -0.10 [-0.30, 0.12]
+      R1 of gamma U minus max(0, that constant), paired        0.99 [0.86, 0.99]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.10 [0.11, 0.19]
+      share of pairs with |remainder| < |gamma U|              1.00 [1.00, 1.00]
+      slope of R on gamma U                                    1.01 [0.95, 1.06]
+      uncentred cosine of gamma U and R                        0.99 [0.98, 0.99]
+      gamma token by token: R1                                 0.99 [0.96, 0.99]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.99 [0.96, 0.99]
+  B1  median R1, 8 sign surrogates of b                       -0.08 [-0.15, -0.02]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.10 [-0.16, -0.03]
+  B1  R1 minus max(0, both medians), paired                    0.99 [0.96, 0.99]  threshold 0.00: separated
+      signs: scalar-gain rest right                            1.00 [1.00, 1.00]
+      signs: scalar-gain minus constant, paired                0.35 [0.25, 0.43]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       1.02 [0.96, 1.07]
+      uncentred cosine                                         1.00 [0.98, 1.00]
+      R1 with one gain a type                                  0.99 [0.96, 0.99]
+      R1 own gain a group minus one gain a type, paired        0.00 [-0.01, 0.01]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.61 [0.51, 0.72]
+  A1w the first minus the second, paired                       0.39 [0.28, 0.49]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.39 [0.28, 0.49]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.35 [0.25, 0.43]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.35 [0.25, 0.43]  threshold 0.00: separated
+  flagged: a too small 0, gamma's sign not stable over windows 0 more, of 72 pairs (kept in the count above)
+  beside, unflagged pairs (72), point values: gamma U right 1.00, constant 0.65, R1 of gamma U 0.99, R1 of the gain rest 0.99, its signs 1.00
+  beside, pairs with |R| beyond 2 window SE (72), point values: gamma U right 1.00, constant 0.65, R1 of gamma U 0.99, R1 of the gain rest 0.99, its signs 1.00
+
+APART: new quadruplets with group 1 (6 quadruplets, 24 pairs, 16 windows), rms R 3.41e-3 nat
+  A1  signs: gamma U right                                     1.00 [1.00, 1.00]
+  A1  signs: constant negative right                           0.71 [0.50, 0.92]
+  A1  the first minus the second, paired                       0.29 [0.08, 0.50]  threshold 0.00: separated
+      half-half accuracy of gamma U (constant = .50)           1.00 [1.00, 1.00]
+      share of pairs with gamma > 0                            0.71 [0.50, 0.92]
+      share of pairs with U < 0                                1.00 [1.00, 1.00]
+  A2  R1 of gamma U on R                                       0.98 [0.94, 0.99]  threshold 0.00: separated
+      R1 of the constant -2.006e-3 (old mean) on R             0.17 [-0.31, 0.50]
+      R1 of gamma U minus max(0, that constant), paired        0.82 [0.48, 0.99]  threshold 0.00: separated
+  A2  orthogonal remainder, rms over rms R                     0.13 [0.10, 0.25]
+      share of pairs with |remainder| < |gamma U|              1.00 [1.00, 1.00]
+      slope of R on gamma U                                    1.00 [0.88, 1.10]
+      uncentred cosine of gamma U and R                        0.99 [0.97, 1.00]
+      gamma token by token: R1                                 0.99 [0.96, 0.99]
+      gamma token by token: signs right                        1.00 [1.00, 1.00]
+  B1  R1 of the scalar-gain rest on R                          0.98 [0.94, 0.99]
+  B1  median R1, 8 sign surrogates of b                       -0.10 [-0.21, -0.02]
+  B1  median R1, 8 sign surrogates of the gain rest           -0.04 [-0.13, 0.05]
+  B1  R1 minus max(0, both medians), paired                    0.98 [0.92, 0.99]  threshold 0.00: separated
+      signs: scalar-gain rest right                            1.00 [1.00, 1.00]
+      signs: scalar-gain minus constant, paired                0.29 [0.08, 0.50]  threshold 0.00: separated
+      slope of R on the scalar-gain rest                       1.00 [0.89, 1.12]
+      uncentred cosine                                         0.99 [0.97, 1.00]
+      R1 with one gain a type                                  0.99 [0.94, 0.99]
+      R1 own gain a group minus one gain a type, paired       -0.01 [-0.03, 0.03]  threshold 0.00: not separated
+      cosine of b and bg in the mu metric                      0.50 [0.50, 0.50]
+      |bg| / |b| in the mu metric                              1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: gamma U right                     1.00 [1.00, 1.00]
+  A1w signs weighted by |R|: constant right                    0.75 [0.55, 0.92]
+  A1w the first minus the second, paired                       0.25 [0.08, 0.45]  threshold 0.00: separated
+      signs weighted by |R|: gain rest minus constant          0.25 [0.08, 0.45]  threshold 0.00: separated
+  A1  gamma U minus constant, quadruplets drawn, windows fixed   0.29 [0.08, 0.50]  threshold 0.00: separated
+      gain rest minus constant, windows fixed                  0.29 [0.08, 0.50]  threshold 0.00: separated
+cross-check, DIRECT from the pairs against P/real.npz (stencil h = .2), 18 panels: R1 -3.000, slope -1.000
+cross-check, bare E against S4/new.npz, every pair, node and window, over the node's rms: 4.9e-02
+VERDICTS {'A1': 'HOLDS', 'A2': 'HOLDS', 'B1': 'HOLDS', 'VOID': ['DIRECT against P/real.npz: R1 -3.00 under .95', 'E leaves S4/new.npz by 4.9e-02']}
+#### planted: wrong sign in real.npz, one number moved in S4/new.npz -> RIGHT
+
+ALL PLANTED VERDICTS RIGHT

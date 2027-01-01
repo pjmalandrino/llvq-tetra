@@ -1,0 +1,107 @@
+ok   the sign changes with the dose, loss and hidden error | {'V0': 'HOLDS', 'T1': 'HOLDS', 'T2': 'HOLDS', 'T1h': 'HOLDS', 'T2h': 'HOLDS', 'T3min': -1.0, 'T3': 'HOLDS', 'crossL': [0.11222490945745534], 'rcrossL': [0.17549480122265376], 'crossH': [0.13434565794855335], 'rcrossH': [0.17864078606743988]} 
+  full print of this case:
+    V0 windows 16. REAL and FS against F/fixed.npz, worst window 0.0e+00 and 0.0e+00 nat; a = -1 identity at the last state, worst window, by dose: 1.0e-07, 1.0e-07, 1.0e-07, 1.0e-07 relative; NOT FINITE: none: HOLDS
+    LOSS (mean KL to the original, nat) and top-1 agreement, cross-entropy
+      REAL             L 2.49311 [2.31547, 2.68063]  top-1 0.5000  cross-entropy 4.0000
+      t 0.03 a -1.00   L 0.00264 [0.00246, 0.00284]  top-1 0.5000  cross-entropy 4.0000
+      t 0.03 a -0.75   L 0.00247 [0.00228, 0.00266]  top-1 0.5000  cross-entropy 4.0000
+      t 0.03 a -0.50   L 0.00213 [0.00196, 0.00230]  top-1 0.5000  cross-entropy 4.0000
+      t 0.03 a -0.25   L 0.00190 [0.00176, 0.00207]  top-1 0.5000  cross-entropy 4.0000
+      t 0.03 a +0.00   L 0.00161 [0.00147, 0.00175]  top-1 0.5000  cross-entropy 4.0000
+      t 0.03 a +0.25   L 0.00134 [0.00124, 0.00145]  top-1 0.5000  cross-entropy 4.0000
+      t 0.1  a -1.00   L 0.03010 [0.02800, 0.03219]  top-1 0.5000  cross-entropy 4.0000
+      t 0.1  a -0.75   L 0.02836 [0.02617, 0.03072]  top-1 0.5000  cross-entropy 4.0000
+      t 0.1  a -0.50   L 0.02651 [0.02477, 0.02835]  top-1 0.5000  cross-entropy 4.0000
+      t 0.1  a -0.25   L 0.02542 [0.02349, 0.02749]  top-1 0.5000  cross-entropy 4.0000
+      t 0.1  a +0.00   L 0.02375 [0.02208, 0.02549]  top-1 0.5000  cross-entropy 4.0000
+      t 0.1  a +0.25   L 0.02268 [0.02080, 0.02472]  top-1 0.5000  cross-entropy 4.0000
+      t 0.3  a -1.00   L 0.26917 [0.24883, 0.28950]  top-1 0.5000  cross-entropy 4.0000
+      t 0.3  a -0.75   L 0.28628 [0.26386, 0.30960]  top-1 0.5000  cross-entropy 4.0000
+      t 0.3  a -0.50   L 0.29767 [0.27785, 0.31805]  top-1 0.5000  cross-entropy 4.0000
+      t 0.3  a -0.25   L 0.30867 [0.28621, 0.33220]  top-1 0.5000  cross-entropy 4.0000
+      t 0.3  a +0.00   L 0.32331 [0.29904, 0.34937]  top-1 0.5000  cross-entropy 4.0000
+      t 0.3  a +0.25   L 0.33160 [0.30719, 0.35702]  top-1 0.5000  cross-entropy 4.0000
+      t 1    a -1.00   L 3.02311 [2.78822, 3.26908]  top-1 0.5000  cross-entropy 4.0000
+      t 1    a -0.75   L 3.62643 [3.36684, 3.90344]  top-1 0.5000  cross-entropy 4.0000
+      t 1    a -0.50   L 4.17641 [3.87493, 4.48921]  top-1 0.5000  cross-entropy 4.0000
+      t 1    a -0.25   L 4.79569 [4.44689, 5.15981]  top-1 0.5000  cross-entropy 4.0000
+      t 1    a +0.00   L 5.40785 [5.00796, 5.82195]  top-1 0.5000  cross-entropy 4.0000
+      t 1    a +0.25   L 5.97832 [5.54900, 6.43219]  top-1 0.5000  cross-entropy 4.0000
+    RELATIVE HIDDEN ERROR |h - h*| / |h*|, median over positions 1 to T - 1, then mean over windows: after block 6; after block 13; after block 20; last state
+      REAL             0.50000 [0.50000, 0.50000]  0.50000 [0.50000, 0.50000]  0.50000 [0.50000, 0.50000]  0.50000 [0.50000, 0.50000]
+      t 0.03 a -1.00   0.00445 [0.00411, 0.00481]  0.00741 [0.00684, 0.00801]  0.01186 [0.01095, 0.01282]  0.01483 [0.01369, 0.01603]
+      t 0.03 a -0.75   0.00399 [0.00370, 0.00429]  0.00665 [0.00617, 0.00714]  0.01064 [0.00987, 0.01143]  0.01330 [0.01234, 0.01429]
+      t 0.03 a -0.50   0.00357 [0.00332, 0.00383]  0.00595 [0.00553, 0.00638]  0.00951 [0.00885, 0.01021]  0.01189 [0.01106, 0.01277]
+      t 0.03 a -0.25   0.00315 [0.00294, 0.00338]  0.00525 [0.00490, 0.00563]  0.00840 [0.00784, 0.00901]  0.01050 [0.00980, 0.01127]
+      t 0.03 a +0.00   0.00267 [0.00247, 0.00287]  0.00445 [0.00412, 0.00479]  0.00712 [0.00660, 0.00766]  0.00891 [0.00825, 0.00958]
+      t 0.03 a +0.25   0.00229 [0.00209, 0.00251]  0.00382 [0.00349, 0.00419]  0.00611 [0.00558, 0.00670]  0.00764 [0.00697, 0.00837]
+      t 0.1  a -1.00   0.01494 [0.01390, 0.01604]  0.02490 [0.02316, 0.02674]  0.03985 [0.03706, 0.04278]  0.04981 [0.04632, 0.05348]
+      t 0.1  a -0.75   0.01433 [0.01331, 0.01541]  0.02388 [0.02218, 0.02568]  0.03821 [0.03548, 0.04108]  0.04776 [0.04435, 0.05136]
+      t 0.1  a -0.50   0.01353 [0.01245, 0.01467]  0.02254 [0.02074, 0.02446]  0.03607 [0.03319, 0.03913]  0.04509 [0.04149, 0.04891]
+      t 0.1  a -0.25   0.01261 [0.01164, 0.01360]  0.02102 [0.01941, 0.02267]  0.03363 [0.03105, 0.03628]  0.04204 [0.03881, 0.04535]
+      t 0.1  a +0.00   0.01186 [0.01100, 0.01272]  0.01976 [0.01834, 0.02120]  0.03161 [0.02934, 0.03392]  0.03952 [0.03667, 0.04241]
+      t 0.1  a +0.25   0.01118 [0.01043, 0.01195]  0.01863 [0.01738, 0.01992]  0.02982 [0.02781, 0.03187]  0.03727 [0.03476, 0.03984]
+      t 0.3  a -1.00   0.04551 [0.04209, 0.04913]  0.07584 [0.07014, 0.08189]  0.12135 [0.11223, 0.13102]  0.15169 [0.14029, 0.16378]
+      t 0.3  a -0.75   0.04714 [0.04384, 0.05052]  0.07857 [0.07307, 0.08420]  0.12571 [0.11692, 0.13472]  0.15714 [0.14614, 0.16840]
+      t 0.3  a -0.50   0.04973 [0.04603, 0.05368]  0.08288 [0.07672, 0.08947]  0.13260 [0.12276, 0.14315]  0.16575 [0.15344, 0.17894]
+      t 0.3  a -0.25   0.05064 [0.04709, 0.05437]  0.08441 [0.07848, 0.09062]  0.13505 [0.12557, 0.14499]  0.16882 [0.15696, 0.18123]
+      t 0.3  a +0.00   0.05391 [0.04982, 0.05815]  0.08984 [0.08304, 0.09692]  0.14375 [0.13286, 0.15508]  0.17969 [0.16607, 0.19385]
+      t 0.3  a +0.25   0.05617 [0.05219, 0.06033]  0.09362 [0.08698, 0.10055]  0.14979 [0.13916, 0.16087]  0.18724 [0.17395, 0.20109]
+      t 1    a -1.00   0.14853 [0.13913, 0.15866]  0.24755 [0.23188, 0.26444]  0.39608 [0.37101, 0.42311]  0.49510 [0.46377, 0.52888]
+      t 1    a -0.75   0.18103 [0.16828, 0.19419]  0.30172 [0.28046, 0.32366]  0.48275 [0.44873, 0.51785]  0.60343 [0.56092, 0.64731]
+      t 1    a -0.50   0.20869 [0.19336, 0.22467]  0.34781 [0.32227, 0.37445]  0.55650 [0.51564, 0.59912]  0.69563 [0.64455, 0.74890]
+      t 1    a -0.25   0.23797 [0.22035, 0.25692]  0.39662 [0.36726, 0.42820]  0.63459 [0.58761, 0.68512]  0.79323 [0.73451, 0.85641]
+      t 1    a +0.00   0.26984 [0.25047, 0.29038]  0.44974 [0.41745, 0.48397]  0.71958 [0.66793, 0.77435]  0.89948 [0.83491, 0.96794]
+      t 1    a +0.25   0.29828 [0.27691, 0.32051]  0.49714 [0.46152, 0.53419]  0.79542 [0.73843, 0.85470]  0.99427 [0.92303, 1.06837]
+    GROWTH, last state over the state after block 6, ratio of means
+      t 0.03 a -1.00: 3.33  a -0.75: 3.33  a -0.50: 3.33  a -0.25: 3.33  a +0.00: 3.33  a +0.25: 3.33
+      t 0.1  a -1.00: 3.33  a -0.75: 3.33  a -0.50: 3.33  a -0.25: 3.33  a +0.00: 3.33  a +0.25: 3.33
+      t 0.3  a -1.00: 3.33  a -0.75: 3.33  a -0.50: 3.33  a -0.25: 3.33  a +0.00: 3.33  a +0.25: 3.33
+      t 1    a -1.00: 3.33  a -0.75: 3.33  a -0.50: 3.33  a -0.25: 3.33  a +0.00: 3.33  a +0.25: 3.33
+    R(t) = value at a = 0 minus value at a = -1. Above 0: the original response hurts. Then R(t) over the value at a = -1
+      loss, nat                          t 0.03 -0.00103 [-0.00111, -0.00096]  above 0 on 0 of 16  relative -0.39052 [-0.41171, -0.37029]  separated
+      loss, nat                          t 0.1  -0.00635 [-0.00696, -0.00573]  above 0 on 0 of 16  relative -0.21100 [-0.22681, -0.19671]  separated
+      loss, nat                          t 0.3  +0.05414 [+0.04711, +0.06272]  above 0 on 16 of 16  relative +0.20115 [+0.17711, +0.22766]  separated
+      loss, nat                          t 1    +2.38474 [+2.21456, +2.56055]  above 0 on 16 of 16  relative +0.78884 [+0.76914, +0.81061]  separated
+      relative hidden error, last state  t 0.03 -0.00592 [-0.00653, -0.00535]  above 0 on 0 of 16  relative -0.39935 [-0.41441, -0.38317]  separated
+      relative hidden error, last state  t 0.1  -0.01029 [-0.01149, -0.00911]  above 0 on 0 of 16  relative -0.20660 [-0.22253, -0.18967]  separated
+      relative hidden error, last state  t 0.3  +0.02800 [+0.02517, +0.03068]  above 0 on 16 of 16  relative +0.18460 [+0.17035, +0.19792]  separated
+      relative hidden error, last state  t 1    +0.40438 [+0.36989, +0.44073]  above 0 on 16 of 16  relative +0.81676 [+0.78670, +0.84702]  separated
+    IS THE LOSS QUADRATIC IN THE DOSE: L / t^2 at the four doses, then [L(.1) / .1^2] / [L(.03) / .03^2], 1 if quadratic
+      a -1.00    2.9381     3.0098     2.9908     3.0231   ratio 1.02442 [1.00244, 1.04723]
+      a -0.75    2.7396     2.8360     3.1809     3.6264   ratio 1.03518 [1.01517, 1.05139]
+      a -0.50    2.3651     2.6513     3.3074     4.1764   ratio 1.12105 [1.09642, 1.14625]
+      a -0.25    2.1162     2.5424     3.4297     4.7957   ratio 1.20141 [1.17142, 1.23330]
+      a +0.00    1.7907     2.3747     3.5924     5.4079   ratio 1.32614 [1.28487, 1.37073]
+      a +0.25    1.4939     2.2680     3.6845     5.9783   ratio 1.51822 [1.46422, 1.56799]
+    VERDICTS
+      T1  at full dose the original response hurts   (loss, nat): R(1)   +2.38474 [+2.21456, +2.56055]: HOLDS
+      T2  at dose .03 the original response helps      (loss, nat): R(.03) -0.00103 [-0.00111, -0.00096]: HOLDS
+      T1h at full dose the original response hurts   (relative hidden error, last state): R(1)   +0.40438 [+0.36989, +0.44073]: HOLDS
+      T2h at dose .03 the original response helps      (relative hidden error, last state): R(.03) -0.00592 [-0.00653, -0.00535]: HOLDS
+      T3  L(1, a) increases with a: HOLDS. Lowest loss at a = -1.00. Steps: -1.00 to -0.75: +0.60332 [+0.55051, +0.66050]; -0.75 to -0.50: +0.54998 [+0.49158, +0.60729]; -0.50 to -0.25: +0.61928 [+0.54220, +0.69528]; -0.25 to +0.00: +0.61216 [+0.54176, +0.68186]; +0.00 to +0.25: +0.57047 [+0.51061, +0.62825]
+    REPORTED, no verdict. The a of the lowest value by dose, among the finite ones, and the share of the 4,000 resamplings where it stays the lowest
+      loss, nat                          t 0.03 a = +0.25 (1.00) at the edge of the family
+      loss, nat                          t 0.1  a = +0.25 (1.00) at the edge of the family
+      loss, nat                          t 0.3  a = -1.00 (1.00) at the edge of the family
+      loss, nat                          t 1    a = -1.00 (1.00) at the edge of the family
+      relative hidden error, last state  t 0.03 a = +0.25 (1.00) at the edge of the family
+      relative hidden error, last state  t 0.1  a = +0.25 (1.00) at the edge of the family
+      relative hidden error, last state  t 0.3  a = -1.00 (1.00) at the edge of the family
+      relative hidden error, last state  t 1    a = -1.00 (1.00) at the edge of the family
+      loss, nat: R changes sign at t = 0.112; the same on R over the value at a = -1: 0.175 (INTERPOLATIONS, linear in log t, between measured doses, on point estimates)
+      relative hidden error, last state: R changes sign at t = 0.134; the same on R over the value at a = -1: 0.179 (INTERPOLATIONS, linear in log t, between measured doses, on point estimates)
+ok   the reverse | {'V0': 'HOLDS', 'T1': 'KILLED', 'T2': 'KILLED', 'T1h': 'KILLED', 'T2h': 'KILLED', 'T3min': 0.25, 'T3': 'DOES NOT HOLD', 'crossL': [0.11642973155420264], 'rcrossL': [0.19114517061620645], 'crossH': [0.1413528035415963], 'rcrossH': [0.18983201769069974]} 
+ok   the response has no effect | {'V0': 'HOLDS', 'T1': 'NOT SEPARATED', 'T2': 'NOT SEPARATED', 'T1h': 'NOT SEPARATED', 'T2h': 'NOT SEPARATED', 'T3min': -0.5, 'T3': 'DOES NOT HOLD', 'crossL': [0.034158010793329446, 0.18441656496868822, 0.3120455142139077], 'rcrossL': [0.06023916000962679, 0.27426354384491647, 0.417834761430141], 'crossH': [0.03651229893282158, 0.4098067019354378], 'rcrossH': [0.04831248041584691, 0.5699038984909071]} 
+ok   hurts at every dose | {'V0': 'HOLDS', 'T1': 'HOLDS', 'T2': 'KILLED', 'T1h': 'HOLDS', 'T2h': 'KILLED', 'T3min': -1.0, 'T3': 'HOLDS', 'crossL': [], 'rcrossL': [], 'crossH': [], 'rcrossH': []} 
+ok   the loss and the hidden error disagree at the small dose | {'V0': 'HOLDS', 'T1': 'HOLDS', 'T2': 'KILLED', 'T1h': 'HOLDS', 'T2h': 'HOLDS', 'T3min': -1.0, 'T3': 'HOLDS', 'crossL': [], 'rcrossL': [], 'crossH': [0.13434565794855335], 'rcrossH': [0.17864078606743988]} 
+ok   minimum inside the family at t = 1 | {'V0': 'HOLDS', 'T1': 'HOLDS', 'T2': 'HOLDS', 'T1h': 'HOLDS', 'T2h': 'HOLDS', 'T3min': -0.75, 'T3': 'DOES NOT HOLD', 'crossL': [0.11222490945745534], 'rcrossL': [0.17549480122265376], 'crossH': [0.13434565794855335], 'rcrossH': [0.17864078606743988]} 
+ok   a symmetric valley: R(1) sees nothing, T3 does | {'V0': 'HOLDS', 'T1': 'NOT SEPARATED', 'T2': 'HOLDS', 'T1h': 'HOLDS', 'T2h': 'HOLDS', 'T3min': -0.5, 'T3': 'DOES NOT HOLD', 'crossL': [0.11222490945745534, 0.8473153432394378], 'rcrossL': [0.17549480122265376, 0.9887282158886972], 'crossH': [0.13434565794855335], 'rcrossH': [0.17864078606743988]} 
+ok   T1 rests on one window | {'V0': 'HOLDS', 'T1': 'NOT SEPARATED', 'T2': 'NOT SEPARATED', 'T1h': 'NOT SEPARATED', 'T2h': 'NOT SEPARATED', 'T3min': -0.5, 'T3': 'DOES NOT HOLD', 'crossL': [0.034158010793329446, 0.1844165649686908], 'rcrossL': [0.06023916000962685, 0.2742635438449176], 'crossH': [0.03651229893282158, 0.4098067019354378], 'rcrossH': [0.04831248041584691, 0.5699038984909071]} 
+ok   t = 1, a = +.25 not finite | {'V0': 'HOLDS, SOME NOT FINITE', 'T1': 'HOLDS', 'T2': 'HOLDS', 'T1h': 'HOLDS', 'T2h': 'HOLDS', 'T3min': -1.0, 'T3': 'NOT READ', 'crossL': [0.11222490945745534], 'rcrossL': [0.17549480122265376], 'crossH': [0.13434565794855335], 'rcrossH': [0.17864078606743988]} 
+ok   t = .03, a = 0 not finite | {'V0': 'HOLDS, SOME NOT FINITE', 'T1': 'HOLDS', 'T2': 'NOT READ', 'T1h': 'HOLDS', 'T2h': 'NOT READ', 'T3min': -1.0, 'T3': 'HOLDS', 'crossL': [0.11222490945745534], 'rcrossL': [0.17549480122265376], 'crossH': [0.13434565794855335], 'rcrossH': [0.17864078606743988]} 
+ok   planted fault: FS .001 nat off F on one window | {'V0': 'FAILS'} 
+ok   planted fault: the a = -1 identity is 1e-3 off | {'V0': 'FAILS'} 
+ok   planted fault: FS itself not finite | {'V0': 'FAILS'} 
+ok   eight edges: signs, brackets that touch 0, the interpolation
+ALL OK

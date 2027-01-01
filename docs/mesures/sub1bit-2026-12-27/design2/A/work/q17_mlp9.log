@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1182.27it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3285.78it/s]
+[    21] Qwen/Qwen3-1.7B-Base loaded, 28 blocks, hidden 2048, MLP 6144, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 7.41 GB
+[   192] block 9: k 2976, cap 37082208
+[   487] mix: 3624 kept, 36856296 bits of 37082208 (estimate 36856328)
+[   547] mixd7: 4080 kept, 36963616 bits of 37082208 (estimate 36963664)
+[   681] mix3: 4560 kept, 36955152 bits of 37082208 (estimate 36955184)
+[  1036] block 9 mlp  neurons float  KL 0.0112 +- 0.0011  E 0.1641  0.9782 b/w  rank 0 kept 2976  11.0 + 71.0 s
+[  1036] block 9 mlp  neurons coded  KL 0.0156 +- 0.0014  E 0.2420  0.9782 b/w  rank 0 kept 2976  171.3 + 71.0 s
+[  1036] block 9 mlp  mix     coded  KL 0.0149 +- 0.0013  E 0.2301  0.9764 b/w  rank 0 kept 3624  112.1 + 71.0 s
+[  1036] block 9 mlp  mixd7   coded  KL 0.0155 +- 0.0012  E 0.2503  0.9792 b/w  rank 0 kept 4080  60.0 + 71.0 s
+[  1036] block 9 mlp  mix3    coded  KL 0.0178 +- 0.0013  E 0.2646  0.9790 b/w  rank 0 kept 4560  134.3 + 71.0 s
+[  1036] block 9 done in 858 s; peak RSS 14.45 GB

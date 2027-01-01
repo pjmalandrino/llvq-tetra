@@ -1,0 +1,12 @@
+Tonight, three checks (measured): fall D, R, S1, and (R-D)/S1, (R-D)/R
+  block 5 qk R 0.00232 D -0.00092 S1 0.00505  (R-D)/S1 0.64  R-S1 -0.00273
+  block 12 vo R 0.01229 D 0.00715 S1 0.00540  (R-D)/S1 0.95  R-S1 0.00689
+  block 20 mlp R 0.04363 D 0.02353 S1 0.02208  (R-D)/S1 0.91  R-S1 0.02154
+Euler: sum R / KL: HAND 1.761
+p_neurons J 3.636 sumR/J 0.76 sumR/sumD 1.63 sumD/J 0.47 sumS/J 0.32 (sumR-sumD)/sumS 0.91 | r(R-D,S) 0.74 | R2,rank: R [-0.14  0.91] R-S [0.76 0.89] cv aR [0.92 0.9 ] cv aR-cS [0.92 0.91] neg D 2 neg R 0
+p_product J 5.128 sumR/J 0.63 sumR/sumD 1.61 sumD/J 0.39 sumS/J 0.37 (sumR-sumD)/sumS 0.65 | r(R-D,S) 0.82 | R2,rank: R [0.22 0.92] R-S [0.35 0.72] cv aR [0.92 0.93] cv aR-cS [0.9  0.92] neg D 1 neg R 1
+p_seq_neurons J 2.994 sumR/J 0.90 sumR/sumD 1.87 sumD/J 0.48 sumS/J 0.50 (sumR-sumD)/sumS 0.84 | r(R-D,S) 0.85 | R2,rank: R [-0.41  0.89] R-S [0.79 0.91] cv aR [0.72 0.89] cv aR-cS [0.84 0.96] neg D 5 neg R 0
+q_neurons J 3.572 sumR/J 1.00 sumR/sumD 1.81 sumD/J 0.55 sumS/J 0.37 (sumR-sumD)/sumS 1.21 | r(R-D,S) 0.87 | R2,rank: R [-0.28  0.91] R-S [0.65 0.84] cv aR [0.87 0.89] cv aR-cS [0.88 0.87] neg D 7 neg R 0
+q_neurons_half J 1.926 sumR/J 1.00 sumR/sumD 2.21 sumD/J 0.46 sumS/J 0.39 (sumR-sumD)/sumS 1.39 | r(R-D,S) 0.97 | R2,rank: R [-2.58  0.91] R-S [0.08 0.74] cv aR [0.81 0.82] cv aR-cS [0.74 0.77] neg D 1 neg R 0
+q_product J 5.024 sumR/J 0.94 sumR/sumD 1.87 sumD/J 0.50 sumS/J 0.38 (sumR-sumD)/sumS 1.13 | r(R-D,S) 0.67 | R2,rank: R [-0.1   0.89] R-S [0.6  0.82] cv aR [0.86 0.88] cv aR-cS [0.87 0.86] neg D 8 neg R 1
+q_seq_neurons J 2.422 sumR/J 0.93 sumR/sumD 2.04 sumD/J 0.46 sumS/J 0.64 (sumR-sumD)/sumS 0.75 | r(R-D,S) 0.97 | R2,rank: R [-3.33  0.8 ] R-S [-0.91  0.75] cv aR [0.04 0.64] cv aR-cS [0.79 0.93] neg D 3 neg R 0

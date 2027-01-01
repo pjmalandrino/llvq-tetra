@@ -1,0 +1,13 @@
+SmolLM2 map, prediction 3 second clause: block 3, a container as is > 0.1 nat AND > 3 x restored
+0 {'product': (2.0556, 0.5285), 'mixed': (0.8466, 0.2035), 'neurons': (0.1732, 0.1684)}
+1 {'product': (0.0925, 0.0909), 'mixed': (0.0812, 0.081), 'neurons': (0.0747, 0.0746)}
+2 {'product': (0.0638, 0.0628), 'mixed': (0.0468, 0.0467), 'neurons': (0.042, 0.0419)}
+3 {'product': (0.1173, 0.0504), 'mixed': (0.0568, 0.0341), 'neurons': (0.056, 0.031)}
+Llama S 1.536 mlp 1.183 attn 0.353 A0 0.029; Z0 1.391 block stage 1.584 final 1.057
+theory2 law A block stage: predicted 1.337 measured 1.584 -> -15.6%
+theory2 law B block stage: predicted 1.306 measured 1.584 -> -17.6%
+theory PREDICT-3 line 2, final from block stage: predicted 1.133 measured 1.057 -> +7.2%
+post hoc, final from Z0: predicted 1.010 measured 1.057 -> -4.4%
+q06-v2 at 1.0 b/w: plain log-log interpolation in the RATE between 0.75 and 1.5 gives 0.764 (frozen band 0.736 to 0.836, law 0.786, measured 0.806)
+zero-step route against 56-step route, excess: 0.6B 0.852 / 0.806 = 1.057
+test headline: excess ours 0.727 ShamAN-Q 0.595 NanoQuant 0.778

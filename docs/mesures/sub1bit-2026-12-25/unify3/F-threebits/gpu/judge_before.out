@@ -1,0 +1,58 @@
+arm          joint   aside | window-median error %:     K0    K0s    K0h  K0syn | plain mean error %:     K0    K0s    K0h  K0syn | median s: K0h, K0s | mean delta: synthetic, real
+s_g3i7       0.6797  no   |  -15.7   -0.9 +440.8 +113.3 |  -13.7   +2.1 +445.8 +115.6 | 1.476 1.183 | 0.0834 0.0786
+l_g3i3       0.4950  no   |   -1.8  +10.3  +18.2   +0.3 |   -1.2   +7.8   -6.7  -21.3 | 1.161 1.190 | 0.0817 0.0810
+q_g3i0       0.7500  no   |  -34.2  -25.0   -3.0  -24.6 |  -34.5  -24.8   -2.0  -23.0 | 1.278 1.190 | 0.0842 0.0832
+q_g3i5       not available
+q_g4i0       not available
+s_g3i0       0.6966  no   |  -14.3   +2.6 +334.3  +90.6 |  -13.7   +3.3 +331.6  +92.2 | 1.362 1.194 | 0.0834 0.0786
+s_g3i5       not available
+s_g3i6       not available
+s_g4i0       not available
+l_g3i0       not available
+l_g3i1       not available
+l_g3i2       not available
+q_r3x1.0     not available
+q_r3x1.5     not available
+q_r4x1.53    0.5833  no   |   +0.2   -3.3   +9.7  +16.7 |   +1.3   -2.3   +8.7  +15.7 | 0.990 1.023 | 0.0253 0.0253
+q_r4x1.9     not available
+s_r4x1.46    not available
+s_r3x1.14    not available
+s_r4x1.9     not available
+l_r4x1.5     not available
+
+BLIND new arms: 2 judged arms; set aside []; not available []
+   mean absolute window-median error: K0 8.79  K0s 5.61  K0h 229.51  K0syn 56.81
+   (a) K0h nearer than K0 on 0 of 2, farther on 2: line fails; KILL (farther on more than half): KILLED
+   (b) K0h within 5 points of K0s on 0 of 2 (line: at least two thirds): FAILS
+
+independent GPTQ, known joints (not blind): 2 judged arms; set aside []; not available ['q_g3i5', 'q_g4i0', 's_g3i5', 's_g3i6', 's_g4i0', 'l_g3i0', 'l_g3i1', 'l_g3i2']
+   mean absolute window-median error: K0 24.26  K0s 13.80  K0h 168.64  K0syn 57.62
+   (a) K0h nearer than K0 on 1 of 2, farther on 1: line fails; KILL (farther on more than half): not killed
+   (b) K0h within 5 points of K0s on 0 of 2 (line: at least two thirds): FAILS
+
+roundings, known joints (not blind): 1 judged arms; set aside []; not available ['q_r3x1.0', 'q_r3x1.5', 'q_r4x1.9', 's_r4x1.46', 's_r3x1.14', 's_r4x1.9', 'l_r4x1.5']
+   mean absolute window-median error: K0 0.22  K0s 3.33  K0h 9.74  K0syn 16.74
+   (a) K0h nearer than K0 on 0 of 1, farther on 1: line fails; KILL (farther on more than half): KILLED
+   (b) K0h within 5 points of K0s on 0 of 1 (line: at least two thirds): FAILS
+
+all arms with a known joint (not blind): 3 judged arms; set aside []; not available ['q_g3i5', 'q_g4i0', 's_g3i5', 's_g3i6', 's_g4i0', 'l_g3i0', 'l_g3i1', 'l_g3i2', 'q_r3x1.0', 'q_r3x1.5', 'q_r4x1.9', 's_r4x1.46', 's_r3x1.14', 's_r4x1.9', 'l_r4x1.5']
+   mean absolute window-median error: K0 16.24  K0s 10.31  K0h 115.68  K0syn 43.99
+   (a) K0h nearer than K0 on 1 of 3, farther on 2: line fails; KILL (farther on more than half): KILLED
+   (b) K0h within 5 points of K0s on 0 of 3 (line: at least two thirds): FAILS
+
+everything: 5 judged arms; set aside []; not available ['q_g3i5', 'q_g4i0', 's_g3i5', 's_g3i6', 's_g4i0', 'l_g3i0', 'l_g3i1', 'l_g3i2', 'q_r3x1.0', 'q_r3x1.5', 'q_r4x1.9', 's_r4x1.46', 's_r3x1.14', 's_r4x1.9', 'l_r4x1.5']
+   mean absolute window-median error: K0 13.26  K0s 8.43  K0h 161.21  K0syn 49.12
+   (a) K0h nearer than K0 on 1 of 5, farther on 4: line fails; KILL (farther on more than half): KILLED
+   (b) K0h within 5 points of K0s on 0 of 5 (line: at least two thirds): FAILS
+
+(c) order of the coder options of one model by the mean KL: pairs of arms of different options (bits, coder, multiplier), set-aside arms out
+   model q: 2 arms, 1 pairs; inverted by K0 1 ['q_g3i0/q_r4x1.53'], by K0s 1 ['q_g3i0/q_r4x1.53'], by K0h 0 [] | KILL (a pair K0h inverts and K0s orders right): not killed
+   model s: 2 arms, 0 pairs; inverted by K0 0 [], by K0s 0 [], by K0h 0 [] | KILL (a pair K0h inverts and K0s orders right): not killed
+   model l: 1 arms, 0 pairs; inverted by K0 0 [], by K0s 0 [], by K0h 0 [] | KILL (a pair K0h inverts and K0s orders right): not killed
+
+(d) cost, seconds. K0h: Hessians of one pass of the original over the calibration set, factorisations, the draw, then the clean pass and the recursions (two here: K0h and the K0 reference). Direct measure: the encoder (gq2.py, whole process, from the logs) plus one assembled pass.
+   s_g3i7       K0h: Hessians 55, factor 4, draw 5, clean pass and two recursions 27, whole process 92 | encoder's measured builds [133.0]
+   l_g3i3       K0h: Hessians 157, factor 47, draw 13, clean pass and two recursions 99, whole process 318 | encoder's measured builds [283.0]
+   q_g3i0       K0h: Hessians 87, factor 8, draw 6, clean pass and two recursions 40, whole process 142 | encoder's measured builds []
+   s_g3i0       K0h: Hessians 67, factor 4, draw 5, clean pass and two recursions 29, whole process 106 | encoder's measured builds []
+   q_r4x1.53    K0h: Hessians 0, factor 0, draw 2, clean pass and two recursions 34, whole process 36 | encoder's measured builds []

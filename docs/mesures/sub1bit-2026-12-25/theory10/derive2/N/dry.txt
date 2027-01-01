@@ -1,0 +1,36 @@
+== error size .5
+[   19] stencil: gaps of 'TJ 180 = -DIRECT' and 'TJ 45 linear' at h 0.2 ['7.6e-03', '7.4e-04'] at h / 2 ['1.9e-03', '2.6e-04'] rms DIRECT a window 1.9e-01
+[   23] gate S skew and orthogonal 2.38e-07
+[   23] gate token norm kept, relative 2.38e-07
+[   23] gate base against frozen.py, NL and FIXED 1.75e-09
+[   23] gate TJ 0 = DIRECT 9.43e-07
+[   23] gate TJ identities at h / 2, over rms DIRECT, times 1e-3 1.01e-05
+[   23] gate FJ 0 = real, corners 4.31e-07
+[   23] gate off has no DIRECT 7.00e-07
+[   23] mutant gap (must be large) 1.29e-01
+[   23] band S: skew 2.0734982736981048e-16 S S = -I 1.1920928955078125e-07
+[   48] real: closure GN + F + D - C a window (1e-6) [10392.96, 724.98, -8758.77, 46969.04] C (1e-6) [-13894.11, 37680.34, 65252.74, -13157.71]
+[   48] columns GN F D KL Dr_s0 Dr_s1 Dr_b0 (1e-6) [-79494.34, 11236.0, 99560.7, 2379128.35, 57989.78, -23566.47, -33570.59]
+[   61] ('FJ', 's0', 90) closure (1e-6) [1550.56, 832.86, -10418.26, 70036.81] C (1e-6) [60277.83, 24221.31, -40360.55, -83073.66]
+[   73] ('FJ', 's1', 90) closure (1e-6) [16164.73, 361.52, -9193.71, 70221.42] C (1e-6) [-43191.1, 29976.54, -41482.23, -413795.61]
+[   87] ('FW', 's0', 90) closure (1e-6) [-19961.76, -886.85, 16603.35, 32244.93] C (1e-6) [101953.48, -33778.15, -123748.02, -212763.47]
+[  112] source dial runs, columns (4, 7)
+[  112] window-forwards a window and panel {'tan': 84, 'src': 100, 'fin': 125}
+== error size .1
+[   18] stencil: gaps of 'TJ 180 = -DIRECT' and 'TJ 45 linear' at h 0.2 ['7.1e-07', '4.4e-07'] at h / 2 ['5.4e-06', '9.5e-07'] rms DIRECT a window 1.4e-03
+[   23] gate S skew and orthogonal 2.38e-07
+[   23] gate token norm kept, relative 2.38e-07
+[   23] gate base against frozen.py, NL and FIXED 5.47e-11
+[   23] gate TJ 0 = DIRECT 1.69e-07
+[   23] gate TJ identities at h / 2, over rms DIRECT, times 1e-3 3.80e-06
+[   23] gate FJ 0 = real, corners 0.00e+00
+[   23] gate off has no DIRECT 8.59e-08
+[   23] mutant gap (must be large) 6.45e-04
+[   23] band S: skew 2.7974160408601766e-16 S S = -I 1.7881393432617188e-07
+[   46] real: closure GN + F + D - C a window (1e-6) [-36.24, 3.77, -23.32, 1.83] C (1e-6) [6649.3, -2644.51, 3142.01, -417.84]
+[   46] columns GN F D KL Dr_s0 Dr_s1 Dr_b0 (1e-6) [3812.18, -1224.01, -919.42, 170979.44, -493.8, -810.21, 332.45]
+[   57] ('FJ', 's0', 90) closure (1e-6) [-27.5, 6.02, -19.77, -1.48] C (1e-6) [6900.83, -2003.23, 3604.39, 440.5]
+[   74] ('FJ', 's1', 90) closure (1e-6) [-26.74, 4.93, -14.93, -12.24] C (1e-6) [7448.2, -2293.26, 2610.09, -175.46]
+[   91] ('FW', 's0', 90) closure (1e-6) [-41.61, -21.77, 10.77, 4.96] C (1e-6) [12615.16, 8152.7, -443.16, -4153.72]
+[  115] source dial runs, columns (4, 7)
+[  115] window-forwards a window and panel {'tan': 84, 'src': 100, 'fin': 125}

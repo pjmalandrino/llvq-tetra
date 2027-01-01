@@ -1,0 +1,11 @@
+Sun Dec 27 00:28:54 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1000.83it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3699.22it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   29] T rtn3 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.0413, 'up': 0.0409, 'down': 0.0453}
+[  278] SWAP all n 54 c medians invH I H [0.161, 0.172, 0.176] rtn3 0.201 | rms spread of c over S 0.028 | r2 medians [1.321, 0.923, 0.698] rtn3 0.943 | order invH > I > H on 48 | invH > H on 53
+[  278] SWAP attention n 27 c medians invH I H [0.166, 0.184, 0.143] rtn3 0.226 | rms spread of c over S 0.03 | r2 medians [1.314, 1.03, 0.835] rtn3 1.061 | order invH > I > H on 23 | invH > H on 26
+[  278] SWAP MLP n 27 c medians invH I H [0.14, 0.167, 0.176] rtn3 0.178 | rms spread of c over S 0.026 | r2 medians [1.328, 0.856, 0.566] rtn3 0.861 | order invH > I > H on 25 | invH > H on 27
+rc=0 Sun Dec 27 00:33:37 CET 2026

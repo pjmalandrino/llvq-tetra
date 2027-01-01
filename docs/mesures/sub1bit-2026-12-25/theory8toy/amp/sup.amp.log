@@ -1,0 +1,15 @@
+sup moved sum 0.600 factor 0.97 (no rescale 0.84) energy 0.91 KL/energy 1.06 KL/quad joint 1.03 single 1.00 | iso phi ratio 0.98 | cov phi ratio 0.98
+sup moved sum 0.114 factor 1.01 (no rescale 0.98) energy 1.00 KL/energy 1.01 KL/quad joint 1.01 single 1.00 | iso phi ratio 1.00 | cov phi ratio 1.00
+sup place sum 0.600 factor 2.10 (no rescale 2.67) energy 2.02 KL/energy 1.04 KL/quad joint 1.01 single 1.00
+sup C 0.95 entropy 4.08 impurity 0.944 bound 1.06 share pmax>.9 0.00
+  sup N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.053 raw 1.13 rep 1.05
+  sup N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.244 raw 1.21 rep 1.11 signs/S_even 1.02
+  sup N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.656 raw 1.19 rep 1.04
+  sup N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.204 raw 0.94 rep 0.85
+  sup P {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.176 raw 1.09 rep 0.76
+  sup P {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.608 raw 1.23 rep 0.80 signs/S_even 0.81
+  sup P {'m': 0.12, 'r': 0.2, 'a': 0.35} S 1.083 raw 1.18 rep 0.88
+  sup P {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.562 raw 1.13 rep 0.89
+  sup order at S 0.18: raw N 1.18 P 1.09 rep N 1.09 P 0.76
+  sup order at S 0.46: raw N 1.20 P 1.18 rep N 1.07 P 0.79
+  sup order at S 1.20: raw N 0.94 P 1.17 rep N 0.85 P 0.88

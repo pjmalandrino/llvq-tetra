@@ -1,0 +1,33 @@
+{
+ "split": "train",
+ "chunks": [
+  1102,
+  528,
+  615,
+  1162,
+  1148,
+  990,
+  979,
+  432,
+  397,
+  991,
+  565,
+  886,
+  89,
+  945,
+  860,
+  1168
+ ],
+ "tokens": "0..1023 of each 2,048-token chunk",
+ "sha256": "5e65e41e443710206fd5ec31174f4deeb7bf3e7934a476169309a38fbcb1a0d2",
+ "excluded_from": [
+  "autoquant/lots.json",
+  "theory10/choice/lots.json",
+  "theory10/choice2/lots.json",
+  "theory10/choice3q/lots.json",
+  "theory10/choice3s/lots.json",
+  "theory10/interact/lots.json",
+  "theory10/refpoint/lots.json"
+ ],
+ "free_left": 766
+}

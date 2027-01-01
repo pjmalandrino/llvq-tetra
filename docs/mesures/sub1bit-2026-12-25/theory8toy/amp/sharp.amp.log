@@ -1,0 +1,15 @@
+sharp moved sum 0.600 factor 1.17 (no rescale 1.01) energy 0.91 KL/energy 1.28 KL/quad joint 1.48 single 1.06 | iso phi ratio 0.99 | cov phi ratio 1.05
+sharp moved sum 0.294 factor 1.14 (no rescale 1.04) energy 0.97 KL/energy 1.18 KL/quad joint 1.27 single 1.03 | iso phi ratio 1.00 | cov phi ratio 1.04
+sharp place sum 0.600 factor 3.57 (no rescale 3.94) energy 1.92 KL/energy 1.86 KL/quad joint 1.98 single 1.07
+sharp C 2.45 entropy 1.60 impurity 0.471 bound 2.12 share pmax>.9 0.37
+  sharp N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.095 raw 1.16 rep 1.16
+  sharp N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.324 raw 1.28 rep 1.31 signs/S_even 1.07
+  sharp N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 1.068 raw 1.19 rep 1.08
+  sharp N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 2.402 raw 0.96 rep 0.92
+  sharp P {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.042 raw 1.24 rep 0.91
+  sharp P {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.521 raw 1.25 rep 0.80 signs/S_even 1.09
+  sharp P {'m': 0.12, 'r': 0.2, 'a': 0.35} S 1.360 raw 1.17 rep 1.00
+  sharp P {'m': 0.05, 'r': 0.1, 'a': 0.2} S 2.448 raw 1.03 rep 0.96
+  sharp order at S 0.10: raw N 1.16 P 1.24 rep N 1.16 P 0.90
+  sharp order at S 0.48: raw N 1.26 P 1.25 rep N 1.26 P 0.81
+  sharp order at S 2.40: raw N 0.96 P 1.03 rep N 0.92 P 0.96

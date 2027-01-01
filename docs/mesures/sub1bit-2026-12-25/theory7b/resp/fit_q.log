@@ -1,0 +1,16 @@
+a -0.8294680018382189 b 0.27931346312489574
+neurons  S' 1.0659 K0 3.658 K0/S 3.43 x -0.867 K1 1.1693 K1/S 1.097 K1/K0 0.320 | fit 1.252 +7.1% left out +8.5% | c1 +0.069 rho 0.881 J 0.779 quarter 1.036
+product  S' 1.6768 K0 6.289 K0/S 3.75 x -1.305 K1 1.9299 K1/S 1.151 K1/K0 0.307 | fit 1.906 -1.3% left out -1.5% | c1 +0.033 rho 0.719 J 0.541 quarter 1.007
+rdel     S' 1.0659 K0 7.782 K0/S 7.30 x -2.499 K1 1.5894 K1/S 1.491 K1/K0 0.204 | fit 1.689 +6.3% left out +9.0% | c1 -0.371 rho 0.563 J 0.558 quarter 1.059
+gaus     S' 1.0658 K0 3.301 K0/S 3.10 x +0.796 K1 1.8436 K1/S 1.730 K1/K0 0.559 | fit 1.799 -2.4% left out -2.9% | c1 +0.430 rho 1.261 J 1.234 quarter 1.158
+rdelr    S' 1.0649 K0 4.426 K0/S 4.16 x -1.589 K1 1.4428 K1/S 1.355 K1/K0 0.326 | fit 1.239 -14.1% left out -17.3% | c1 -0.034 rho 0.806 J 0.709 quarter 1.045
+gausr    S' 1.0651 K0 4.095 K0/S 3.84 x -0.951 K1 1.2963 K1/S 1.217 K1/K0 0.317 | fit 1.370 +5.6% left out +6.7% | c1 +0.081 rho 0.880 J 0.786 quarter 1.052
+mirror   S' 1.0662 K0 1.938 K0/S 1.82 x +4.693 K1 3.1188 K1/S 2.925 K1/K0 1.610 | fit 3.135 +0.5% left out +3.6% | c1 +0.619 rho 1.534 J 1.961 quarter 1.107
+Spearman with joint/S' c1 0.393
+Spearman with joint/S' |c1| 0.821
+Spearman with joint/S' rho 0.393
+Spearman with joint/S' J typical 0.571
+Spearman with joint/S' K0/S -0.286
+Spearman with joint/S' x 0.321
+Spearman with joint/S' quarter 0.893
+Spearman two-factor / S' 0.8214285714285715

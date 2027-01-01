@@ -1,0 +1,10 @@
+Sun Dec 27 02:47:55 CET 2026
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+[    8] i g3s0 calibration (128, 2048) seed 0 sequential
+[   16] 0 error in the Hessian metric, GPTQ over rounding: {'q': 0.332, 'k': 0.327, 'v': 0.36, 'o': 0.316, 'gate': 0.287, 'up': 0.343, 'down': 0.489}
+[   73] 7 error in the Hessian metric, GPTQ over rounding: {'q': 0.283, 'k': 0.27, 'v': 0.441, 'o': 0.394, 'gate': 0.351, 'up': 0.427, 'down': 0.639}
+[  130] 14 error in the Hessian metric, GPTQ over rounding: {'q': 0.188, 'k': 0.192, 'v': 0.314, 'o': 0.173, 'gate': 0.284, 'up': 0.323, 'down': 0.462}
+[  187] 21 error in the Hessian metric, GPTQ over rounding: {'q': 0.247, 'k': 0.225, 'v': 0.321, 'o': 0.228, 'gate': 0.266, 'up': 0.302, 'down': 0.504}
+[  237] 27 error in the Hessian metric, GPTQ over rounding: {'q': 0.219, 'k': 0.218, 'v': 0.292, 'o': 0.267, 'gate': 0.172, 'up': 0.199, 'down': 0.083}
+[  237] DONE i g3s0 GPTQ under rounding on 196 of 196 matrices, median ratio 0.288
+rc=0 Sun Dec 27 02:51:58 CET 2026

@@ -1,0 +1,13 @@
+window 0 blocks 0-3: fall 0.094 R 0.196 (a) 0.252 c1 0.027 c2 -0.141 ; blocks 4-27: (a) 0.184 c1 0.028 c2 -0.041
+window 1 blocks 0-3: fall 0.104 R 0.419 (a) 0.040 c1 0.010 c2 -0.316 ; blocks 4-27: (a) 0.022 c1 0.009 c2 0.011
+window 2 blocks 0-3: fall 0.138 R 0.415 (a) -0.019 c1 0.003 c2 -0.084 ; blocks 4-27: (a) -0.029 c1 0.011 c2 -0.002
+window 3 blocks 0-3: fall 0.130 R 0.346 (a) 0.061 c1 0.006 c2 -0.117 ; blocks 4-27: (a) 0.044 c1 0.009 c2 -0.022
+R           all: rel rms 1.11 rank 0.93 in kind [0.9, 0.89, 0.71] | true fall on blocks 0-3: rel rms 0.94 rank 0.92 in kind [0.88, 0.81, 0.77]
+R/2         all: rel rms 0.28 rank 0.93 in kind [0.9, 0.89, 0.71] | true fall on blocks 0-3: rel rms 0.21 rank 0.95 in kind [0.91, 0.9, 0.8]
+R-GN/2      all: rel rms 0.92 rank 0.87 in kind [0.91, 0.76, 0.92] | true fall on blocks 0-3: rel rms 0.10 rank 0.99 in kind [1.0, 0.99, 0.97]
+R-probes/2  all: rel rms 0.65 rank 0.87 in kind [0.96, 0.77, 0.83] | true fall on blocks 0-3: rel rms 0.16 rank 0.98 in kind [0.99, 0.98, 0.86]
+R-S1        all: rel rms 0.57 rank 0.81 in kind [0.95, 0.75, 0.84] | true fall on blocks 0-3: rel rms 0.36 rank 0.95 in kind [0.92, 0.95, 0.88]
+R top 28 captures 0.969 of the best
+R-GN/2 top 28 captures 0.978 of the best
+R-probes/2 top 28 captures 0.973 of the best
+R-S1 top 28 captures 0.944 of the best

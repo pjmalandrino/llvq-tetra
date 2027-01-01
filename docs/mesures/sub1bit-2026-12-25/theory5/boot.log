@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1038.07it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   95] q E0 KL lambda L N [1.971 0.563 1.119 0.853] se [0.049 0.007 0.039 0.015]
+[   95] q SEQ KL lambda L N [1.241 0.338 0.333 0.908] se [0.037 0.008 0.017 0.026]
+[   95] q CN_s0 KL lambda L N [1.016 0.228 0.141 0.875] se [0.094 0.016 0.022 0.072]
+[   95] q CN_s0_g2048 KL lambda L N [0.701 0.211 0.119 0.581] se [0.027 0.005 0.008 0.02 ]
+[   95] q E0 -> SEQ fall of KL, L, N [ 0.731  0.786 -0.055] se [0.038 0.033 0.019]
+[   95] q CN_s0 -> CN_s0_g2048 fall of KL, L, N [0.315 0.022 0.293] se [0.072 0.017 0.056]
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 987.03it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   15] s E0 KL lambda L N [1.985 0.556 1.069 0.916] se [0.049 0.006 0.038 0.019]
+[   15] s SEQ KL lambda L N [1.694 0.426 0.55  1.144] se [0.049 0.008 0.024 0.029]
+[   15] s E0 -> SEQ fall of KL, L, N [ 0.292  0.519 -0.228] se [0.028 0.025 0.019]

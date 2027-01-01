@@ -1,0 +1,18 @@
+attn_03 | codes equal at the hand level (share of entries): {'k': 1.0, 'o': 1.0, 'q': 1.0, 'sink_v': 1.0, 'v': 1.0}
+   vo0 0.0081520 0.0081520 mean +0.000%, worst window 0.000%, bit for bit
+   vo1 0.0065656 0.0065656 mean +0.000%, worst window 0.000%, bit for bit
+   vo2 0.0048856 0.0048856 mean +0.000%, worst window 0.000%, bit for bit
+   vo3 0.0040554 0.0040554 mean +0.000%, worst window 0.000%, bit for bit
+   qk0 0.0059690 0.0059690 mean +0.000%, worst window 0.000%, bit for bit
+   qk1 0.0057438 0.0057438 mean +0.000%, worst window 0.000%, bit for bit
+   qk2 0.0044816 0.0044816 mean +0.000%, worst window 0.000%, bit for bit
+mlp_03 | codes equal at the hand level (share of entries): {'down': 1.0, 'gate': 1.0, 'up': 1.0}
+   mlp0 0.0699266 0.0699266 mean +0.000%, worst window 0.000%, bit for bit
+   mlp1 0.0535326 0.0535326 mean +0.000%, worst window 0.000%, bit for bit
+   mlp2 0.0369011 0.0369011 mean +0.000%, worst window 0.000%, bit for bit
+   mlp3 0.0292088 0.0292088 mean +0.000%, worst window 0.000%, bit for bit
+worst difference of a price 0.0000%
+old attn block 3: 251 s
+old mlp block 3: 360 s
+new attn block 3: 272.3 s
+new mlp block 3: 352.1 s

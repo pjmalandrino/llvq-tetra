@@ -1,0 +1,14 @@
+N1 share -0.125 bootstrap 95 % [-0.466  0.1  ]
+  PS - GMIX, sign of the median by size: [(1, 'same'), (3, 'GMIX'), (6, 'GMIX'), (10, 'GMIX'), (14, 'PS'), (19, 'GMIX'), (22, 'PS'), (25, 'PS'), (28, 'PS'), (31, 'PS'), (34, 'PS'), (38, 'PS'), (42, 'PS'), (47, 'PS'), (53, 'PS')]
+  largest lead of G, of PS, as a share of the anchor's KL: 0.0156 0.017
+  gain over the anchor, random / G / PS near half: [(28, np.float64(0.572), np.float64(0.765), np.float64(0.779)), (31, np.float64(0.605), np.float64(0.802), np.float64(0.809)), (34, np.float64(0.672), np.float64(0.828), np.float64(0.845))]
+  sizes where the mean of the random sets beats PS: [] ; beats G: []
+N2 share 0.507 bootstrap 95 % [0.255 0.655]
+  PS - GMIX, sign of the median by size: [(1, 'GMIX'), (3, 'GMIX'), (6, 'GMIX'), (9, 'GMIX'), (13, 'PS'), (17, 'PS'), (20, 'PS'), (22, 'PS'), (25, 'PS'), (27, 'PS'), (30, 'PS'), (33, 'PS'), (37, 'PS'), (41, 'PS'), (47, 'PS')]
+  largest lead of G, of PS, as a share of the anchor's KL: 0.0355 0.0407
+  gain over the anchor, random / G / PS near half: [(25, np.float64(0.494), np.float64(0.566), np.float64(0.597)), (27, np.float64(0.517), np.float64(0.601), np.float64(0.634)), (30, np.float64(0.59), np.float64(0.656), np.float64(0.69))]
+  sizes where the mean of the random sets beats PS: [1, 3] ; beats G: []
+N2 minus N1, crossing in r (median): 95 % [0.094 0.404]
+N2 minus N1, crossing in fg (median): 95 % [-0.184  0.146]
+N2 minus N1, crossing in r (mean): 95 % [0.12  0.383]
+N2 minus N1, crossing in fg (mean): 95 % [-0.112  0.12 ]

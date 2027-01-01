@@ -1,0 +1,9 @@
+Sun Dec 27 15:29:08 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1064.18it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/rot/check.py", line 19, in <module>
+    say(nm,t,"| covariance changed by (Frobenius, relative)",f"{float((cov(f1)-C).norm()/C.norm()):.2e}","| norm token by token, largest relative change",f"{float((nn(f1)/nn(e1)-1).abs().max()):.1e}","| Gram kernel (256 tokens), relative change",f"{float((gram(f1)-gram(e1)).norm()/gram(e1).norm()):.1e}","| c, r2, rho",[round(x,5) for x in base_],"->",[round(x,5) for x in crr(f0,f1)],"| cos with own eps'",round(s(f1,e1)/s(e1,e1),3))
+                                                                                                                                                                    ^^
+NameError: name 'nn' is not defined. Did you mean: 'np'?
+rc=1 Sun Dec 27 15:30:13 CET 2026

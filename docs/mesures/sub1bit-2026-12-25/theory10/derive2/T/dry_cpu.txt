@@ -1,0 +1,177 @@
+[    0] ok   toy, zero maps: the loss is the same function of t for the six a, largest relative spread 0.0e+00; L by dose [ 0.014439  0.164616  1.497684 10.846583]
+[    0] ok   toy, linear blocks: the damage against its closed recursion, 24 networks, worst relative 9.3e-15
+[    0] ok   toy, linear blocks: a = -1 identity 3.9e-16
+[    0] ok   toy, F_k(h) = -0.05 h: the response helps at every dose, R(t) / t of the hidden error constant (-14.8821)
+[    0] ok   toy, F_k(h) = +0.05 h: the response hurts at every dose, R(t) / t of the hidden error constant (+1.0418)
+[    2] identities 2 s
+[    3] time, the 24 networks 1.56 s
+[    3] not finite on the gate window (recorded, not a failure): none
+[    3] time, clean pass and 55 sources 0.21 s
+[    3] MPS memory, GB n/a
+[    3] gate ok   REAL against G/gain.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   REAL against G/gain.py, last state, relative 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   REAL against F/fixed.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   t = 1, a = 0 against FS of G/gain.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   t = 1, a = 0 against FS of G/gain.py, last state, relative 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   t = 1, a = 0 against FS of F/fixed.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   t = 0.3, a = -0.5 against G/gain.py with scaled sources and a common gain, last state, relative 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   t = 1, a = 0.25 against G/gain.py with scaled sources and a common gain, last state, relative 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   a = -1, t = 0.03: stream against h* + t x running sum, worst of the four places, relative 1.75e-07 (tolerance 1e-05)
+[    3] gate ok   a = -1, t = 0.1: stream against h* + t x running sum, worst of the four places, relative 1.79e-07 (tolerance 1e-05)
+[    3] gate ok   a = -1, t = 0.3: stream against h* + t x running sum, worst of the four places, relative 1.80e-07 (tolerance 1e-05)
+[    3] gate ok   a = -1, t = 1: stream against h* + t x running sum, worst of the four places, relative 1.88e-07 (tolerance 1e-05)
+[    3] gate ok   t = 0: loss, worst of the six a, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   t = 0: relative hidden error, worst position, place and a 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   hidden error of a planted stream 1.1 h*, worst distance to .1 6.11e-08 (tolerance 1e-06)
+[    3] gate ok   the places are those of the clean stream: t = 0 stream against H, relative 0.00e+00 (tolerance 1e-06)
+[    3] ok   gate on the tiny model
+[    6] identities 2 s
+[    8] time, the 24 networks 1.91 s
+[    8] not finite on the gate window (recorded, not a failure): none
+[    8] time, clean pass and 55 sources 0.20 s
+[    8] MPS memory, GB n/a
+[    8] gate FAIL t = 1, a = 0 against FS of G/gain.py, loss, nat 1.31e-02 (tolerance 1e-06)
+[    8] gate FAIL t = 1, a = 0 against FS of G/gain.py, last state, relative 7.95e-03 (tolerance 1e-06)
+[    8] gate FAIL t = 1, a = 0 against FS of F/fixed.py, loss, nat 1.31e-02 (tolerance 1e-06)
+[    8] gate FAIL t = 0.3, a = -0.5 against G/gain.py with scaled sources and a common gain, last state, relative 5.77e-04 (tolerance 1e-06)
+[    8] gate FAIL t = 1, a = 0.25 against G/gain.py with scaled sources and a common gain, last state, relative 2.53e-02 (tolerance 1e-06)
+[    8] gate FAIL a = -1, t = 0.03: stream against h* + t x running sum, worst of the four places, relative 5.09e-05 (tolerance 1e-05)
+[    8] gate FAIL a = -1, t = 0.1: stream against h* + t x running sum, worst of the four places, relative 1.71e-04 (tolerance 1e-05)
+[    8] gate FAIL a = -1, t = 0.3: stream against h* + t x running sum, worst of the four places, relative 5.28e-04 (tolerance 1e-05)
+[    8] gate FAIL a = -1, t = 1: stream against h* + t x running sum, worst of the four places, relative 1.93e-03 (tolerance 1e-05)
+[    8] ok   planted fault, dose 1 % too large: the gate must fail
+[    9] identities 2 s
+[   11] time, the 24 networks 1.67 s
+[   11] not finite on the gate window (recorded, not a failure): none
+[   11] time, clean pass and 55 sources 0.19 s
+[   11] MPS memory, GB n/a
+[   11] gate FAIL t = 0.3, a = -0.5 against G/gain.py with scaled sources and a common gain, last state, relative 2.80e-04 (tolerance 1e-06)
+[   11] gate FAIL t = 1, a = 0.25 against G/gain.py with scaled sources and a common gain, last state, relative 1.57e-02 (tolerance 1e-06)
+[   11] gate FAIL a = -1, t = 0.03: stream against h* + t x running sum, worst of the four places, relative 3.56e-05 (tolerance 1e-05)
+[   11] gate FAIL a = -1, t = 0.1: stream against h* + t x running sum, worst of the four places, relative 1.21e-04 (tolerance 1e-05)
+[   11] gate FAIL a = -1, t = 0.3: stream against h* + t x running sum, worst of the four places, relative 3.79e-04 (tolerance 1e-05)
+[   11] gate FAIL a = -1, t = 1: stream against h* + t x running sum, worst of the four places, relative 1.49e-03 (tolerance 1e-05)
+[   11] ok   planted fault, gain -1 is -.99: the gate must fail
+[   13] identities 2 s
+[   14] time, the 24 networks 1.35 s
+[   14] not finite on the gate window (recorded, not a failure): none
+[   14] time, clean pass and 55 sources 0.16 s
+[   14] MPS memory, GB n/a
+[   14] gate FAIL t = 0.3, a = -0.5 against G/gain.py with scaled sources and a common gain, last state, relative 3.44e-02 (tolerance 1e-06)
+[   14] gate FAIL a = -1, t = 0.03: stream against h* + t x running sum, worst of the four places, relative 6.53e-03 (tolerance 1e-05)
+[   14] gate FAIL a = -1, t = 0.1: stream against h* + t x running sum, worst of the four places, relative 1.88e-02 (tolerance 1e-05)
+[   14] gate FAIL a = -1, t = 0.3: stream against h* + t x running sum, worst of the four places, relative 3.74e-02 (tolerance 1e-05)
+[   14] ok   planted fault, the dose also scales the response: the gate must fail
+[   16] identities 2 s
+[   18] time, the 24 networks 1.58 s
+[   18] not finite on the gate window (recorded, not a failure): none
+[   18] time, clean pass and 55 sources 0.17 s
+[   18] MPS memory, GB n/a
+[   18] gate FAIL a = -1, t = 0.03: stream against h* + t x running sum, worst of the four places, relative 4.58e-01 (tolerance 1e-05)
+[   18] gate FAIL a = -1, t = 0.1: stream against h* + t x running sum, worst of the four places, relative 4.57e-01 (tolerance 1e-05)
+[   18] gate FAIL a = -1, t = 0.3: stream against h* + t x running sum, worst of the four places, relative 4.54e-01 (tolerance 1e-05)
+[   18] gate FAIL a = -1, t = 1: stream against h* + t x running sum, worst of the four places, relative 4.41e-01 (tolerance 1e-05)
+[   18] gate FAIL t = 0: relative hidden error, worst position, place and a 7.78e-01 (tolerance 1e-06)
+[   18] gate FAIL the places are those of the clean stream: t = 0 stream against H, relative 4.58e-01 (tolerance 1e-06)
+[   18] ok   planted fault, places one block late: the gate must fail
+[   21] window 0 2 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 2.0e-07, networks not finite 0
+[   23] window 1 4 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.8e-07, networks not finite 0
+[   25] window 2 6 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.9e-07, networks not finite 0
+[   25] DONE run
+V0 windows 3. REAL and FS against F/fixed.npz, worst window 0.0e+00 and 0.0e+00 nat; a = -1 identity at the last state, worst window, by dose: 1.9e-07, 1.9e-07, 1.9e-07, 2.0e-07 relative; NOT FINITE: none: HOLDS
+LOSS (mean KL to the original, nat) and top-1 agreement, cross-entropy
+  REAL             L 0.19262 [0.06926, 0.29024]  top-1 0.6680  cross-entropy 7.4767
+  t 0.03 a -1.00   L 0.00002 [0.00001, 0.00003]  top-1 0.9948  cross-entropy 7.3831
+  t 0.03 a -0.75   L 0.00002 [0.00001, 0.00003]  top-1 0.9948  cross-entropy 7.3837
+  t 0.03 a -0.50   L 0.00003 [0.00001, 0.00004]  top-1 0.9922  cross-entropy 7.3841
+  t 0.03 a -0.25   L 0.00006 [0.00002, 0.00008]  top-1 0.9896  cross-entropy 7.3843
+  t 0.03 a +0.00   L 0.00014 [0.00006, 0.00018]  top-1 0.9818  cross-entropy 7.3846
+  t 0.03 a +0.25   L 0.00054 [0.00028, 0.00080]  top-1 0.9701  cross-entropy 7.3859
+  t 0.1  a -1.00   L 0.00022 [0.00011, 0.00035]  top-1 0.9792  cross-entropy 7.3837
+  t 0.1  a -0.75   L 0.00026 [0.00012, 0.00039]  top-1 0.9779  cross-entropy 7.3855
+  t 0.1  a -0.50   L 0.00038 [0.00015, 0.00050]  top-1 0.9727  cross-entropy 7.3870
+  t 0.1  a -0.25   L 0.00066 [0.00026, 0.00092]  top-1 0.9661  cross-entropy 7.3878
+  t 0.1  a +0.00   L 0.00162 [0.00069, 0.00214]  top-1 0.9609  cross-entropy 7.3889
+  t 0.1  a +0.25   L 0.00674 [0.00332, 0.01027]  top-1 0.9141  cross-entropy 7.3941
+  t 0.3  a -1.00   L 0.00206 [0.00105, 0.00329]  top-1 0.9505  cross-entropy 7.3853
+  t 0.3  a -0.75   L 0.00245 [0.00109, 0.00365]  top-1 0.9466  cross-entropy 7.3912
+  t 0.3  a -0.50   L 0.00360 [0.00141, 0.00478]  top-1 0.9479  cross-entropy 7.3961
+  t 0.3  a -0.25   L 0.00660 [0.00255, 0.00908]  top-1 0.9245  cross-entropy 7.3995
+  t 0.3  a +0.00   L 0.01736 [0.00722, 0.02418]  top-1 0.8685  cross-entropy 7.4046
+  t 0.3  a +0.25   L 0.08221 [0.03585, 0.13974]  top-1 0.7409  cross-entropy 7.4294
+  t 1    a -1.00   L 0.02611 [0.01340, 0.04136]  top-1 0.8359  cross-entropy 7.3916
+  t 1    a -0.75   L 0.03196 [0.01407, 0.04737]  top-1 0.8398  cross-entropy 7.4167
+  t 1    a -0.50   L 0.05044 [0.01950, 0.06669]  top-1 0.8060  cross-entropy 7.4408
+  t 1    a -0.25   L 0.10733 [0.04033, 0.14115]  top-1 0.7292  cross-entropy 7.4657
+  t 1    a +0.00   L 0.37464 [0.13915, 0.62903]  top-1 0.5521  cross-entropy 7.5160
+  t 1    a +0.25   L 1.42847 [0.59835, 2.59867]  top-1 0.3424  cross-entropy 7.4473
+RELATIVE HIDDEN ERROR |h - h*| / |h*|, median over positions 1 to T - 1, then mean over windows: after block 6; after block 13; after block 20; last state
+  REAL             0.19419 [0.17559, 0.20915]  0.27439 [0.23304, 0.30767]  0.26839 [0.24611, 0.29164]  0.30729 [0.24967, 0.38522]
+  t 0.03 a -1.00   0.00381 [0.00357, 0.00417]  0.00417 [0.00390, 0.00454]  0.00422 [0.00413, 0.00430]  0.00450 [0.00411, 0.00484]
+  t 0.03 a -0.75   0.00399 [0.00380, 0.00438]  0.00444 [0.00416, 0.00494]  0.00434 [0.00433, 0.00436]  0.00473 [0.00434, 0.00502]
+  t 0.03 a -0.50   0.00432 [0.00401, 0.00471]  0.00495 [0.00460, 0.00557]  0.00470 [0.00467, 0.00473]  0.00523 [0.00473, 0.00561]
+  t 0.03 a -0.25   0.00487 [0.00439, 0.00526]  0.00599 [0.00537, 0.00677]  0.00556 [0.00544, 0.00563]  0.00627 [0.00548, 0.00713]
+  t 0.03 a +0.00   0.00586 [0.00534, 0.00619]  0.00824 [0.00693, 0.00952]  0.00791 [0.00715, 0.00840]  0.00882 [0.00734, 0.01104]
+  t 0.03 a +0.25   0.00786 [0.00753, 0.00815]  0.01400 [0.01100, 0.01741]  0.01483 [0.01302, 0.01593]  0.01679 [0.01391, 0.02208]
+  t 0.1  a -1.00   0.01271 [0.01191, 0.01390]  0.01389 [0.01301, 0.01514]  0.01406 [0.01376, 0.01434]  0.01499 [0.01371, 0.01612]
+  t 0.1  a -0.75   0.01333 [0.01268, 0.01460]  0.01480 [0.01386, 0.01649]  0.01449 [0.01446, 0.01454]  0.01579 [0.01447, 0.01676]
+  t 0.1  a -0.50   0.01443 [0.01340, 0.01574]  0.01656 [0.01537, 0.01862]  0.01569 [0.01560, 0.01579]  0.01749 [0.01582, 0.01877]
+  t 0.1  a -0.25   0.01630 [0.01468, 0.01759]  0.02010 [0.01798, 0.02272]  0.01868 [0.01822, 0.01892]  0.02106 [0.01838, 0.02398]
+  t 0.1  a +0.00   0.01967 [0.01791, 0.02079]  0.02786 [0.02335, 0.03221]  0.02680 [0.02414, 0.02860]  0.02996 [0.02484, 0.03763]
+  t 0.1  a +0.25   0.02649 [0.02539, 0.02751]  0.04782 [0.03741, 0.05956]  0.05093 [0.04465, 0.05520]  0.05810 [0.04773, 0.07710]
+  t 0.3  a -1.00   0.03813 [0.03573, 0.04170]  0.04166 [0.03904, 0.04543]  0.04218 [0.04127, 0.04303]  0.04496 [0.04114, 0.04836]
+  t 0.3  a -0.75   0.04006 [0.03812, 0.04388]  0.04452 [0.04169, 0.04963]  0.04359 [0.04350, 0.04375]  0.04753 [0.04354, 0.05042]
+  t 0.3  a -0.50   0.04356 [0.04041, 0.04746]  0.05010 [0.04644, 0.05632]  0.04749 [0.04718, 0.04777]  0.05294 [0.04783, 0.05684]
+  t 0.3  a -0.25   0.04948 [0.04448, 0.05332]  0.06146 [0.05478, 0.06956]  0.05728 [0.05564, 0.05814]  0.06461 [0.05618, 0.07394]
+  t 0.3  a +0.00   0.06027 [0.05482, 0.06395]  0.08713 [0.07240, 0.10083]  0.08472 [0.07559, 0.09139]  0.09513 [0.07794, 0.12100]
+  t 0.3  a +0.25   0.08209 [0.07856, 0.08573]  0.15418 [0.11887, 0.19197]  0.16674 [0.14461, 0.18587]  0.19520 [0.15562, 0.26641]
+  t 1    a -1.00   0.12709 [0.11911, 0.13899]  0.13887 [0.13012, 0.15142]  0.14059 [0.13756, 0.14345]  0.14986 [0.13713, 0.16120]
+  t 1    a -0.75   0.13462 [0.12808, 0.14752]  0.15011 [0.14037, 0.16761]  0.14694 [0.14667, 0.14745]  0.16035 [0.14668, 0.17014]
+  t 1    a -0.50   0.14857 [0.13755, 0.16167]  0.17247 [0.15894, 0.19478]  0.16382 [0.16279, 0.16451]  0.18283 [0.16442, 0.19697]
+  t 1    a -0.25   0.17237 [0.15400, 0.18450]  0.22115 [0.19391, 0.25059]  0.20919 [0.19926, 0.21538]  0.23645 [0.20168, 0.27637]
+  t 1    a +0.00   0.21654 [0.19589, 0.23377]  0.34073 [0.27223, 0.39378]  0.34594 [0.29582, 0.39537]  0.40234 [0.31074, 0.54431]
+  t 1    a +0.25   0.30622 [0.29448, 0.32624]  0.64681 [0.48130, 0.78377]  0.71796 [0.62190, 0.85111]  0.89968 [0.67881, 1.26149]
+GROWTH, last state over the state after block 6, ratio of means
+  t 0.03 a -1.00: 1.18  a -0.75: 1.18  a -0.50: 1.21  a -0.25: 1.29  a +0.00: 1.51  a +0.25: 2.14
+  t 0.1  a -1.00: 1.18  a -0.75: 1.18  a -0.50: 1.21  a -0.25: 1.29  a +0.00: 1.52  a +0.25: 2.19
+  t 0.3  a -1.00: 1.18  a -0.75: 1.19  a -0.50: 1.22  a -0.25: 1.31  a +0.00: 1.58  a +0.25: 2.38
+  t 1    a -1.00: 1.18  a -0.75: 1.19  a -0.50: 1.23  a -0.25: 1.37  a +0.00: 1.86  a +0.25: 2.94
+R(t) = value at a = 0 minus value at a = -1. Above 0: the original response hurts. Then R(t) over the value at a = -1
+  loss, nat                          t 0.03 +0.00012 [+0.00005, +0.00016]  above 0 on 3 of 3  relative +5.98775 [+4.71264, +8.89999]  separated
+  loss, nat                          t 0.1  +0.00139 [+0.00058, +0.00182]  above 0 on 3 of 3  relative +6.31614 [+5.07784, +9.20938]  separated
+  loss, nat                          t 0.3  +0.01530 [+0.00617, +0.02089]  above 0 on 3 of 3  relative +7.41123 [+5.85151, +10.19661]  separated
+  loss, nat                          t 1    +0.34854 [+0.12574, +0.58767]  above 0 on 3 of 3  relative +13.35041 [+9.38050, +14.20878]  separated
+  relative hidden error, last state  t 0.03 +0.00433 [+0.00323, +0.00620]  above 0 on 3 of 3  relative +0.96280 [+0.78299, +1.28252]  separated
+  relative hidden error, last state  t 0.1  +0.01498 [+0.01112, +0.02151]  above 0 on 3 of 3  relative +0.99933 [+0.81109, +1.33460]  separated
+  relative hidden error, last state  t 0.3  +0.05017 [+0.03680, +0.07264]  above 0 on 3 of 3  relative +1.11591 [+0.89452, +1.50213]  separated
+  relative hidden error, last state  t 1    +0.25248 [+0.17361, +0.38311]  above 0 on 3 of 3  relative +1.68476 [+1.26602, +2.37660]  separated
+IS THE LOSS QUADRATIC IN THE DOSE: L / t^2 at the four doses, then [L(.1) / .1^2] / [L(.03) / .03^2], 1 if quadratic
+  a -1.00    0.0218     0.0221     0.0229     0.0261   ratio 1.01308 [1.01182, 1.01480]
+  a -0.75    0.0256     0.0260     0.0272     0.0320   ratio 1.01604 [1.01429, 1.01782]
+  a -0.50    0.0368     0.0376     0.0400     0.0504   ratio 1.02183 [1.01888, 1.02366]
+  a -0.25    0.0643     0.0665     0.0734     0.1073   ratio 1.03374 [1.03128, 1.03624]
+  a +0.00    0.1523     0.1616     0.1929     0.3746   ratio 1.06069 [1.04652, 1.07725]
+  a +0.25    0.6055     0.6737     0.9135     1.4285   ratio 1.11260 [1.06899, 1.15734]
+VERDICTS
+  T1  at full dose the original response hurts   (loss, nat): R(1)   +0.34854 [+0.12574, +0.58767]: HOLDS
+  T2  at dose .03 the original response helps      (loss, nat): R(.03) +0.00012 [+0.00005, +0.00016]: KILLED
+  T1h at full dose the original response hurts   (relative hidden error, last state): R(1)   +0.25248 [+0.17361, +0.38311]: HOLDS
+  T2h at dose .03 the original response helps      (relative hidden error, last state): R(.03) +0.00433 [+0.00323, +0.00620]: KILLED
+  T3  L(1, a) increases with a: HOLDS. Lowest loss at a = -1.00. Steps: -1.00 to -0.75: +0.00585 [+0.00066, +0.01089]; -0.75 to -0.50: +0.01848 [+0.00543, +0.03069]; -0.50 to -0.25: +0.05689 [+0.02084, +0.07538]; -0.25 to +0.00: +0.26731 [+0.09882, +0.48788]; +0.00 to +0.25: +1.05383 [+0.45920, +1.96965]
+REPORTED, no verdict. The a of the lowest value by dose, among the finite ones, and the share of the 4,000 resamplings where it stays the lowest
+  loss, nat                          t 0.03 a = -1.00 (1.00) at the edge of the family
+  loss, nat                          t 0.1  a = -1.00 (1.00) at the edge of the family
+  loss, nat                          t 0.3  a = -1.00 (1.00) at the edge of the family
+  loss, nat                          t 1    a = -1.00 (1.00) at the edge of the family
+  relative hidden error, last state  t 0.03 a = -1.00 (1.00) at the edge of the family
+  relative hidden error, last state  t 0.1  a = -1.00 (1.00) at the edge of the family
+  relative hidden error, last state  t 0.3  a = -1.00 (1.00) at the edge of the family
+  relative hidden error, last state  t 1    a = -1.00 (1.00) at the edge of the family
+  loss, nat: the point estimate of R does not change sign between the measured doses
+  relative hidden error, last state: the point estimate of R does not change sign between the measured doses
+[   25] ok   run and reader end to end; shapes {'kl': (3, 25, 256), 'herr': (3, 25, 4, 1023), 'ident': (3, 4)}
+[   25] ok   a = -1: hidden error over t is the same at the four doses, spread 5.6e-06
+[   27] window 0 2 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 2.0e-07, networks not finite 0
+[   27] ok   fixed.npz moved by .001 nat on window 1: window 1: REAL is 1.00e-03 nat off F/fixed.npz. Nothing is written
+[   27] ok   check_seal without a seal: NOT SEALED: LINES.md is missing
+ALL OK

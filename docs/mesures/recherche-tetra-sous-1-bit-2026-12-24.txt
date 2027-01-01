@@ -1,0 +1,257 @@
+A TETRA CODE UNDER 1 BIT A WEIGHT: WHAT ONE NIGHT ON A CPU ESTABLISHES (2026-12-23 to 2026-12-24)
+=================================================================================================
+Nature: exploratory study, $0, NOT preregistered (no .ots). One cloud container, 4 cores, 15 GB, no GPU. No paid job.
+        Nothing here is a served object or a published score, and no figure of this note may be cited outside it
+        before a preregistered rerun at the repository's protocol.
+Read:   docs/CERVEAU.md (Q4, Q5, Q17 to Q20, Q24, Q31, C1 to C10), docs/ETAT.md §2, §3, §6, docs/ROADMAP-QUALITY.md,
+        docs/how-it-works.md §7, ops/sections/README.md, llvq-llm/src/matquant.rs, the draft prereg
+        proofs/preregistration-leech-sous-2-bits-2026-11-29-DRAFT.md on branch claude/fervent-galileo-d37un0, and the
+        full text of nine papers, listed in §8.
+Scope:  the operator's two ideas of 2026-12-23. Idea 1: a short training that prepares a model for quantization.
+        Idea 2: let Tetra hold under 1 bit a weight by writing a matrix as a product of two matrices whose entries
+        are Tetra code words, where the published methods use binary factors.
+Code:   llvq-search/src/tetra/narrow.rs and the matquant arms tetrak0 to tetrak10 (commit 7840e81c), ops/sub1bit/.
+Labels: *measured* (a run of tonight, its command in §9), *computed* (arithmetic on measured inputs), *estimated*
+        (judgement), *reported* (a paper, arXiv number given, full text read 2026-12-23).
+Models: Qwen3-1.7B for the single-matrix measurements (its layer 13), Qwen/Qwen3-0.6B-Base at revision da87bfb6 for the
+        end-to-end ones, the checkpoint NanoQuant and ShamAN-Q report on. Rates are bits a weight over the 196
+        projections, side information included; the embedding is left in full precision and billed apart.
+
+THE ANSWER
+----------
+A Tetra code under 1 bit a weight exists and runs end to end, and it does not yet give a usable model. On
+Qwen3-0.6B-Base a product of two matrices coded with 44-bit Tetra words holds all 196 projections at 0.988 b/w, 1.906
+b/param for the whole model, and reads a perplexity of 69.39 where the original reads 12.27 (*measured*, 20 windows,
+one seed). The direct narrow word at the same rate reads 16,323 and the product without training 549.5. NanoQuant and
+ShamAN-Q report 27.56 and 22.96 on the same checkpoint at 1 bit with binary factors (*reported*); NanoQuant spends
+about 35 times the training in each block. Idea 2 is what makes the format hold, by a factor 30 before any training;
+idea 1, in the form of training during and after the code, recovers a further factor 7.9. What the night does not
+establish is that this format matches the published ones at equal training, anything on a larger model, or a second
+seed.
+
+1. A FAMILY OF TETRA WORDS FROM 14 TO 47 BITS
+---------------------------------------------
+Tetra narrows without a new lattice or a new table. The served word spends 33 of its 48 bits on three 11-bit ranks
+into one sorted table; keeping the first 2^k rows of that table for each rank gives a word of 14 + 3k bits on the
+same 24 weights, which is 0.58 b/w at k = 0, 0.71 at k = 1, 0.96 at k = 3, 1.46 at k = 7 and 1.83 at k = 10. The
+encoder is exact (it searches the narrowed set, it does not truncate a served word) and runs at 77,000 to 125,000
+blocks a second and a core for k <= 7 (*measured*, Rust, one thread), against 2,328 for the served encoder.
+Two things change against the served word. The gain bit does not pay below k = 7, so the narrow words carry none and
+a matrix is rebuilt as c x row scale x point with one least-squares constant c a matrix. And the decoder is not
+unchanged: section 2 of the word ranks two classes together and its split constant depends on k (1, 1, 1, 1, 8, 24,
+29, 56, 155, 216, 499 for k = 0 to 10, 1240 at k = 11), so a kernel for a narrow word needs that constant and the
+narrower fields.
+
+  Gaussian source, mean squared error a dimension, no gain bit (*measured*, exact search, ops/sub1bit/tetra_k_gauss.py;
+  the gate is k = 11, which reproduces the served 0.0851 with its gain bit):
+
+    k      0      1      2      3      4      5      6      7      9      11
+    bits   14     17     20     23     26     29     32     35     41     47
+    MSE    .5564  .4925  .4168  .3306  .2879  .2371  .2018  .1709  .1224  .0887
+
+Every member sits 0.96 to 1.27 dB above the Shannon bound of its rate (*computed*). The code itself is therefore not
+what fails under 1 bit: at 0.96 b/w a Gaussian block keeps 67 % of its energy, where 2 b/w keeps 91 %.
+
+2. NO CODE OF ONE MATRIX REACHES THE 2-BIT ERROR AT 0.75 BIT
+------------------------------------------------------------
+The bound says that a better code alone cannot do it. For each matrix of layer 13 the reverse water-filling bound
+was computed on the energies the calibration activations give to each direction (Gaussian row model). At 0.75 b/w the
+bound on the activation-weighted relative error is .030 for q, .024 for k, .066 for v, .093 for o, .050 for gate,
+.118 for up and .152 for down; at 2.0 b/w it is .0052, .0043, .0113, .0162, .0087, .0206 and .0260 (*computed*).
+The best any single-matrix code can do at 0.75 b/w is thus about six times the error of an ideal 2-bit code and 2.7
+to 3.4 times the error Tetra reaches today at 2 bits (.0090, .0077, .0197, .0346, .0154, .0362, .0536,
+*measured* with the noise model). What survives of the model under 1 bit must come from the other matrices
+compensating, which means training against the original model's outputs. This is the place of idea 1.
+
+3. THE PRODUCT OF TWO TETRA-CODED MATRICES, ONE MATRIX AT A TIME
+---------------------------------------------------------------
+The product helps on attention and not on the MLP, and Tetra factors match binary factors. On layer 13 of Qwen3-1.7B
+at 0.75 b/w, activation-weighted relative error on held-out activations (*measured*; Tetra and the direct code
+through the noise model of §1's distortions, binary factors with their real signs after LB-ADMM, GPTQ and a
+sign-descent polish):
+
+    type    direct 2.0   direct 0.75   product, Tetra factors   product, binary factors
+    q       .0090        .0697         .0386                    .0398
+    k       .0077        .0642         .0467                    .0453
+    v       .0197        .1526         .1243                    .1278
+    o       .0346        .2359         .1687                    .1954
+    gate    .0154        .1004         .0791                    .0881
+    up      .0362        .2294         .1952                    .2084
+    down    .0536        .3278         .3318                    .3422
+
+The product gains 1.4 to 2.6 dB over the direct code on q, k and o, 0 to 1 dB on v, gate and up, nothing on down.
+Tetra factors stand within 0.1 to 0.6 dB of binary ones, ahead on six types of seven. The reason the product helps
+at all is that these matrices are far from Gaussian under their activations: a random Gaussian matrix keeps only 50 %
+of its energy in the ranks a 0.75 b/w factor code can afford, below the 60 % the product needs to beat the direct
+code (*computed*). Layers 0 and 27 and the budgets 1.0 and 0.55 were not run.
+
+4. BAND ALLOCATION, THE OTHER WAY TO SPEND UNDER 1 BIT
+------------------------------------------------------
+Giving each block position its own word width from the family of §1 gains about 1 dB at 0.75 b/w and 0.4 dB at 1.0,
+no more. In the matrix's own activation eigenbasis, which no decoder gets for free, the allocation reaches .039 for q,
+.031 for k, .085 for v, .142 for o, .073 for gate, .170 for up and .242 for down at 0.75 b/w (*measured*, noise
+model). With a basis the run time can afford, an incoherent rotation and widths set by the pivots of the GPTQ
+factor, it reaches .0554, .0484, .1207, .1822, .0914 and .2136 for the first six. A rotation shared by the whole
+residual stream does no better (.0651, .0480, .1299 for q, k, v; .0935 and .2222 for gate and up), and a basis per
+head pair gives .1591 on o. This is the staged Tetra of 2026-12-07 measured at last: real, small, and behind the
+product on attention.
+
+5. WITHOUT TRAINING THE WHOLE MODEL COLLAPSES AT 1 BIT, AND THE PRODUCT COLLAPSES THIRTY TIMES LESS
+------------------------------------------------------------------------------------------------
+On Qwen3-0.6B-Base the 196 projections were coded block after block, each block calibrated on the output of the
+coded blocks before it, with the real Tetra-k words of the Rust encoder and no training. Perplexity on 20 windows of
+2,048 tokens of WikiText-2 test, where the original model reads 12.27 (*measured*, 16 calibration windows, seed 0):
+
+    code                           b/w, projections   b/param, whole model   perplexity
+    Tetra-10 direct                1.857              2.549                  38.02
+    Tetra-3 direct                 0.977              1.898                  16,323
+    product, Tetra-10 factors      0.986              1.905                  549.5
+
+The b/param column bills the tied embedding, 26 % of the parameters, at 4.5 bits as the served files do; at 16 bits
+the three lines read 5.550, 4.900 and 4.906. The product is 30 times better than the direct code at the same rate and
+is still unusable. NanoQuant reports the same order for its own starting point, 206 on the 8B before any block
+reconstruction (§8), so 549 on a model 13 times smaller is where such a method starts and not a verdict on the code.
+
+6. TRAINING INSIDE EACH BLOCK, THEN THE SCALES OF THE WHOLE MODEL
+-----------------------------------------------------------------
+Training against the original model took the product from 549 to 69.39 at 0.988 b/w, on a CPU, with about 60,000
+tokens of calibration text. That is 5.65 times the original perplexity, where NanoQuant reports 2.18 times and
+ShamAN-Q 1.81 times on the same checkpoint at 1 bit, with binary factors and, for NanoQuant, 2,048 window passes
+a block where this note spends 56.
+Three stages were built and measured in turn.
+
+Compensation inside a block. Each block is trained to reproduce the original block's output from the stream the
+coded blocks deliver. Its float weights first absorb the error that arrives (8 steps), then its matrices are coded in
+four stages (q, k, v; o; gate, up; down), and after each stage the matrices still in floats, and one scale a row and
+a column of the coded ones, are trained for 12 steps. This is 56 steps a block, one window of 2,048 tokens a step, on
+30 training windows, where NanoQuant spends 8 epochs of 128 windows on each of its three stages. On two blocks of
+Tetra-3 direct the stage alone moves perplexity from 34.87 to 19.11, and scales alone to 23.46 (*measured*, 8
+windows, original 11.01).
+
+The first position. The state of position 0 carries 97 to 99 % of the energy of the residual stream from block 2 on
+(*measured*, one window), and a loss that ignores it loses it: with every position weighted by its own energy the
+first position was wrong by 80 % from block 2 to the end, and on 4 blocks the perplexity was 38.46 against 26.30 for
+the plain mean (*measured*, 8 windows, Tetra-3 direct). The error is born entering block 2, where thirty windows
+give thirty examples of a first token. Position 0 depends on its token alone, so sequences of one token give exact
+examples at no cost. With 512 of them the held-out first-position error at block 2 falls from 0.36 to 0.005 once the
+block's float weights have trained on them, and the 4-block perplexity from 29.44 to 21.80 (*measured*, 8 windows).
+On the whole model the gain is smaller than on four blocks: 126.0 without, 120.1 with 2,048 of them, the
+first-position error held at 1.5 % against about 40 %.
+
+The scales of the whole model. With the codes frozen, one scale a row and a column of every matrix and the norm
+weights are trained on the Kullback-Leibler divergence to the original model's logits, on windows of 512 tokens cut
+from the calibration windows. The scales fold into those already billed, so the stage adds no bit. It is the largest
+single step of the night after compensation.
+
+  Qwen3-0.6B-Base, product of Tetra-10 factors on all 196 projections unless said, 20 windows, original 12.27
+  (*measured*, seed 0, 32 calibration windows of which 2 held out):
+
+    run                                                     b/w     b/param   perplexity   ratio
+    no training (16 calibration windows)                    0.986   1.905     549.5        44.8
+    1  compensation                                         0.988   1.906     126.0        10.3
+    1  + global scales, 64 steps on 64 windows              0.988   1.906     71.02        5.79
+    A  compensation + first position                        0.988   1.906     120.1        9.78
+    A  + global scales, 64 steps on 64 windows              0.988   1.906     69.39        5.65
+    B  as A, bits moved across matrix types                 0.971   1.894     117.2        9.55
+
+Moving bits across matrix types changes the matrix errors and not the perplexity. Under a uniform budget the
+activation-weighted error of v averages 0.128 and that of down 0.099, where gate stays at 0.020 and q, k at 0.024 and
+0.031 (*measured*, run A). v is 6.7 % of the projection weights and gate 20 %, so run B moved bits from gate, q and k
+to v, up and down: q and k as products at 0.75 b/w, gate at 0.6, o at 1.0, up at 1.2, v as Tetra-10 direct, down as
+Tetra-4 direct. The errors came out nearly level (q .033, k .042, v .041, o .077, gate .032, up .062, down .065) and
+the perplexity is the same, 117.2 against 120.1, inside the 8 to 12 % seed spread measured earlier on this bench.
+The reason shows in the stream: outside position 0, the held-out error of a block's output settles at 0.23 from
+block 3 on in both runs. In block 0 the attention path decides it: with v at 1 b/w the error after q, k, v is 0.152,
+with v at 1.86 b/w it is 0.046 and then o, still at 1 b/w, takes it to 0.157.
+
+The first blocks decide more than the matrix types do. On a 4-block test with the first position trained (8
+windows, original 11.01, 8 calibration windows), four blocks as products at 1 b/w read 21.80; with blocks 0 to 2 as
+served Tetra words and block 3 as a product they read 12.77, at 1.767 b/w over the four blocks. Block 3 fed by that
+nearly clean stream leaves a held-out error of 0.140 outside position 0, where it leaves 0.235 when the three before
+it are at 1 b/w (*measured*). Three blocks at 2.03 b/w cost 0.11 b/w on the whole model, which products at 0.86 b/w
+on the other 25 would repay (*computed*). That full run was not made.
+
+Binary factors under the same training do worse on this bench, which says little about the published methods.
+The same 4-block test with binary factors at 1.9 times the rank, three scale vectors and this repository's LB-ADMM
+initialisation reads 49.76 at 1.027 b/w, against 21.80 at 0.988 for Tetra factors (*measured*, 8 windows, one
+seed). The binary arm is not NanoQuant's code and runs 100 ADMM iterations a matrix where they run 400, so the gap
+measures this bench's binary arm and not theirs.
+
+What did not work. Training the code words themselves through a straight-through estimator with periodic
+re-projection moved the held-out error of block 0 from 0.2503 to 0.2453 in 6 rounds of 8 steps (*measured*), where
+compensation reaches about 0.20 at a tenth of the cost. A plain nearest-word projection loses the gain of the GPTQ
+feedback at once (0.20 to 0.37), so the projection has to be the GPTQ pass itself, which is slow. Closed at this
+budget; its code was not kept in the repository.
+
+7. WHERE THIS LEAVES THE TWO IDEAS
+----------------------------------
+Idea 2 holds as a format and is not yet a result. A product of two Tetra-coded matrices is the right way to take
+Tetra under 1 bit: it beats the direct narrow word by a factor 30 in perplexity before training, it leaves each
+factor at 1.83 b/w where the lattice code and GPTQ both work, and a matvec through it decodes about 0.54 weight per
+weight of the matrix, half the bytes of the served 2-bit kernel (*computed* from the rank; no kernel was written or
+timed). What the night does not show is an advantage of Tetra factors over binary factors at equal training: per
+matrix they are within 0.6 dB (§3), and the published binary methods stand at 27.56 and 22.96 on this checkpoint
+where this note reaches 69.39 with a thirty-fifth of the block training.
+
+Idea 1 is where the quality is, in the form measured here, which is training after and around the code and not a
+preparation of the model before it. Of the factor 44.8 lost without training, compensation and the scales recover a
+factor 7.9. A preparation in the sense of the working note, a short training of the full-precision model that
+makes it tolerate the code, was not tested: the nearest thing measured is the 8 float steps at the head of each
+block, which lower the incoming error by about 5 %.
+
+What stands between 69.39 and a usable model is training budget first, then the early blocks. Three leads, in the
+order the evidence ranks them (*estimated*): the block stage at the published budget (128 windows, 8 epochs), which
+needs a GPU; more rate for the attention path of the first blocks, since block 0 alone sets the stream error; and a
+scale a rank of each product, which the global stage could train at 0.004 b/w and which the stored reconstruction
+does not expose today. None of the three was run. The bar for the project's goal has not moved: a 14B at 1 bit
+is worth serving only if it beats the sealed 8B at 2.7 b/param, which it ties at about 1.22 times its own
+full-precision perplexity (*computed* on 2026-12-23 from the published scores, not derived again here), and the
+best ratios NanoQuant publishes at 1 bit are 1.78 on the 8B (12.47 for 7.00) and 1.71 on the 14B (10.92 for 6.37;
+*reported*).
+
+8. PRIOR ART, AS READ IN FULL TEXT
+----------------------------------
+The papers the working note cites exist and say the following (*reported*). NanoQuant (arXiv 2602.06694):
+low-rank binary factors, LB-ADMM initialisation, block reconstruction, then scale-only distillation; on
+Qwen3-0.6B-Base, WikiText-2 perplexity 27.56 at 1.0 bit, 33.79 at 0.8 and 52.94 at 0.55 for 12.66 in full precision;
+its 17.06 at 0.55 bit is the 14B, the 8B is 20.04. Its Table 6, on Qwen3-8B-Base at 1 bit, is the figure that matters
+here: 206.03 with the initialisation alone, 15.07 with error mitigation, 13.58 with factor refinement added, 12.47
+after model reconstruction. Its Table 9: 14.16 with 32 calibration samples against 10.56 with 128 on Llama-2-7B. On
+the same 0.6B column its table gives the binary methods without factors: BiLLM 3,170 at 2.88 effective bits, STBLLM
+329.8 at 4.13, ARB-LLM 129.5 at 2.51 and HBLLM 78.58 at 3.25. ShamAN-Q (2609.38521): 22.96, 27.51 and 38.80 on the
+same 0.6B at 1.0, 0.8 and 0.55. LittleBit (2506.13771): 10.47 at 0.55 bit on Llama-2-7B, with training on the order of
+100 M tokens. GLVQ (2510.20984): learned grouped lattices, 7.83 on Llama-2-7B at 1 bit, so a lattice code at 1 bit
+exists already. BTC-LLM (2506.12040): 0.8 bit as 16 index bits for 20 weights plus 3.4 % of codebook. GPTAQ
+(2504.02692): W2A16 from 23.2 to 13.4 by correcting for the quantized inputs. CALDERA (2405.18886): Q + LR with
+low-precision factors. Not read in full: E8-QAT (2610.27699). What no paper read does: factors coded on a fixed
+lattice word, and a family of fixed-width words on Λ24 from 0.58 to 2 b/w.
+
+9. COMMANDS
+-----------
+All from the repository root, Python 3.12 with torch, transformers, numpy, scipy, safetensors and pyarrow, matquant
+built by `cargo build --release -p llvq-llm --features fast-linalg --bin matquant`. S = ops/sub1bit/sandbox.py
+--cache <cache> --fp-ppl --eval-windows 20.
+
+    §1    python ops/sub1bit/tetra_k_gauss.py
+    §3    python ops/sub1bit/collect_hessians.py, then ops/sub1bit/factor_duel.py --only L13_q,... --admm-iters 50
+    §5    S --calib 16 --spec "*=mq:tetrak10:pad"   |  "*=mq:tetrak3:pad"  |  "*=lr:1.0:mq:tetrak10:44"
+    §6 1  S --calib 32 --holdout 2 --loss-windows 2 --train comp --loss both --steps0 8 --steps 12 --save-recon
+            --spec "*=lr:1.0:mq:tetrak10:44"            (run from a copy of sandbox.py made before --firsts)
+    §6 A  the same with --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 (the window term is then the token loss
+            on positions 1 onward)
+    §6 B  as A with --spec "q=lr:0.75:mq:tetrak10:44,k=lr:0.75:mq:tetrak10:44,v=mq:tetrak10:pad,
+            o=lr:1.0:mq:tetrak10:44,gate=lr:0.6:mq:tetrak10:44,up=lr:1.2:mq:tetrak10:44,down=mq:tetrak4:pad"
+    §6    python ops/sub1bit/global_tune.py --cache <cache> --eval-windows 20 --recon <run>/recon --out <dir>
+            (defaults for both runs; an attempt with --windows 128 --steps 128 on run A, started beside two other
+            jobs, was stopped after 43 minutes without a line of log)
+    §6    the 4-block tests: S with --blocks 4 --calib 8 --holdout 2 --loss-windows 2 --eval-windows 8 --train comp
+            --loss both --steps0 8 --steps 12 --firsts 512, and --spec "*=lr:1.0:mq:tetrak10:44" alone, with
+            --spec-blocks "0-2:*=mq:tetra:pad", or --spec "*=bin:1.0:admm"
+
+The logs and result.json files of §5 and §6 are in recherche-tetra-sous-1-bit-2026-12-24-brut/. Not kept: the coded
+projections, the logs of §3 and of the two-block tests, the straight-through code, and §2 and §4's scripts (bands,
+bound), which were one-off numpy files on the Hessians of §3. Gates run: the sandbox's selftest, its `mq:identity` arm
+equal to the original perplexity, `--train none` and `--train comp` bit for bit before and after the `--firsts` change
+(47.483223 and 38.576230), global_tune's reload in sandbox.py (17.079870 both). Not run: the full release suite after
+commit 7840e81c, a second seed for any training result, `--spec-blocks` beyond the one 4-block test of §6. Related
+claims of docs/CERVEAU.md, none edited: C8 and Q31 (a second word on the residual). Total spent: $0.

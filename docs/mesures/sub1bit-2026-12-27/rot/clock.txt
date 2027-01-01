@@ -1,0 +1,11 @@
+Sun Dec 27 14:51:54 CET 2026 start
+Sun Dec 27 15:03:43 CET 2026 PREDICT-R.md frozen (37bb68c9c215b8f6); no transformed joint computed before this line
+Sun Dec 27 15:33:24 CET 2026 first transformed joint read (r3)
+Sun Dec 27 15:52:22 CET 2026 results written
+Sun Dec 27 16:00:02 CET 2026 PREDICT-E.md frozen (appended to PREDICT.sha256); beyond the R0 check nothing of part 1 computed
+Sun Dec 27 16:06:52 CET 2026 first number of part 1 read (0.6B r3)
+Sun Dec 27 16:31:45 CET 2026 SmolLM2 fits done (r3, one1), identity gate only; no transformed number read
+Sun Dec 27 16:37:34 CET 2026 SmolLM2 transformed numbers read
+Sun Dec 27 16:55:44 CET 2026 PREDICT-F.md frozen (appended to PREDICT.sha256); beyond the gate nothing of part 3 computed
+Sun Dec 27 17:02:08 CET 2026 first number of part 3 read (r3)
+Sun Dec 27 17:13:50 CET 2026 RESULTS-F.md written

@@ -1,0 +1,24 @@
+Wed Dec 30 09:45:36 CET 2026
+ 9:45  up 41 days,  3:07, 1 user, load averages: 7.50 6.41 4.13
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 800.64it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3177.90it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  111] rd-A o s 0.125 windows 4 of 16
+[  203] rd-A o s 0.125 windows 8 of 16
+[  296] rd-A o s 0.125 windows 12 of 16
+[  389] rd-A o s 0.125 windows 16 of 16
+[  598] rd-A o s 0.25 windows 4 of 16
+[  807] rd-A o s 0.25 windows 8 of 16
+[ 1014] rd-A o s 0.25 windows 12 of 16
+[ 1220] rd-A o s 0.25 windows 16 of 16
+[ 1425] rd-A o s 0.5 windows 4 of 16
+[ 1634] rd-A o s 0.5 windows 8 of 16
+[ 1864] rd-A o s 0.5 windows 12 of 16
+[ 2089] rd-A o s 0.5 windows 16 of 16
+[ 2123] rd-A o s 0.75 windows 4 of 16
+[ 2158] rd-A o s 0.75 windows 8 of 16
+[ 2193] rd-A o s 0.75 windows 12 of 16
+[ 2228] rd-A o s 0.75 windows 16 of 16
+[ 2228] DONE rd-A
+rc=0 Wed Dec 30 10:22:49 CET 2026

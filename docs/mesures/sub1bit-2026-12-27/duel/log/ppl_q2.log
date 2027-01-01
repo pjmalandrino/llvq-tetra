@@ -1,0 +1,11 @@
+Sun Dec 27 06:13:09 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1067.80it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3667.42it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   29] q original 13.523
+[   48] PPL q r3x1.0 65.987
+[   67] PPL q g3i1 27.327
+[   86] PPL q g3s1 23.331
+[  104] PPL q r4x1.0 16.985
+rc=0 Sun Dec 27 06:14:59 CET 2026

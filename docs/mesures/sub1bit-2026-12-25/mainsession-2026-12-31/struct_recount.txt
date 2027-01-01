@@ -1,0 +1,39 @@
+kl (16, 5, 6, 256) finite True | checks worst 1.0911880963249132e-06
+
+full: L_REAL 2.556  L_FS 7.249
+  CUT    L 2.776  rel +0.086 [+0.059, +0.112] PREDICTS  phi +0.953  D/D_FS +0.193 [+0.180, +0.207]
+  REFIT  L 3.318  rel +0.298 [+0.279, +0.317] PARTIAL   phi +0.838  D/D_FS +0.133 [+0.126, +0.139]
+  CUT_g  L 2.294  rel -0.103 [-0.119, -0.087] PREDICTS  phi +1.056  D/D_FS +0.188 [+0.178, +0.198]
+  RECON  L 8.692  rel +2.401 [+2.278, +2.526] FAILS     phi -0.308  D/D_FS +1.616 [+1.568, +1.664]
+  FS - CUT 4.473, FS - RECON -1.443, sum 3.030, FS - REAL 4.693
+
+attn: L_REAL 1.323  L_FS 2.781
+  CUT    L 1.493  rel +0.128 [+0.106, +0.149] PREDICTS  phi +0.884  D/D_FS +0.178 [+0.168, +0.190]
+  REFIT  L 1.565  rel +0.182 [+0.159, +0.203] PARTIAL   phi +0.835  D/D_FS +0.151 [+0.144, +0.159]
+  CUT_g  L 1.291  rel -0.025 [-0.041, -0.009] PREDICTS  phi +1.023  D/D_FS +0.149 [+0.139, +0.161]
+  RECON  L 2.730  rel +1.063 [+0.991, +1.134] FAILS     phi +0.035  D/D_FS +0.949 [+0.924, +0.975]
+  FS - CUT 1.288, FS - RECON 0.051, sum 1.339, FS - REAL 1.458
+
+mlp: L_REAL 1.470  L_FS 3.946
+  CUT    L 1.430  rel -0.028 [-0.045, -0.007] PREDICTS  phi +1.016  D/D_FS +0.223 [+0.202, +0.249]
+  REFIT  L 1.714  rel +0.166 [+0.153, +0.180] PARTIAL   phi +0.902  D/D_FS +0.109 [+0.095, +0.125]
+  CUT_g  L 1.298  rel -0.117 [-0.131, -0.102] PREDICTS  phi +1.070  D/D_FS +0.216 [+0.196, +0.240]
+  RECON  L 4.738  rel +2.222 [+2.085, +2.375] FAILS     phi -0.320  D/D_FS +1.487 [+1.425, +1.565]
+  FS - CUT 2.516, FS - RECON -0.792, sum 1.724, FS - REAL 2.476
+
+early: L_REAL 1.538  L_FS 2.797
+  CUT    L 1.870  rel +0.216 [+0.154, +0.283] PARTIAL   phi +0.736  D/D_FS +0.349 [+0.299, +0.409]
+  REFIT  L 1.751  rel +0.139 [+0.118, +0.159] PARTIAL   phi +0.831  D/D_FS +0.132 [+0.119, +0.148]
+  CUT_g  L 1.534  rel -0.002 [-0.040, +0.038] PREDICTS  phi +1.003  D/D_FS +0.221 [+0.199, +0.246]
+  RECON  L 2.951  rel +0.919 [+0.848, +1.007] FAILS     phi -0.122  D/D_FS +1.188 [+1.130, +1.236]
+  FS - CUT 0.927, FS - RECON -0.153, sum 0.774, FS - REAL 1.259
+
+late: L_REAL 1.548  L_FS 4.723
+  CUT    L 1.706  rel +0.102 [+0.087, +0.121] PREDICTS  phi +0.950  D/D_FS +0.138 [+0.128, +0.150]
+  REFIT  L 1.829  rel +0.182 [+0.168, +0.197] PARTIAL   phi +0.911  D/D_FS +0.106 [+0.099, +0.116]
+  CUT_g  L 1.609  rel +0.040 [+0.027, +0.054] PREDICTS  phi +0.981  D/D_FS +0.132 [+0.123, +0.144]
+  RECON  L 4.872  rel +2.148 [+2.022, +2.284] FAILS     phi -0.047  D/D_FS +1.107 [+1.083, +1.135]
+  FS - CUT 3.017, FS - RECON -0.149, sum 2.868, FS - REAL 3.175
+
+sets predicted, of 5: {'CUT': 4, 'REFIT': 0, 'CUT_g': 5, 'RECON': 0}
+road (16, 5, 56, 4, 4) size (16, 5, 2, 56, 2)

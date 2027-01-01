@@ -1,0 +1,21 @@
+bed853239cc2c0b4e6798b36c6f66e2e76630187d83d7c32461f6f40e7a436a9  LINES.md
+fa75ae5c002e6b1d63f1f62c19502b88573fff66db1f04eb20f5d7ff9ddd0600  LINES-DRAFT.md
+51b87af8f9681bb17016c4876895b27f106bc067510350c1eb86d072da42a22e  SPEC.md
+e5ed01e8c3aeed5d0b9ea23c28eed75b4e4ec9fbca4681cf6f867c50d2839640  derived.py
+43461f12aba612733f20144865d3ac59fc95f51879fc99ebbecb7f5163a70137  read_derived.py
+0f520521840a1772e1d6ad983e2f603c38ce4bb552b4fc341fa90be200f4145e  run_h.sh
+507ff58f76273db58274e0d2ddf9de62d8607e59f94925472a81144600ae5d0f  gate.pass
+fe702339c84ed934724749f0295ca2484fe51f23d0bb514ca14d0dfa10564848  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/G/gain.py
+2e8e9de1d8d614f180958c9802176af41c0ab7cc681e40bb6981d6d9030e71bc  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/G/fit.npz
+b1d226eacb0d9b0257d894319f328a5538cb0838eafc5f984f59c0ab4bc251a7  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/G/gain.npz
+fffc4173e57ebba0ad2175ef117ddbd0d952f79bd04f8b65807ac7683a0be469  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/G/fit_lot.json
+892d5a8eb4317b86f0d5e1af1f1d8dca8106173fdea4f6d83b1a6141e320d105  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/F/fixed.py
+3307a04571fdb77089a094acc7d4753941cdf1d7146f050418372d4fde245ffa  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/F/fixed.npz
+8528e6877cc6bd567b21fc069e72fb7ee31b85f223a70c02c3b70f8ac0e4f8ed  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/L/level.py
+bec191b1ed24e8dd5e32f5d92d5f76c77a6fa263f892219745b536ee1623a9c4  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/L/jets.py
+55e54d7ff122edb523b883647cb1a504b3dcf9e2629ec59d174f51ad1952251c  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/L/quad.py
+059f730fb2bef186886f2686d6e5222095dee80c776675d2351af20754136ac4  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/L/solo.npz
+b75af1ad6f2967098137067973159f8bb2a4d4bc76e5df7eaffbae916e9603a8  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/N/lot.json
+7045d53425a2f6e8d909bd1c914c7f5fb9ba4a449f2a071ef5029e1941b0f634  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/frozen/frozen.py
+3b2875220972dfb0fedc13ed402bc54d76bf5e07552bbafc3ef5834f6ad0ba07  /Users/pjmalandrino/llvq-sub1bit-runs/theory10/curv/curv.py
+Thu Dec 31 12:35:56 CET 2026

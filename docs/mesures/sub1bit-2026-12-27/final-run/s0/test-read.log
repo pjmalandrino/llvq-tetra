@@ -1,0 +1,83 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1238.11it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3699.22it/s]
+[    7.8] 358 tensors of 28 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/N9_channels_s0/global/recon
+[    9.5] before window 4/146: running ppl 25.6723, 0.4 s a window
+[   11.0] before window 8/146: running ppl 18.1077, 0.4 s a window
+[   12.6] before window 12/146: running ppl 19.0703, 0.4 s a window
+[   14.2] before window 16/146: running ppl 19.3835, 0.4 s a window
+[   15.8] before window 20/146: running ppl 19.4260, 0.4 s a window
+[   17.4] before window 24/146: running ppl 19.9651, 0.4 s a window
+[   19.0] before window 28/146: running ppl 20.9630, 0.4 s a window
+[   20.6] before window 32/146: running ppl 21.0943, 0.4 s a window
+[   22.3] before window 36/146: running ppl 21.0262, 0.4 s a window
+[   24.0] before window 40/146: running ppl 19.7257, 0.4 s a window
+[   25.7] before window 44/146: running ppl 20.1937, 0.4 s a window
+[   27.5] before window 48/146: running ppl 20.9991, 0.4 s a window
+[   29.2] before window 52/146: running ppl 20.9172, 0.4 s a window
+[   30.9] before window 56/146: running ppl 20.3510, 0.4 s a window
+[   32.7] before window 60/146: running ppl 19.8607, 0.4 s a window
+[   34.5] before window 64/146: running ppl 20.3768, 0.4 s a window
+[   36.2] before window 68/146: running ppl 20.5125, 0.4 s a window
+[   38.1] before window 72/146: running ppl 20.5930, 0.4 s a window
+[   39.9] before window 76/146: running ppl 20.7596, 0.4 s a window
+[   41.8] before window 80/146: running ppl 20.7584, 0.4 s a window
+[   43.6] before window 84/146: running ppl 20.5538, 0.4 s a window
+[   45.5] before window 88/146: running ppl 20.4636, 0.4 s a window
+[   47.4] before window 92/146: running ppl 20.8548, 0.4 s a window
+[   49.2] before window 96/146: running ppl 21.4134, 0.4 s a window
+[   51.1] before window 100/146: running ppl 21.5787, 0.4 s a window
+[   53.0] before window 104/146: running ppl 21.7067, 0.4 s a window
+[   54.8] before window 108/146: running ppl 21.9621, 0.4 s a window
+[   56.7] before window 112/146: running ppl 21.9564, 0.4 s a window
+[   58.6] before window 116/146: running ppl 22.0658, 0.4 s a window
+[   60.4] before window 120/146: running ppl 22.0490, 0.4 s a window
+[   62.3] before window 124/146: running ppl 21.9168, 0.4 s a window
+[   64.2] before window 128/146: running ppl 21.9301, 0.4 s a window
+[   66.0] before window 132/146: running ppl 21.7804, 0.4 s a window
+[   67.9] before window 136/146: running ppl 21.8257, 0.4 s a window
+[   69.8] before window 140/146: running ppl 21.5973, 0.4 s a window
+[   71.6] before window 144/146: running ppl 21.7687, 0.4 s a window
+[   72.6] before window 146/146: running ppl 21.8578, 0.4 s a window
+[   72.6] perplexity before 21.857807
+[   72.6] 28 coded blocks, 544768 scale values, 115712 norm values
+[   72.7] step 0: held-out KL 0.31565
+[   74.6] after window 4/146: running ppl 25.6723, 0.5 s a window
+[   76.5] after window 8/146: running ppl 18.1077, 0.5 s a window
+[   78.4] after window 12/146: running ppl 19.0703, 0.5 s a window
+[   80.2] after window 16/146: running ppl 19.3835, 0.5 s a window
+[   82.1] after window 20/146: running ppl 19.4260, 0.5 s a window
+[   83.9] after window 24/146: running ppl 19.9651, 0.5 s a window
+[   85.8] after window 28/146: running ppl 20.9630, 0.5 s a window
+[   87.7] after window 32/146: running ppl 21.0943, 0.5 s a window
+[   89.5] after window 36/146: running ppl 21.0262, 0.5 s a window
+[   91.4] after window 40/146: running ppl 19.7257, 0.5 s a window
+[   93.2] after window 44/146: running ppl 20.1937, 0.5 s a window
+[   95.1] after window 48/146: running ppl 20.9991, 0.5 s a window
+[   96.9] after window 52/146: running ppl 20.9172, 0.5 s a window
+[   98.7] after window 56/146: running ppl 20.3510, 0.5 s a window
+[  100.6] after window 60/146: running ppl 19.8607, 0.5 s a window
+[  102.4] after window 64/146: running ppl 20.3768, 0.5 s a window
+[  104.3] after window 68/146: running ppl 20.5125, 0.5 s a window
+[  106.2] after window 72/146: running ppl 20.5930, 0.5 s a window
+[  108.0] after window 76/146: running ppl 20.7596, 0.5 s a window
+[  109.8] after window 80/146: running ppl 20.7584, 0.5 s a window
+[  111.7] after window 84/146: running ppl 20.5538, 0.5 s a window
+[  113.5] after window 88/146: running ppl 20.4636, 0.5 s a window
+[  115.3] after window 92/146: running ppl 20.8548, 0.5 s a window
+[  117.1] after window 96/146: running ppl 21.4134, 0.5 s a window
+[  118.9] after window 100/146: running ppl 21.5787, 0.5 s a window
+[  120.7] after window 104/146: running ppl 21.7067, 0.5 s a window
+[  122.6] after window 108/146: running ppl 21.9621, 0.5 s a window
+[  124.4] after window 112/146: running ppl 21.9564, 0.5 s a window
+[  126.2] after window 116/146: running ppl 22.0658, 0.5 s a window
+[  127.9] after window 120/146: running ppl 22.0490, 0.5 s a window
+[  129.7] after window 124/146: running ppl 21.9168, 0.5 s a window
+[  131.5] after window 128/146: running ppl 21.9301, 0.5 s a window
+[  133.3] after window 132/146: running ppl 21.7804, 0.5 s a window
+[  135.1] after window 136/146: running ppl 21.8257, 0.5 s a window
+[  136.8] after window 140/146: running ppl 21.5973, 0.5 s a window
+[  138.6] after window 144/146: running ppl 21.7687, 0.5 s a window
+[  139.5] after window 146/146: running ppl 21.8578, 0.5 s a window
+[  139.5] perplexity 21.857807 -> 21.857807 on 146 windows (FP 12.660088); held-out KL 0.31565 -> 0.31565
+[  139.5] rates null
+[  139.5] 0.0 s a step, total 139.5 s, peak RSS 3.03 GB

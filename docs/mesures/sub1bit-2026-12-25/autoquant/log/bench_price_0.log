@@ -1,0 +1,25 @@
+Wed Dec 30 10:38:43 CET 2026
+10:38  up 41 days, 4 hrs, 1 user, load averages: 1.58 1.48 2.57
+[    0.4] price device mps
+[    1.2] load_options_price {'seconds': 0.8168960828334093, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 10:38:45 CET 2026'}
+[   27.5] S2_gradient {'seconds': 26.236611250322312, 'peak_GB': 14.856962048, 'date': 'Wed Dec 30 10:39:11 CET 2026'}
+[   35.1] S3_fit {'seconds': 7.660860207863152, 'peak_GB': 14.882127872, 'date': 'Wed Dec 30 10:39:19 CET 2026'}
+[   98.7] S3_pass {'seconds': 63.07494895765558, 'peak_GB': 21.492350976, 'date': 'Wed Dec 30 10:40:22 CET 2026'}
+[  260.1] singles, windows 4
+[  440.0] singles, windows 8
+[  609.2] singles, windows 12
+[  778.9] singles, windows 16
+[  950.3] singles, windows 20
+[ 1119.7] singles, windows 24
+[ 1290.7] singles, windows 28
+[ 1460.2] singles, windows 32
+[ 1460.2] S1_singles_T_and_round {'seconds': 1361.5596162909642, 'peak_GB': 21.492350976, 'date': 'Wed Dec 30 11:03:04 CET 2026'}
+[ 1545.5] singles, windows 4
+[ 1631.1] singles, windows 8
+[ 1716.3] singles, windows 12
+[ 1801.3] singles, windows 16
+[ 1886.5] singles, windows 20
+[ 1972.2] singles, windows 24
+[ 2058.0] singles, windows 28
+[ 2142.9] singles, windows 32
+[ 2142.9] S1_singles_gptq {'seconds': 682.7019857079722, 'peak_GB': 21.492350976, 'date': 'Wed Dec 30 11:14:27 CET 2026'}

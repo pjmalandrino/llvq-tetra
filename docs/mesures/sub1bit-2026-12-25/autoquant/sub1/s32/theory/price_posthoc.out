@@ -1,0 +1,14 @@
+keys of an eval file: {'V20_kl': (20,), 'F_kl': (44,), 'F_top1': (44,), 'F_ce': (44,), 'F_ce0': (44,), 'C4_kl': (44,), 'arc_kl': (300,)}
+REP sum at hand 2.956
+realised order S3ROB S2 S3 S2vo PAIRvo X
+S1           as is rms 0.0626 | best scale 0.53 rms 0.0091 leave-one-arm-out 0.0112 | order best to worst S3ROB S2 S3 S2vo PAIRvo X
+S2 R         as is rms 0.0993 | best scale 0.41 rms 0.0239 leave-one-arm-out 0.0288 | order best to worst S2 S3ROB S3 S2vo PAIRvo X
+PAR R        as is rms 0.0206 | best scale 0.97 rms 0.0206 leave-one-arm-out 0.0296 | order best to worst S2 S3ROB S3 S2vo PAIRvo X
+NEST R       as is rms 0.0670 | best scale 0.60 rms 0.0638 leave-one-arm-out 0.0822 | order best to worst S2 X S2vo S3ROB PAIRvo S3
+S2 L         as is rms 0.2407 | best scale 0.22 rms 0.0213 leave-one-arm-out 0.0259 | order best to worst S3 S3ROB S2 S2vo PAIRvo X
+PAR L        as is rms 0.0917 | best scale 0.43 rms 0.0239 leave-one-arm-out 0.0288 | order best to worst S3 S3ROB S2 S2vo PAIRvo X
+NEST L       as is rms 0.1215 | best scale 0.35 rms 0.0316 leave-one-arm-out 0.0396 | order best to worst S3 S3ROB S2 PAIRvo S2vo X
+S2 REP       as is rms 0.1814 | best scale 0.27 rms 0.0216 leave-one-arm-out 0.0244 | order best to worst S3ROB S3 S2 S2vo PAIRvo X
+PAR REP      as is rms 0.0603 | best scale 0.55 rms 0.0226 leave-one-arm-out 0.0256 | order best to worst S3ROB S3 S2 S2vo PAIRvo X
+NEST REP     as is rms 0.0700 | best scale 0.50 rms 0.0359 leave-one-arm-out 0.0376 | order best to worst S3ROB S3 S2 S2vo PAIRvo X
+additive law D(x) against S1 sum: HAND .9439 / 1.208 = 0.781; S2 0.816 S3 0.816 S3ROB 0.838 X 0.771 S2vo 0.800 PAIRvo 0.797

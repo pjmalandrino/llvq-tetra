@@ -1,0 +1,19 @@
+largest |C_w - C_o| a window: 0.0e+00
+panel    C      GN gate/weight      NL gate/weight     NL gap (paired SE)   closure gate/weight
+q04h   -3.37    +0.93  +0.86      -4.37  -4.72      -0.35 (0.29)     -0.07 -0.49
+q07s   -5.97    -6.35  -7.29      +0.31  -0.28      -0.59 (0.41)     -0.07 -1.60
+q07h  -16.32    -8.18  -7.69      -4.71 -11.59      -6.88 (3.52)     +3.43 -2.96
+q03s   -0.09    +0.68  +0.23      -0.67  -1.86      -1.19 (0.36)     +0.10 -1.55
+q08s  +13.09    +0.24  +0.04     +12.80 +13.23      +0.44 (0.35)     -0.06 +0.18
+q09h   -6.42    +0.43  +1.10      -6.67  -6.63      +0.05 (0.23)     +0.17 +0.89
+q12s   +4.56    -0.34  -0.88      +4.88  +5.92      +1.04 (0.19)     -0.02 +0.49
+q15h   -1.54    -0.64  -0.15      -0.93  -0.97      -0.04 (0.55)     -0.03 +0.42
+GN rms gap / rms gate      0.15 [0.12, 0.22]
+GN r                       0.99 [0.97, 0.99]
+GN slope weight on gate    1.02 [0.94, 1.11]
+NL rms gap / rms gate      0.43 [0.16, 0.74]
+NL r                       0.96 [0.89, 0.99]
+NL slope weight on gate    1.16 [1.04, 1.30]
+rms NL gate 5.86 weight 7.21 gap 2.51 | same sign 7 of 8 | rms closure gap gate 1.21 weight 1.38
+panels with |NL gap| > 2 paired SE: 2 of 8; identity: NL gap = -(GN gap) + closure difference, rms residual 0.0e+00
+without q07h (its closure gap is about as large as its NL gap): NL rms gap / rms gate 0.11 | GN 0.22

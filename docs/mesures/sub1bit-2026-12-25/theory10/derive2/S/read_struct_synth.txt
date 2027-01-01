@@ -1,0 +1,240 @@
+ok   CUT and REFIT predict everywhere and give the outputs | {'V0': 'HOLDS', 'S1': 'PREDICTS', 'S2': 'COMPOSES', 'S3': 'REPRODUCES', 'R1': 'PREDICTS', 'R2': 'COMPOSES', 'R3': 'REPRODUCES', 'FS full': 'FAILS', 'FS attn': 'FAILS', 'FS mlp': 'FAILS', 'FS early': 'FAILS', 'FS late': 'FAILS'} 
+  full print of this case:
+    V0 windows 16. Against H/derived.npz, worst window, nat: full REAL 1.8e-15, FS 3.6e-15; attn REAL 6.7e-16, FS 1.3e-15; mlp REAL 6.7e-16, FS 1.3e-15; early REAL 4.4e-16, FS 1.1e-15; late REAL 4.4e-16, FS 1.8e-15. By construction: c: 0.0e+00; d: 0.0e+00; REAL, FS and checks finite: True; new networks finite: True: HOLDS
+    reported, no verdict. L = mean KL(original || network), nat
+      set   |              L_REAL |                L_FS |           L_FS - L_REAL |     L_FS / L_REAL
+      full  | 2.465 [2.286, 2.650] | 6.999 [6.492, 7.525] | +4.535 [+4.206, +4.875] | 2.840 [2.840, 2.840]
+      attn  | 1.183 [1.097, 1.272] | 2.248 [2.085, 2.416] | +1.065 [+0.988, +1.145] | 1.900 [1.900, 1.900]
+      mlp   | 1.380 [1.280, 1.484] | 2.484 [2.304, 2.671] | +1.104 [+1.024, +1.187] | 1.800 [1.800, 1.800]
+      early | 0.986 [0.914, 1.060] | 1.577 [1.463, 1.696] | +0.592 [+0.549, +0.636] | 1.600 [1.600, 1.600]
+      late  | 1.084 [1.006, 1.166] | 3.362 [3.118, 3.614] | +2.277 [+2.112, +2.448] | 3.100 [3.100, 3.100]
+    rel = (L_X - L_REAL) / L_REAL. phi = (L_FS - L_X) / (L_FS - L_REAL). D = mean KL(REAL || X). PREDICTS: bracket of rel inside [-.15, +.15]; FAILS: wholly outside [-.30, +.30]; else PARTIAL
+    outputs: REPRODUCES: bracket of D / D_FS under .10; DOES NOT: its lower end above .50; else PARTIAL
+    full
+      REAL   L 2.465 [2.286, 2.650]  top-1 with the original 0.500  cross-entropy 4.000
+      FS     L 6.999 [6.492, 7.525]  top-1 with the original 0.500  cross-entropy 4.000  rel  +1.840 [+1.840, +1.840]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]            top-1 with REAL 0.500
+      CUT    L 2.461 [2.281, 2.646]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.002 [-0.008, +0.005]  PREDICTS   D / D_FS 0.051 [0.049, 0.052] REPRODUCES top-1 with REAL 0.500  phi +1.001 [+0.997, +1.004]
+      REFIT  L 2.457 [2.280, 2.644]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.003 [-0.011, +0.005]  PREDICTS   D / D_FS 0.050 [0.048, 0.052] REPRODUCES top-1 with REAL 0.500  phi +1.002 [+0.997, +1.006]
+      CUT_g  L 2.458 [2.273, 2.644]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.003 [-0.013, +0.008]  PREDICTS   D / D_FS 0.298 [0.286, 0.311] PARTIAL    top-1 with REAL 0.500  phi +1.001 [+0.996, +1.007]
+      RECON  L 2.461 [2.273, 2.656]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.001 [-0.009, +0.007]  PREDICTS   D / D_FS 0.299 [0.290, 0.310] PARTIAL    top-1 with REAL 0.500  phi +1.001 [+0.996, +1.005]
+    attn
+      REAL   L 1.183 [1.097, 1.272]  top-1 with the original 0.500  cross-entropy 4.000
+      FS     L 2.248 [2.085, 2.416]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.900 [+0.900, +0.900]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]            top-1 with REAL 0.500
+      CUT    L 1.187 [1.104, 1.272]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.004 [-0.007, +0.016]  PREDICTS   D / D_FS 0.050 [0.048, 0.051] REPRODUCES top-1 with REAL 0.500  phi +0.996 [+0.982, +1.008]
+      REFIT  L 1.189 [1.106, 1.277]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.005 [-0.007, +0.016]  PREDICTS   D / D_FS 0.050 [0.048, 0.052] REPRODUCES top-1 with REAL 0.500  phi +0.994 [+0.982, +1.007]
+      CUT_g  L 1.188 [1.099, 1.280]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.004 [-0.004, +0.013]  PREDICTS   D / D_FS 0.297 [0.289, 0.305] PARTIAL    top-1 with REAL 0.500  phi +0.995 [+0.986, +1.004]
+      RECON  L 1.183 [1.099, 1.270]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.000 [-0.007, +0.007]  PREDICTS   D / D_FS 0.294 [0.286, 0.303] PARTIAL    top-1 with REAL 0.500  phi +1.000 [+0.992, +1.008]
+    mlp
+      REAL   L 1.380 [1.280, 1.484]  top-1 with the original 0.500  cross-entropy 4.000
+      FS     L 2.484 [2.304, 2.671]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.800 [+0.800, +0.800]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]            top-1 with REAL 0.500
+      CUT    L 1.377 [1.276, 1.482]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.002 [-0.011, +0.006]  PREDICTS   D / D_FS 0.051 [0.049, 0.053] REPRODUCES top-1 with REAL 0.500  phi +1.003 [+0.992, +1.013]
+      REFIT  L 1.382 [1.279, 1.489]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.002 [-0.012, +0.015]  PREDICTS   D / D_FS 0.051 [0.049, 0.052] REPRODUCES top-1 with REAL 0.500  phi +0.998 [+0.981, +1.015]
+      CUT_g  L 1.378 [1.276, 1.483]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.002 [-0.012, +0.008]  PREDICTS   D / D_FS 0.303 [0.294, 0.313] PARTIAL    top-1 with REAL 0.500  phi +1.002 [+0.990, +1.015]
+      RECON  L 1.373 [1.271, 1.476]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.006 [-0.013, +0.002]  PREDICTS   D / D_FS 0.305 [0.294, 0.317] PARTIAL    top-1 with REAL 0.500  phi +1.007 [+0.997, +1.017]
+    early
+      REAL   L 0.986 [0.914, 1.060]  top-1 with the original 0.500  cross-entropy 4.000
+      FS     L 1.577 [1.463, 1.696]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.600 [+0.600, +0.600]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]            top-1 with REAL 0.500
+      CUT    L 0.983 [0.907, 1.061]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.003 [-0.012, +0.006]  PREDICTS   D / D_FS 0.050 [0.049, 0.051] REPRODUCES top-1 with REAL 0.500  phi +1.005 [+0.989, +1.020]
+      REFIT  L 0.988 [0.916, 1.063]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.003 [-0.008, +0.013]  PREDICTS   D / D_FS 0.050 [0.049, 0.051] REPRODUCES top-1 with REAL 0.500  phi +0.996 [+0.979, +1.013]
+      CUT_g  L 0.984 [0.911, 1.061]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.002 [-0.011, +0.008]  PREDICTS   D / D_FS 0.297 [0.287, 0.306] PARTIAL    top-1 with REAL 0.500  phi +1.003 [+0.986, +1.019]
+      RECON  L 0.990 [0.912, 1.072]  top-1 with the original 0.500  cross-entropy 4.000  rel  +0.004 [-0.006, +0.013]  PREDICTS   D / D_FS 0.295 [0.288, 0.303] PARTIAL    top-1 with REAL 0.500  phi +0.993 [+0.978, +1.011]
+    late
+      REAL   L 1.084 [1.006, 1.166]  top-1 with the original 0.500  cross-entropy 4.000
+      FS     L 3.362 [3.118, 3.614]  top-1 with the original 0.500  cross-entropy 4.000  rel  +2.100 [+2.100, +2.100]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]            top-1 with REAL 0.500
+      CUT    L 1.081 [1.002, 1.162]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.003 [-0.009, +0.004]  PREDICTS   D / D_FS 0.051 [0.049, 0.053] REPRODUCES top-1 with REAL 0.500  phi +1.001 [+0.998, +1.004]
+      REFIT  L 1.078 [1.001, 1.159]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.006 [-0.014, +0.003]  PREDICTS   D / D_FS 0.051 [0.049, 0.052] REPRODUCES top-1 with REAL 0.500  phi +1.003 [+0.999, +1.007]
+      CUT_g  L 1.081 [1.001, 1.161]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.003 [-0.014, +0.007]  PREDICTS   D / D_FS 0.306 [0.297, 0.315] PARTIAL    top-1 with REAL 0.500  phi +1.002 [+0.997, +1.007]
+      RECON  L 1.080 [0.997, 1.165]  top-1 with the original 0.500  cross-entropy 4.000  rel  -0.004 [-0.012, +0.006]  PREDICTS   D / D_FS 0.304 [0.291, 0.316] PARTIAL    top-1 with REAL 0.500  phi +1.002 [+0.997, +1.006]
+    do the two effects add at the level of the loss? CUT removes the structural part of the lost answer, RECON the part lost inside the kept structure. Reported, nat
+      set   |            L_FS - L_CUT |          L_FS - L_RECON |              their sum |           L_FS - L_REAL |  sum over L_FS - L_REAL
+      full  | +4.539 [+4.210, +4.880] | +4.538 [+4.214, +4.873] | +9.077 [+8.426, +9.754] | +4.535 [+4.206, +4.875] | +2.002 [+1.995, +2.008]
+      attn  | +1.060 [+0.977, +1.147] | +1.065 [+0.984, +1.147] | +2.125 [+1.961, +2.294] | +1.065 [+0.988, +1.145] | +1.996 [+1.977, +2.013]
+      mlp   | +1.107 [+1.025, +1.191] | +1.112 [+1.032, +1.196] | +2.219 [+2.056, +2.386] | +1.104 [+1.024, +1.187] | +2.010 [+1.994, +2.025]
+      early | +0.594 [+0.554, +0.637] | +0.587 [+0.549, +0.626] | +1.182 [+1.104, +1.261] | +0.592 [+0.549, +0.636] | +1.998 [+1.975, +2.023]
+      late  | +2.280 [+2.113, +2.454] | +2.282 [+2.118, +2.450] | +4.562 [+4.232, +4.905] | +2.277 [+2.112, +2.448] | +2.003 [+1.997, +2.008]
+    VERDICTS
+      S1  CUT on full: PREDICTS THE LOSS
+      S2  CUT COMPOSES (5 of 5: full PREDICTS, attn PREDICTS, mlp PREDICTS, early PREDICTS, late PREDICTS)
+      S3  CUT, outputs on full: REPRODUCES
+      R1  REFIT on full: PREDICTS THE LOSS
+      R2  REFIT COMPOSES (5 of 5: full PREDICTS, attn PREDICTS, mlp PREDICTS, early PREDICTS, late PREDICTS)
+      R3  REFIT, outputs on full: REPRODUCES
+      reported, no verdict: CUT_g on full PREDICTS THE LOSS; COMPOSES (5 of 5: full PREDICTS, attn PREDICTS, mlp PREDICTS, early PREDICTS, late PREDICTS); outputs on full PARTIAL
+      reported, no verdict: RECON on full PREDICTS THE LOSS; COMPOSES (5 of 5: full PREDICTS, attn PREDICTS, mlp PREDICTS, early PREDICTS, late PREDICTS); outputs on full PARTIAL
+    EXPLORATORY, no verdict. Gain against the original group, a = <dR - dF, dF> / <dF, dF>, over groups 2 to 55 (CLEAN: values in place of changes). Coded gains: H/fit.npz
+      probe    stand-in groups      n | Pearson | mean coded  mean stand-in  difference  rms difference | share of the coded answer carried: mean  smallest
+      CLEAN    CUT      all        54 |  +0.974 |     -0.355         -0.361      -0.006           0.054 |                                      0.700     0.700
+      CLEAN    CUT      attention  27 |  +0.981 |     -0.329         -0.337      -0.008           0.048 |                                      0.700     0.700
+      CLEAN    CUT      MLP        27 |  +0.964 |     -0.382         -0.386      -0.004           0.060 |                                      0.700     0.700
+      CLEAN    CUT      early      26 |  +0.976 |     -0.338         -0.336      +0.001           0.053 |                                      0.700     0.700
+      CLEAN    CUT      late       28 |  +0.972 |     -0.372         -0.384      -0.012           0.055 |                                      0.700     0.700
+      CLEAN    CUT      att early  13 |  +0.989 |     -0.266         -0.247      +0.019           0.040 |                                      0.700     0.700
+      CLEAN    CUT      att late   14 |  +0.984 |     -0.386         -0.420      -0.033           0.054 |                                      0.700     0.700
+      CLEAN    CUT      MLP early  13 |  +0.954 |     -0.409         -0.426      -0.017           0.063 |                                      0.700     0.700
+      CLEAN    CUT      MLP late   14 |  +0.973 |     -0.357         -0.348      +0.009           0.056 |                                      0.700     0.700
+      CLEAN    REFIT    all        54 |  +1.000 |     -0.355         -0.255      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    attention  27 |  +1.000 |     -0.329         -0.229      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    MLP        27 |  +1.000 |     -0.382         -0.282      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    early      26 |  +1.000 |     -0.338         -0.238      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    late       28 |  +1.000 |     -0.372         -0.272      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    att early  13 |  +1.000 |     -0.266         -0.166      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    att late   14 |  +1.000 |     -0.386         -0.286      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    MLP early  13 |  +1.000 |     -0.409         -0.309      +0.100           0.100 |                                      0.700     0.700
+      CLEAN    REFIT    MLP late   14 |  +1.000 |     -0.357         -0.257      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  CUT      all        54 |  +0.974 |     -0.355         -0.361      -0.006           0.054 |                                      0.700     0.700
+      ISO_0.5  CUT      attention  27 |  +0.981 |     -0.329         -0.337      -0.008           0.048 |                                      0.700     0.700
+      ISO_0.5  CUT      MLP        27 |  +0.964 |     -0.382         -0.386      -0.004           0.060 |                                      0.700     0.700
+      ISO_0.5  CUT      early      26 |  +0.976 |     -0.338         -0.336      +0.001           0.053 |                                      0.700     0.700
+      ISO_0.5  CUT      late       28 |  +0.972 |     -0.372         -0.384      -0.012           0.055 |                                      0.700     0.700
+      ISO_0.5  CUT      att early  13 |  +0.989 |     -0.266         -0.247      +0.019           0.040 |                                      0.700     0.700
+      ISO_0.5  CUT      att late   14 |  +0.984 |     -0.386         -0.420      -0.033           0.054 |                                      0.700     0.700
+      ISO_0.5  CUT      MLP early  13 |  +0.954 |     -0.409         -0.426      -0.017           0.063 |                                      0.700     0.700
+      ISO_0.5  CUT      MLP late   14 |  +0.973 |     -0.357         -0.348      +0.009           0.056 |                                      0.700     0.700
+      ISO_0.5  REFIT    all        54 |  +1.000 |     -0.355         -0.255      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    attention  27 |  +1.000 |     -0.329         -0.229      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    MLP        27 |  +1.000 |     -0.382         -0.282      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    early      26 |  +1.000 |     -0.338         -0.238      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    late       28 |  +1.000 |     -0.372         -0.272      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    att early  13 |  +1.000 |     -0.266         -0.166      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    att late   14 |  +1.000 |     -0.386         -0.286      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    MLP early  13 |  +1.000 |     -0.409         -0.309      +0.100           0.100 |                                      0.700     0.700
+      ISO_0.5  REFIT    MLP late   14 |  +1.000 |     -0.357         -0.257      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  CUT      all        54 |  +0.974 |     -0.355         -0.361      -0.006           0.054 |                                      0.700     0.700
+      NAT_0.5  CUT      attention  27 |  +0.981 |     -0.329         -0.337      -0.008           0.048 |                                      0.700     0.700
+      NAT_0.5  CUT      MLP        27 |  +0.964 |     -0.382         -0.386      -0.004           0.060 |                                      0.700     0.700
+      NAT_0.5  CUT      early      26 |  +0.976 |     -0.338         -0.336      +0.001           0.053 |                                      0.700     0.700
+      NAT_0.5  CUT      late       28 |  +0.972 |     -0.372         -0.384      -0.012           0.055 |                                      0.700     0.700
+      NAT_0.5  CUT      att early  13 |  +0.989 |     -0.266         -0.247      +0.019           0.040 |                                      0.700     0.700
+      NAT_0.5  CUT      att late   14 |  +0.984 |     -0.386         -0.420      -0.033           0.054 |                                      0.700     0.700
+      NAT_0.5  CUT      MLP early  13 |  +0.954 |     -0.409         -0.426      -0.017           0.063 |                                      0.700     0.700
+      NAT_0.5  CUT      MLP late   14 |  +0.973 |     -0.357         -0.348      +0.009           0.056 |                                      0.700     0.700
+      NAT_0.5  REFIT    all        54 |  +1.000 |     -0.355         -0.255      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    attention  27 |  +1.000 |     -0.329         -0.229      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    MLP        27 |  +1.000 |     -0.382         -0.282      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    early      26 |  +1.000 |     -0.338         -0.238      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    late       28 |  +1.000 |     -0.372         -0.272      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    att early  13 |  +1.000 |     -0.266         -0.166      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    att late   14 |  +1.000 |     -0.386         -0.286      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    MLP early  13 |  +1.000 |     -0.409         -0.309      +0.100           0.100 |                                      0.700     0.700
+      NAT_0.5  REFIT    MLP late   14 |  +1.000 |     -0.357         -0.257      +0.100           0.100 |                                      0.700     0.700
+    by group. Group 1 is measured and never used: its input is clean in every network. coded / CUT / REFIT gain, then share CUT / REFIT, under each probe; c = the shrinkage of CUT_g
+    group block kind |      c |                 CLEAN                 |                ISO_0.5                |                NAT_0.5               
+        1     0 mlp  | +0.000 |  +0.00 /  +0.02 /  +0.10   +0.70 / +0.70 |  +0.00 /  +0.02 /  +0.10   +0.70 / +0.70 |  +0.00 /  +0.02 /  +0.10   +0.70 / +0.70
+        2     1 att  | -0.155 |  -0.16 /  -0.11 /  -0.06   +0.70 / +0.70 |  -0.16 /  -0.11 /  -0.06   +0.70 / +0.70 |  -0.16 /  -0.11 /  -0.06   +0.70 / +0.70
+        3     1 mlp  | -0.635 |  -0.63 /  -0.69 /  -0.53   +0.70 / +0.70 |  -0.63 /  -0.69 /  -0.53   +0.70 / +0.70 |  -0.63 /  -0.69 /  -0.53   +0.70 / +0.70
+        4     2 att  | -0.164 |  -0.16 /  -0.14 /  -0.06   +0.70 / +0.70 |  -0.16 /  -0.14 /  -0.06   +0.70 / +0.70 |  -0.16 /  -0.14 /  -0.06   +0.70 / +0.70
+        5     2 mlp  | -0.268 |  -0.27 /  -0.32 /  -0.17   +0.70 / +0.70 |  -0.27 /  -0.32 /  -0.17   +0.70 / +0.70 |  -0.27 /  -0.32 /  -0.17   +0.70 / +0.70
+        6     3 att  | -0.084 |  -0.08 /  -0.12 /  +0.02   +0.70 / +0.70 |  -0.08 /  -0.12 /  +0.02   +0.70 / +0.70 |  -0.08 /  -0.12 /  +0.02   +0.70 / +0.70
+        7     3 mlp  | -0.655 |  -0.65 /  -0.67 /  -0.55   +0.70 / +0.70 |  -0.65 /  -0.67 /  -0.55   +0.70 / +0.70 |  -0.65 /  -0.67 /  -0.55   +0.70 / +0.70
+        8     4 att  | -0.206 |  -0.21 /  -0.19 /  -0.11   +0.70 / +0.70 |  -0.21 /  -0.19 /  -0.11   +0.70 / +0.70 |  -0.21 /  -0.19 /  -0.11   +0.70 / +0.70
+        9     4 mlp  | -0.505 |  -0.50 /  -0.41 /  -0.40   +0.70 / +0.70 |  -0.50 /  -0.41 /  -0.40   +0.70 / +0.70 |  -0.50 /  -0.41 /  -0.40   +0.70 / +0.70
+       10     5 att  | -0.096 |  -0.10 /  -0.09 /  +0.00   +0.70 / +0.70 |  -0.10 /  -0.09 /  +0.00   +0.70 / +0.70 |  -0.10 /  -0.09 /  +0.00   +0.70 / +0.70
+       11     5 mlp  | -0.351 |  -0.35 /  -0.32 /  -0.25   +0.70 / +0.70 |  -0.35 /  -0.32 /  -0.25   +0.70 / +0.70 |  -0.35 /  -0.32 /  -0.25   +0.70 / +0.70
+       12     6 att  | -0.250 |  -0.25 /  -0.29 /  -0.15   +0.70 / +0.70 |  -0.25 /  -0.29 /  -0.15   +0.70 / +0.70 |  -0.25 /  -0.29 /  -0.15   +0.70 / +0.70
+       13     6 mlp  | -0.483 |  -0.48 /  -0.47 /  -0.38   +0.70 / +0.70 |  -0.48 /  -0.47 /  -0.38   +0.70 / +0.70 |  -0.48 /  -0.47 /  -0.38   +0.70 / +0.70
+       14     7 att  | -0.040 |  -0.04 /  -0.00 /  +0.06   +0.70 / +0.70 |  -0.04 /  -0.00 /  +0.06   +0.70 / +0.70 |  -0.04 /  -0.00 /  +0.06   +0.70 / +0.70
+       15     7 mlp  | -0.177 |  -0.18 /  -0.13 /  -0.08   +0.70 / +0.70 |  -0.18 /  -0.13 /  -0.08   +0.70 / +0.70 |  -0.18 /  -0.13 /  -0.08   +0.70 / +0.70
+       16     8 att  | -0.338 |  -0.34 /  -0.31 /  -0.24   +0.70 / +0.70 |  -0.34 /  -0.31 /  -0.24   +0.70 / +0.70 |  -0.34 /  -0.31 /  -0.24   +0.70 / +0.70
+       17     8 mlp  | -0.457 |  -0.46 /  -0.49 /  -0.36   +0.70 / +0.70 |  -0.46 /  -0.49 /  -0.36   +0.70 / +0.70 |  -0.46 /  -0.49 /  -0.36   +0.70 / +0.70
+       18     9 att  | -0.176 |  -0.18 /  -0.14 /  -0.08   +0.70 / +0.70 |  -0.18 /  -0.14 /  -0.08   +0.70 / +0.70 |  -0.18 /  -0.14 /  -0.08   +0.70 / +0.70
+       19     9 mlp  | -0.100 |  -0.10 /  -0.17 /  +0.00   +0.70 / +0.70 |  -0.10 /  -0.17 /  +0.00   +0.70 / +0.70 |  -0.10 /  -0.17 /  +0.00   +0.70 / +0.70
+       20    10 att  | -0.000 |  -0.00 /  +0.06 /  +0.10   +0.70 / +0.70 |  -0.00 /  +0.06 /  +0.10   +0.70 / +0.70 |  -0.00 /  +0.06 /  +0.10   +0.70 / +0.70
+       21    10 mlp  | -0.113 |  -0.11 /  -0.09 /  -0.01   +0.70 / +0.70 |  -0.11 /  -0.09 /  -0.01   +0.70 / +0.70 |  -0.11 /  -0.09 /  -0.01   +0.70 / +0.70
+       22    11 att  | -0.660 |  -0.66 /  -0.70 /  -0.56   +0.70 / +0.70 |  -0.66 /  -0.70 /  -0.56   +0.70 / +0.70 |  -0.66 /  -0.70 /  -0.56   +0.70 / +0.70
+       23    11 mlp  | -0.455 |  -0.46 /  -0.61 /  -0.36   +0.70 / +0.70 |  -0.46 /  -0.61 /  -0.36   +0.70 / +0.70 |  -0.46 /  -0.61 /  -0.36   +0.70 / +0.70
+       24    12 att  | -0.530 |  -0.53 /  -0.46 /  -0.43   +0.70 / +0.70 |  -0.53 /  -0.46 /  -0.43   +0.70 / +0.70 |  -0.53 /  -0.46 /  -0.43   +0.70 / +0.70
+       25    12 mlp  | -0.606 |  -0.61 /  -0.62 /  -0.51   +0.70 / +0.70 |  -0.61 /  -0.62 /  -0.51   +0.70 / +0.70 |  -0.61 /  -0.62 /  -0.51   +0.70 / +0.70
+       26    13 att  | -0.759 |  -0.76 /  -0.72 /  -0.66   +0.70 / +0.70 |  -0.76 /  -0.72 /  -0.66   +0.70 / +0.70 |  -0.76 /  -0.72 /  -0.66   +0.70 / +0.70
+       27    13 mlp  | -0.516 |  -0.52 /  -0.58 /  -0.42   +0.70 / +0.70 |  -0.52 /  -0.58 /  -0.42   +0.70 / +0.70 |  -0.52 /  -0.58 /  -0.42   +0.70 / +0.70
+       28    14 att  | -0.678 |  -0.68 /  -0.72 /  -0.58   +0.70 / +0.70 |  -0.68 /  -0.72 /  -0.58   +0.70 / +0.70 |  -0.68 /  -0.72 /  -0.58   +0.70 / +0.70
+       29    14 mlp  | -0.476 |  -0.48 /  -0.50 /  -0.38   +0.70 / +0.70 |  -0.48 /  -0.50 /  -0.38   +0.70 / +0.70 |  -0.48 /  -0.50 /  -0.38   +0.70 / +0.70
+       30    15 att  | -0.787 |  -0.79 /  -0.76 /  -0.69   +0.70 / +0.70 |  -0.79 /  -0.76 /  -0.69   +0.70 / +0.70 |  -0.79 /  -0.76 /  -0.69   +0.70 / +0.70
+       31    15 mlp  | -0.228 |  -0.23 /  -0.23 /  -0.13   +0.70 / +0.70 |  -0.23 /  -0.23 /  -0.13   +0.70 / +0.70 |  -0.23 /  -0.23 /  -0.13   +0.70 / +0.70
+       32    16 att  | -0.381 |  -0.38 /  -0.44 /  -0.28   +0.70 / +0.70 |  -0.38 /  -0.44 /  -0.28   +0.70 / +0.70 |  -0.38 /  -0.44 /  -0.28   +0.70 / +0.70
+       33    16 mlp  | -0.401 |  -0.40 /  -0.33 /  -0.30   +0.70 / +0.70 |  -0.40 /  -0.33 /  -0.30   +0.70 / +0.70 |  -0.40 /  -0.33 /  -0.30   +0.70 / +0.70
+       34    17 att  | -0.119 |  -0.12 /  -0.24 /  -0.02   +0.70 / +0.70 |  -0.12 /  -0.24 /  -0.02   +0.70 / +0.70 |  -0.12 /  -0.24 /  -0.02   +0.70 / +0.70
+       35    17 mlp  | -0.488 |  -0.49 /  -0.53 /  -0.39   +0.70 / +0.70 |  -0.49 /  -0.53 /  -0.39   +0.70 / +0.70 |  -0.49 /  -0.53 /  -0.39   +0.70 / +0.70
+       36    18 att  | -0.105 |  -0.10 /  -0.11 /  -0.00   +0.70 / +0.70 |  -0.10 /  -0.11 /  -0.00   +0.70 / +0.70 |  -0.10 /  -0.11 /  -0.00   +0.70 / +0.70
+       37    18 mlp  | -0.011 |  -0.01 /  +0.01 /  +0.09   +0.70 / +0.70 |  -0.01 /  +0.01 /  +0.09   +0.70 / +0.70 |  -0.01 /  +0.01 /  +0.09   +0.70 / +0.70
+       38    19 att  | -0.479 |  -0.48 /  -0.54 /  -0.38   +0.70 / +0.70 |  -0.48 /  -0.54 /  -0.38   +0.70 / +0.70 |  -0.48 /  -0.54 /  -0.38   +0.70 / +0.70
+       39    19 mlp  | -0.301 |  -0.30 /  -0.26 /  -0.20   +0.70 / +0.70 |  -0.30 /  -0.26 /  -0.20   +0.70 / +0.70 |  -0.30 /  -0.26 /  -0.20   +0.70 / +0.70
+       40    20 att  | -0.095 |  -0.10 /  -0.09 /  +0.00   +0.70 / +0.70 |  -0.10 /  -0.09 /  +0.00   +0.70 / +0.70 |  -0.10 /  -0.09 /  +0.00   +0.70 / +0.70
+       41    20 mlp  | -0.147 |  -0.15 /  -0.11 /  -0.05   +0.70 / +0.70 |  -0.15 /  -0.11 /  -0.05   +0.70 / +0.70 |  -0.15 /  -0.11 /  -0.05   +0.70 / +0.70
+       42    21 att  | -0.593 |  -0.59 /  -0.58 /  -0.49   +0.70 / +0.70 |  -0.59 /  -0.58 /  -0.49   +0.70 / +0.70 |  -0.59 /  -0.58 /  -0.49   +0.70 / +0.70
+       43    21 mlp  | -0.771 |  -0.77 /  -0.85 /  -0.67   +0.70 / +0.70 |  -0.77 /  -0.85 /  -0.67   +0.70 / +0.70 |  -0.77 /  -0.85 /  -0.67   +0.70 / +0.70
+       44    22 att  | -0.218 |  -0.22 /  -0.31 /  -0.12   +0.70 / +0.70 |  -0.22 /  -0.31 /  -0.12   +0.70 / +0.70 |  -0.22 /  -0.31 /  -0.12   +0.70 / +0.70
+       45    22 mlp  | -0.262 |  -0.26 /  -0.17 /  -0.16   +0.70 / +0.70 |  -0.26 /  -0.17 /  -0.16   +0.70 / +0.70 |  -0.26 /  -0.17 /  -0.16   +0.70 / +0.70
+       46    23 att  | -0.551 |  -0.55 /  -0.56 /  -0.45   +0.70 / +0.70 |  -0.55 /  -0.56 /  -0.45   +0.70 / +0.70 |  -0.55 /  -0.56 /  -0.45   +0.70 / +0.70
+       47    23 mlp  | -0.401 |  -0.40 /  -0.42 /  -0.30   +0.70 / +0.70 |  -0.40 /  -0.42 /  -0.30   +0.70 / +0.70 |  -0.40 /  -0.42 /  -0.30   +0.70 / +0.70
+       48    24 att  | -0.332 |  -0.33 /  -0.31 /  -0.23   +0.70 / +0.70 |  -0.33 /  -0.31 /  -0.23   +0.70 / +0.70 |  -0.33 /  -0.31 /  -0.23   +0.70 / +0.70
+       49    24 mlp  | -0.734 |  -0.73 /  -0.70 /  -0.63   +0.70 / +0.70 |  -0.73 /  -0.70 /  -0.63   +0.70 / +0.70 |  -0.73 /  -0.70 /  -0.63   +0.70 / +0.70
+       50    25 att  | -0.662 |  -0.66 /  -0.70 /  -0.56   +0.70 / +0.70 |  -0.66 /  -0.70 /  -0.56   +0.70 / +0.70 |  -0.66 /  -0.70 /  -0.56   +0.70 / +0.70
+       51    25 mlp  | -0.278 |  -0.28 /  -0.18 /  -0.18   +0.70 / +0.70 |  -0.28 /  -0.18 /  -0.18   +0.70 / +0.70 |  -0.28 /  -0.18 /  -0.18   +0.70 / +0.70
+       52    26 att  | -0.057 |  -0.06 /  -0.12 /  +0.04   +0.70 / +0.70 |  -0.06 /  -0.12 /  +0.04   +0.70 / +0.70 |  -0.06 /  -0.12 /  +0.04   +0.70 / +0.70
+       53    26 mlp  | -0.207 |  -0.21 /  -0.29 /  -0.11   +0.70 / +0.70 |  -0.21 /  -0.29 /  -0.11   +0.70 / +0.70 |  -0.21 /  -0.29 /  -0.11   +0.70 / +0.70
+       54    27 att  | -0.354 |  -0.35 /  -0.40 /  -0.25   +0.70 / +0.70 |  -0.35 /  -0.40 /  -0.25   +0.70 / +0.70 |  -0.35 /  -0.40 /  -0.25   +0.70 / +0.70
+       55    27 mlp  | -0.294 |  -0.29 /  -0.32 /  -0.19   +0.70 / +0.70 |  -0.29 /  -0.32 /  -0.19   +0.70 / +0.70 |  -0.29 /  -0.32 /  -0.19   +0.70 / +0.70
+    EXPLORATORY, no verdict. The lost answer dF - dQ of each coded group under the damage of the REAL trajectory of the set, split exactly: structure dF - dR, reconstruction dR - dQ, R = CUT or REFIT. Sums over the 16 windows, one ratio a group, then means over groups. The first coded group of a set has no damage and is left out
+      gain of a part = - <part, dF> / <dF, dF>: the two add up to the coded gain
+      set   R     groups      n | |structure|^2 / |total|^2  |reconstruction|^2 / |total|^2 | cosine of the two | gain: structure  reconstruction      total
+      full  CUT   all        54 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      full  CUT   att early  13 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      full  CUT   att late   14 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      full  CUT   MLP early  13 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      full  CUT   MLP late   14 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      full  REFIT all        54 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      full  REFIT att early  13 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      full  REFIT att late   14 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      full  REFIT MLP early  13 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      full  REFIT MLP late   14 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      attn  CUT   all        26 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      attn  CUT   att early  12 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      attn  CUT   att late   14 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      attn  REFIT all        26 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      attn  REFIT att early  12 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      attn  REFIT att late   14 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      mlp   CUT   all        27 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      mlp   CUT   MLP early  13 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      mlp   CUT   MLP late   14 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      mlp   REFIT all        27 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      mlp   REFIT MLP early  13 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      mlp   REFIT MLP late   14 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      early CUT   all        26 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      early CUT   att early  13 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      early CUT   MLP early  13 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      early REFIT all        26 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      early REFIT att early  13 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      early REFIT MLP early  13 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      late  CUT   all        27 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      late  CUT   att late   13 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      late  CUT   MLP late   14 |                     0.735                           0.853 |            -0.371 |          -0.300          -0.200     -0.500
+      late  REFIT all        27 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      late  REFIT att late   13 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+      late  REFIT MLP late   14 |                     1.206                           1.029 |            -0.554 |          -0.400          -0.100     -0.500
+    streams along REAL and FS, at the input of the groups: median over positions, mean over windows, then mean over the groups of a quarter of depth. Every group counts, coded or not; before the first coded group the damage is 0
+      set   net  | |h - h*| / |h*|: groups 1-13   14-27   28-41   42-55   largest | |h| / |h*|: groups 1-13   14-27   28-41   42-55   smallest   largest
+      full  REAL |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      full  FS   |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      attn  REAL |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      attn  FS   |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      mlp   REAL |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      mlp   FS   |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      early REAL |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      early FS   |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      late  REAL |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+      late  FS   |                       0.400   0.400   0.400   0.400     0.400 |                  1.000   1.000   1.000   1.000      1.000     1.000
+ok   CUT 45 % too high, outputs wrong | {'S1': 'FAILS', 'S2': 'DOES NOT COMPOSE', 'S3': 'DOES NOT', 'R1': 'PREDICTS', 'R3': 'PARTIAL'} 
+ok   CUT 50 % too low | {'S1': 'FAILS'} 
+ok   REFIT 22 % too high | {'R1': 'PARTIAL', 'R2': 'DOES NOT COMPOSE', 'S2': 'COMPOSES'} 
+ok   CUT right on full, wrong on late | {'S1': 'PREDICTS', 'S2': 'DOES NOT COMPOSE', 'CUT late': 'FAILS'} 
+ok   right loss, wrong outputs | {'S1': 'PREDICTS', 'S3': 'DOES NOT', 'R3': 'PARTIAL'} 
+ok   the excess of CUT rests on one window | {'S1': 'PARTIAL'} 
+ok   FS already right on the attentions: phi not defined, note printed | {'FS attn': 'PREDICTS', 'FS mlp': 'FAILS'} 
+ok   CUT not finite on full: CUT fails, REFIT is read | {'V0': 'HOLDS', 'S1': 'FAILS', 'S2': 'DOES NOT COMPOSE', 'S3': 'DOES NOT', 'R1': 'PREDICTS', 'R2': 'COMPOSES', 'CUT attn': 'PREDICTS'} 
+ok   planted fault: REAL of mlp .001 nat off H | {'V0': 'FAILS'} 
+ok   planted fault: FS of late .001 nat off H | {'V0': 'FAILS'} 
+ok   planted fault: R = Q is not REAL | {'V0': 'FAILS'} 
+ok   planted fault: a value of REAL is not finite | {'V0': 'FAILS'} 
+ok   the eleven edges of the thresholds
+ok   split of the lost answer on planted vectors: seven sums by hand, total = structure + reconstruction
+ALL OK

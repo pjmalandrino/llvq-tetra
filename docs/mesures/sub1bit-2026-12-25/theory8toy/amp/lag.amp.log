@@ -1,0 +1,15 @@
+lag moved sum 0.600 factor 1.14 (no rescale 0.87) energy 0.86 KL/energy 1.32 KL/quad joint 1.18 single 1.02 | iso phi ratio 0.98 | cov phi ratio 0.95
+lag moved sum 0.196 factor 1.06 (no rescale 0.96) energy 0.96 KL/energy 1.11 KL/quad joint 1.07 single 1.01 | iso phi ratio 0.99 | cov phi ratio 0.98
+lag place sum 0.600 factor 1.79 (no rescale 1.41) energy 1.28 KL/energy 1.40 KL/quad joint 1.17 single 1.01
+lag C 1.64 entropy 3.10 impurity 0.839 bound 1.19 share pmax>.9 0.00
+  lag N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.014 raw 1.00 rep 0.93
+  lag N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.075 raw 1.06 rep 1.02 signs/S_even 1.06
+  lag N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.299 raw 1.16 rep 1.11
+  lag N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.221 raw 0.95 rep 0.91
+  lag P {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.002 raw 1.05 rep 0.91
+  lag P {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.016 raw 1.11 rep 0.88 signs/S_even 1.11
+  lag P {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.314 raw 1.00 rep 0.71
+  lag P {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.389 raw 0.80 rep 0.86
+  lag order at S 0.01: raw N 1.00 P 1.10 rep N 0.93 P 0.88
+  lag order at S 0.13: raw N 1.08 P 1.07 rep N 1.04 P 0.82
+  lag order at S 1.22: raw N 0.95 P 0.83 rep N 0.91 P 0.84

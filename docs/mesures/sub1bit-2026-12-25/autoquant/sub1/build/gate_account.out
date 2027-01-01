@@ -1,0 +1,15 @@
+PASS uniform total | observed 427198208 | wanted 427198208
+PASS uniform exit code | observed 0 | wanted 0
+PASS nu_edge total | observed 425648768 | wanted 425648768
+PASS nu_edge exit code | observed 0 | wanted 0
+PASS nu_draw1 total | observed 426149504 | wanted 426149504
+PASS nu_draw1 exit code | observed 0 | wanted 0
+PASS nu_draw2 total | observed 424693568 | wanted 424693568
+PASS nu_draw2 exit code | observed 0 | wanted 0
+PASS over (427945088 bits) refused | observed (True, True) | wanted (True, True)
+      the table is over the cap: 427945088 bits for 427198208, 746880 too many
+PASS no --alloc total | observed (427198208, '0.970019') | wanted (427198208, '0.970019')
+PASS no --alloc: ten account lines equal to HAND's log | observed True | wanted True
+PASS uniform table: ten account lines equal to HAND's log | observed True | wanted True
+PASS no --alloc: size lines | observed ['each MLP: 1464 neurons of 3072 kept', 'each attention: 480 value channels of 1024 kept; ranks q 336, k 240, products in 48-bit words'] | wanted ['each MLP: 1464 neurons of 3072 kept', 'each attention: 480 value channels of 1024 kept; ranks q 336, k 240, products in 48-bit words']
+ALL PASS

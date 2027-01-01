@@ -1,0 +1,16 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 830.80it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   65] all t 0.125 F+/t2 1.3283 F-/t2 1.4487 ln(F-/F+)/2t 0.3471 sqrt(F+F-)/t2 1.3872
+[   65] all t 0.25 F+/t2 1.3317 F-/t2 1.5692 ln(F-/F+)/2t 0.3282 sqrt(F+F-)/t2 1.4455
+[   65] all t 0.5 F+/t2 1.2653 F-/t2 2.0762 ln(F-/F+)/2t 0.4952 sqrt(F+F-)/t2 1.6208
+[   65] all t 0.75 F+/t2 1.1841 F-/t2 4.0230 ln(F-/F+)/2t 0.8154 sqrt(F+F-)/t2 2.1826
+[   65] all t 1.0 F+/t2 1.1693 F-/t2 3.8212 ln(F-/F+)/2t 0.5921 sqrt(F+F-)/t2 2.1138
+[   65] all law (C) read at 0.125: T 0.3471 Q 1.3870 -> F(1) 0.9901 measured 1.1693 | F(-1) 1.9824 measured 3.8212
+[   65] all law (C) read at 0.25: T 0.3282 Q 1.4447 -> F(1) 1.0499 measured 1.1693 | F(-1) 2.0241 measured 3.8212
+[  116] sign0 t 0.125 F+/t2 0.9938 F-/t2 1.0041 ln(F-/F+)/2t 0.0416 sqrt(F+F-)/t2 0.9989
+[  116] sign0 t 0.25 F+/t2 1.0202 F-/t2 1.0493 ln(F-/F+)/2t 0.0563 sqrt(F+F-)/t2 1.0346
+[  116] sign0 t 0.5 F+/t2 1.1108 F-/t2 1.1633 ln(F-/F+)/2t 0.0462 sqrt(F+F-)/t2 1.1368
+[  116] sign0 t 0.75 F+/t2 1.1891 F-/t2 1.3423 ln(F-/F+)/2t 0.0808 sqrt(F+F-)/t2 1.2634
+[  116] sign0 t 1.0 F+/t2 1.4875 F-/t2 1.8852 ln(F-/F+)/2t 0.1184 sqrt(F+F-)/t2 1.6746
+[  116] sign0 law (C) read at 0.125: T 0.0416 Q 0.9989 -> F(1) 0.9584 measured 1.4875 | F(-1) 1.0415 measured 1.8852
+[  116] sign0 law (C) read at 0.25: T 0.0563 Q 1.0346 -> F(1) 0.9782 measured 1.4875 | F(-1) 1.0948 measured 1.8852

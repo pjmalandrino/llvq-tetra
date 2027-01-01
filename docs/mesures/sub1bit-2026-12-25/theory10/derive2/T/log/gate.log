@@ -1,0 +1,29 @@
+Thu Dec 31 13:15:58 CET 2026
+13:15  up 42 days,  6:37, 1 user, load averages: 1.16 1.43 1.41
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 907.73it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2982.09it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   21] identities 5 s
+[   26] time, the 24 networks 4.61 s
+[   26] not finite on the gate window (recorded, not a failure): none
+[   26] time, clean pass and 55 sources 0.52 s
+[   26] MPS memory, GB 7.8
+[   26] gate ok   REAL against G/gain.py, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   REAL against G/gain.py, last state, relative: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   REAL against F/fixed.py, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   t = 1, a = 0 against FS of G/gain.py, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   t = 1, a = 0 against FS of G/gain.py, last state, relative: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   t = 1, a = 0 against FS of F/fixed.py, loss, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   t = 0.3, a = -0.5 against G/gain.py with scaled sources and a common gain, last state, relative: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   t = 1, a = 0.25 against G/gain.py with scaled sources and a common gain, last state, relative: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   a = -1, t = 0.03: stream against h* + t x running sum, worst of the four places, relative: 1.14e-07 (tolerance 1e-05)
+[   26] gate ok   a = -1, t = 0.1: stream against h* + t x running sum, worst of the four places, relative: 1.15e-07 (tolerance 1e-05)
+[   26] gate ok   a = -1, t = 0.3: stream against h* + t x running sum, worst of the four places, relative: 1.18e-07 (tolerance 1e-05)
+[   26] gate ok   a = -1, t = 1: stream against h* + t x running sum, worst of the four places, relative: 1.22e-07 (tolerance 1e-05)
+[   26] gate ok   t = 0: loss, worst of the six a, nat: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   t = 0: relative hidden error, worst position, place and a: 0.00e+00 (tolerance 1e-06)
+[   26] gate ok   hidden error of a planted stream 1.1 h*, worst distance to .1: 6.11e-08 (tolerance 1e-06)
+[   26] gate ok   the places are those of the clean stream: t = 0 stream against H, relative: 0.00e+00 (tolerance 1e-06)
+[   26] GATE PASS on mps
+rc=0 Thu Dec 31 13:16:28 CET 2026

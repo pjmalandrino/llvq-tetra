@@ -1,0 +1,19 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1005.23it/s]
+[   36.0] mlp KL(original || original with the stored first position) 0.0011950750272726966 matquant 9cd44618900b0c33
+[  304.1] mlp block 0 {'mlp0': 0.05389, 'mlp1': 0.0413, 'mlp2': 0.03084, 'mlp3': 0.0226} 268 s, peak RSS 3.08 GB, GPU 8.25 GB
+[  541.6] mlp block 1 {'mlp0': 0.03918, 'mlp1': 0.03001, 'mlp2': 0.02377, 'mlp3': 0.01899} 237 s, peak RSS 3.08 GB, GPU 8.24 GB
+[  761.0] mlp block 2 {'mlp0': 0.05074, 'mlp1': 0.03966, 'mlp2': 0.02997, 'mlp3': 0.02233} 219 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 1094.6] mlp block 3 {'mlp0': 0.05037, 'mlp1': 0.03867, 'mlp2': 0.02792, 'mlp3': 0.01972} 333 s, peak RSS 3.08 GB, GPU 8.24 GB
+[ 1408.2] mlp block 4 {'mlp0': 0.03928, 'mlp1': 0.02945, 'mlp2': 0.02071, 'mlp3': 0.01506} 313 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 1777.7] mlp block 5 {'mlp0': 0.03372, 'mlp1': 0.02662, 'mlp2': 0.02071, 'mlp3': 0.01412} 369 s, peak RSS 3.08 GB, GPU 8.25 GB
+[ 2133.0] mlp block 6 {'mlp0': 0.02708, 'mlp1': 0.02119, 'mlp2': 0.0162, 'mlp3': 0.01181} 355 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 2464.5] mlp block 7 {'mlp0': 0.02639, 'mlp1': 0.02061, 'mlp2': 0.01567, 'mlp3': 0.01138} 331 s, peak RSS 3.08 GB, GPU 8.27 GB
+[ 2821.4] mlp block 8 {'mlp0': 0.02397, 'mlp1': 0.01904, 'mlp2': 0.01435, 'mlp3': 0.01049} 357 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 3176.7] mlp block 9 {'mlp0': 0.02015, 'mlp1': 0.0157, 'mlp2': 0.01225, 'mlp3': 0.0091} 355 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 3509.7] mlp block 10 {'mlp0': 0.01924, 'mlp1': 0.01509, 'mlp2': 0.01122, 'mlp3': 0.00864} 333 s, peak RSS 3.08 GB, GPU 8.27 GB
+[ 3805.2] mlp block 11 {'mlp0': 0.0173, 'mlp1': 0.01401, 'mlp2': 0.01081, 'mlp3': 0.00822} 295 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 4131.5] mlp block 12 {'mlp0': 0.01747, 'mlp1': 0.01396, 'mlp2': 0.01072, 'mlp3': 0.00805} 326 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 4506.8] mlp block 13 {'mlp0': 0.01586, 'mlp1': 0.01252, 'mlp2': 0.00981, 'mlp3': 0.00733} 375 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 4811.5] mlp block 14 {'mlp0': 0.01629, 'mlp1': 0.01306, 'mlp2': 0.01025, 'mlp3': 0.00761} 304 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 5061.2] mlp block 15 {'mlp0': 0.01678, 'mlp1': 0.01318, 'mlp2': 0.01, 'mlp3': 0.00734} 249 s, peak RSS 3.08 GB, GPU 8.37 GB
+[ 5100.3] mlp DONE

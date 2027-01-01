@@ -1,0 +1,8 @@
+03c7a0c8572587606fe42c57a94b927525ecc52f24be9596d536e3bec9995290  LINES-LAMENU.md
+ec3206f1d79e1e68f6431daac59220c9a0aca48c8394423f6a8cdf6f56bb04c2  chain_LA_menu.sh
+d6dccfee4b5a353b26db9e1a37ceaeb38aecf1caf47c9119b062509b34b51fd5  read_pair.py
+9a9d1bb879ba1443f9cddad64830e67e98edc8d71ee39fd44dac282ff8ff5906  read_LA.out
+11553e3a685ea19a2f2263cd0586ad383982a046c81fd3854d43b3620f9072a7  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/seq/readjust.py
+6a2cb985d34e07e5cb457627e0f1df0843b9c6c567efe0cdfaef79c5dbb4811c  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/seq/run_readjust.sh
+36c2c28caa56b1508f89de83569500f1c994d2ba3bad13c1fec43635b11d4c7b  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/seq/eval/S3ROB_LA_s0.npz
+sealed 2027-01-01 04:05:18

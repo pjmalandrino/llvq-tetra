@@ -1,0 +1,10 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 952.06it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    25] q 0 LL on z 0.315 | LH on z 0.315 | FR on z 0.387 | LL on z' 0.266 | FR on z' 0.236 | cos(LL,FR) 0.96 energy [0.134 0.134 0.148] median [0.117 0.117 0.125]
+[    40] q 1 LL on z 0.178 | LH on z 0.215 | FR on z 0.303 | LL on z' 0.167 | FR on z' 0.167 | cos(LL,FR) 0.79 energy [0.184 0.146 0.154] median [0.149 0.12  0.129]
+[    78] q 3 LL on z 0.077 | LH on z 0.125 | FR on z 0.251 | LL on z' 0.118 | FR on z' 0.128 | cos(LL,FR) 0.64 energy [0.264 0.182 0.179] median [0.176 0.131 0.14 ]
+[   119] q 6 LL on z 0.042 | LH on z 0.089 | FR on z 0.255 | LL on z' 0.107 | FR on z' 0.143 | cos(LL,FR) 0.51 energy [0.343 0.253 0.23 ] median [0.225 0.183 0.193]
+[   179] q 10 LL on z 0.030 | LH on z 0.077 | FR on z 0.388 | LL on z' 0.265 | FR on z' 0.246 | cos(LL,FR) 0.35 energy [0.379 0.32  0.264] median [0.233 0.195 0.236]
+[   238] q 14 LL on z 0.023 | LH on z 0.079 | FR on z 0.376 | LL on z' 0.162 | FR on z' 0.244 | cos(LL,FR) 0.34 energy [0.414 0.293 0.263] median [0.269 0.195 0.243]
+[   327] q 20 LL on z 0.046 | LH on z 0.137 | FR on z 0.480 | LL on z' 0.142 | FR on z' 0.284 | cos(LL,FR) 0.32 energy [0.351 0.183 0.297] median [0.262 0.144 0.278]
+[   410] q 26 LL on z 0.037 | LH on z 0.115 | FR on z 0.403 | LL on z' 0.123 | FR on z' 0.213 | cos(LL,FR) 0.36 energy [0.309 0.142 0.21 ] median [0.187 0.09  0.159]

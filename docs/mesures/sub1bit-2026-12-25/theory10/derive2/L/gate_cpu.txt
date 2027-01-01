@@ -1,0 +1,30 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1054.15it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3352.31it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   78] losses 63 s
+[  205] node checks 189 s
+[  227] norms 211 s
+[  359] solo paths 343 s
+[  375] diag node 15.081 s
+[  378] path loss 2.833 s
+[  386] solo path from 1, a node 8.017 s
+[  391] solo path from 1, a node, lite 5.101 s
+[  395] solo path from 28, a node 4.081 s
+[  398] solo path from 28, a node, lite 2.745 s
+[  399] solo path from 50, a node 0.945 s
+[  400] solo path from 50, a node, lite 0.773 s
+[  400] MPS memory, GB n/a
+[  400] gate ok   explicit group against the lab's forward, relative, worst of 111 5.92e-07 (tolerance 1e-04)
+[  400] gate ok   L(1) against curv.stream, over the gap 2.33e-06 (tolerance 1e-03)
+[  400] gate ok   L(0), 55 times, over the gap 0.00e+00 (tolerance 5e-03)
+[  400] gate ok   forward recursion against adjoint, D and K types, over the gap 1.12e-06 (tolerance 5e-03)
+[  400] gate ok   fast pass against the channel pass, all terms and sites, over the gap 2.64e-06 (tolerance 5e-03)
+[  400] gate ok   dL/dt from the tangent against the first difference of L, relative 4.20e-05 (tolerance 2e-02)
+[  400] gate ok   K_head formula against the second difference of the last norm alone, over the gap 2.18e-04 (tolerance 5e-02)
+[  400] gate ok   K against FIXED of frozen.py (variant T on 55 gates), over the gap 3.81e-03 (tolerance 1e-01)
+[  400] gate ok   D against DIRECT of frozen.py, over the gap 9.27e-03 (tolerance 1e-01)
+[  400] gate ok   K_norm against FULL minus norms linearised, over the gap 1.03e-02 (tolerance 1e-01)
+[  400] gate ok   solo path of group 5: closure against its true loss, 17 points, over the gap 4.56e-04 (tolerance 1e-02)
+[  400] gate ok   solo path of group 21: closure against its true loss, 5 points, over the gap 1.30e-04 (tolerance 1e-02)
+[  400] GATE PASS []

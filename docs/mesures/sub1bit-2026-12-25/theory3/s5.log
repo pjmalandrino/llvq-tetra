@@ -1,0 +1,39 @@
+wt [37 s]
+python [69 s]
+french [100 s]
+c4 [132 s]
+v block 0 python 0.343/0.135=2.55 french 0.317/0.098=3.23 c4 0.252/0.202=1.25
+v block 1 python 0.276/0.080=3.44 french 0.244/0.068=3.56 c4 0.156/0.128=1.22
+v block 2 python 0.272/0.083=3.30 french 0.229/0.070=3.29 c4 0.143/0.120=1.20
+v block 3 python 0.362/0.130=2.79 french 0.297/0.116=2.55 c4 0.201/0.170=1.18
+v block 4 python 0.356/0.122=2.92 french 0.290/0.117=2.48 c4 0.214/0.182=1.18
+v block 5 python 0.331/0.106=3.12 french 0.249/0.105=2.37 c4 0.183/0.155=1.18
+v block 6 python 0.352/0.127=2.76 french 0.266/0.116=2.29 c4 0.199/0.171=1.17
+v block 7 python 0.369/0.133=2.77 french 0.267/0.130=2.05 c4 0.227/0.193=1.18
+v block 8 python 0.244/0.097=2.53 french 0.168/0.088=1.91 c4 0.145/0.123=1.18
+v block 9 python 0.324/0.128=2.53 french 0.238/0.118=2.02 c4 0.205/0.171=1.20
+v block 10 python 0.288/0.108=2.66 french 0.203/0.098=2.07 c4 0.181/0.151=1.20
+v block 11 python 0.225/0.093=2.42 french 0.151/0.074=2.02 c4 0.152/0.127=1.19
+v block 12 python 0.130/0.055=2.36 french 0.086/0.045=1.90 c4 0.085/0.071=1.20
+v block 13 python 0.144/0.064=2.26 french 0.097/0.053=1.83 c4 0.095/0.080=1.20
+v block 14 python 0.156/0.076=2.05 french 0.108/0.062=1.73 c4 0.107/0.092=1.17
+v block 15 python 0.251/0.123=2.03 french 0.185/0.103=1.79 c4 0.177/0.151=1.17
+v block 16 python 0.231/0.110=2.11 french 0.160/0.087=1.84 c4 0.152/0.128=1.19
+v block 17 python 0.299/0.127=2.36 french 0.228/0.110=2.08 c4 0.195/0.155=1.25
+v block 18 python 0.298/0.121=2.45 french 0.212/0.090=2.35 c4 0.168/0.136=1.23
+v block 19 python 0.313/0.124=2.53 french 0.220/0.087=2.52 c4 0.169/0.138=1.22
+v block 20 python 0.297/0.110=2.69 french 0.192/0.074=2.60 c4 0.160/0.130=1.23
+v block 21 python 0.238/0.092=2.57 french 0.164/0.063=2.58 c4 0.158/0.133=1.19
+v block 22 python 0.282/0.093=3.03 french 0.181/0.064=2.82 c4 0.167/0.136=1.22
+v block 23 python 0.292/0.106=2.76 french 0.195/0.070=2.80 c4 0.177/0.148=1.20
+v block 24 python 0.239/0.078=3.09 french 0.190/0.053=3.58 c4 0.149/0.119=1.25
+v block 25 python 0.178/0.067=2.66 french 0.138/0.042=3.30 c4 0.111/0.095=1.17
+v block 26 python 0.157/0.064=2.44 french 0.141/0.040=3.54 c4 0.111/0.091=1.22
+v block 27 python 0.469/0.173=2.71 french 0.422/0.109=3.86 c4 0.319/0.257=1.24
+S at block 0 [2.55 3.23 1.25] median blocks 4 to 24 [2.53 2.08 1.2 ] max elsewhere [3.44 3.86 1.25] at [ 1 27 17]
+MLP block 3 on python: neurons/refit wt/wt 0.577 wt/python 0.272 python/wt 0.834 python/python 0.096 | gap closed by the refit 0.63, by the neurons -0.53 | kept in common 0.49
+MLP block 3 on french: neurons/refit wt/wt 0.435 wt/french 0.187 french/wt 0.499 french/french 0.104 | gap closed by the refit 0.75, by the neurons -0.19 | kept in common 0.59
+MLP block 14 on python: neurons/refit wt/wt 0.403 wt/python 0.248 python/wt 0.430 python/python 0.139 | gap closed by the refit 0.59, by the neurons -0.10 | kept in common 0.59
+MLP block 14 on french: neurons/refit wt/wt 0.218 wt/french 0.133 french/wt 0.200 french/french 0.103 | gap closed by the refit 0.74, by the neurons 0.15 | kept in common 0.73
+MLP block 20 on python: neurons/refit wt/wt 0.470 wt/python 0.214 python/wt 1.069 python/python 0.043 | gap closed by the refit 0.60, by the neurons -1.40 | kept in common 0.52
+MLP block 20 on french: neurons/refit wt/wt 0.201 wt/french 0.091 french/wt 0.234 french/french 0.035 | gap closed by the refit 0.67, by the neurons -0.19 | kept in common 0.64

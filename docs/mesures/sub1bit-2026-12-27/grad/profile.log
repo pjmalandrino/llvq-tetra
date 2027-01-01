@@ -1,0 +1,32 @@
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/_decomp/decompositions_for_jvp.py:93: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  graph = torch.jit._script.script(decomp_fn).graph
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/jit/_recursive.py:991: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  return torch.jit._script.script(fn, _rcb=rcb)
+1 2
+10 32
+19 64
+28 100
+37 133
+46 167
+55 200
+DONE
+MLP r3 all A med 1.28 neg slope 26/27 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.294
+MLP r3 mlp A med 1.01 neg slope 25/27 | spearman with all 0.96, median |ln ratio| 0.12, median ratio 0.88 t med 0.138
+MLP r3 att A med 1.20 neg slope 24/27 | spearman with all 0.95, median |ln ratio| 0.10, median ratio 0.92 t med 0.136
+MLP r3 early A med 1.18 neg slope 26/27 | spearman with all 0.89, median |ln ratio| 0.20, median ratio 1.21 t med 0.160
+MLP r3 rand A med 0.01 neg slope 20/27 | spearman with all 0.37, median |ln ratio| 3.31, median ratio 0.01 t med 8.996
+MLP act all A med 1.26 neg slope 26/27 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.294
+MLP act mlp A med 0.92 neg slope 26/27 | spearman with all 0.95, median |ln ratio| 0.18, median ratio 0.84 t med 0.138
+MLP act att A med 1.22 neg slope 24/27 | spearman with all 0.92, median |ln ratio| 0.10, median ratio 0.93 t med 0.136
+MLP act early A med 1.47 neg slope 26/27 | spearman with all 0.87, median |ln ratio| 0.21, median ratio 1.21 t med 0.160
+MLP act rand A med 0.00 neg slope 19/27 | spearman with all 0.44, median |ln ratio| 4.85, median ratio 0.00 t med 8.996
+ATT r3 all A med 1.22 neg slope 26/26 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.295
+ATT r3 mlp A med 0.90 neg slope 26/26 | spearman with all 0.90, median |ln ratio| 0.28, median ratio 0.78 t med 0.145
+ATT r3 att A med 1.31 neg slope 26/26 | spearman with all 0.89, median |ln ratio| 0.26, median ratio 1.16 t med 0.128
+ATT r3 early A med 1.08 neg slope 26/26 | spearman with all 0.94, median |ln ratio| 0.15, median ratio 0.94 t med 0.164
+ATT r3 rand A med 0.14 neg slope 26/26 | spearman with all 0.44, median |ln ratio| 1.62, median ratio 0.20 t med 12.919
+ATT act all A med 1.81 neg slope 26/26 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.295
+ATT act mlp A med 1.30 neg slope 25/26 | spearman with all 0.82, median |ln ratio| 0.24, median ratio 0.77 t med 0.145
+ATT act att A med 2.19 neg slope 26/26 | spearman with all 0.79, median |ln ratio| 0.20, median ratio 1.20 t med 0.128
+ATT act early A med 1.49 neg slope 26/26 | spearman with all 0.84, median |ln ratio| 0.21, median ratio 0.86 t med 0.164
+ATT act rand A med 0.22 neg slope 26/26 | spearman with all 0.17, median |ln ratio| 1.78, median ratio 0.17 t med 12.919

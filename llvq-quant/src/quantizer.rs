@@ -7,6 +7,7 @@
 
 use llvq_core::DIM;
 use llvq_search::generic::BallSearcher;
+use llvq_search::tetra::narrow::{KScratch, TetraK, SIGMA_SCALE};
 use llvq_search::tetra::{Encoder, Scratch, Tetra, LABEL_BITS};
 use llvq_search::Searcher;
 use std::cell::RefCell;
@@ -15,7 +16,7 @@ use std::sync::Arc;
 // Moved down into `llvq-search`, so the artifact decoder can reach them
 // without depending on this crate. Re-exported here at their old paths:
 // every caller compiles unchanged and `BlockCode` stays one type.
-pub use llvq_search::shapegain::{index_bits, reconstruct_shape_gain, BlockCode};
+pub use llvq_search::shapegain::{index_bits, reconstruct_scaled_point, reconstruct_shape_gain, BlockCode};
 
 /// Reconstructs a block of weights from its quantized representation.
 ///
@@ -906,6 +907,100 @@ impl BlockQuantizer for TetraShapeGain {
         let new = BlockCode { point, gain: level as u32 };
         self.reconstruct(&new, self.row_scale, out);
         Some(new)
+    }
+}
+
+/// Tetra-k ([`llvq_search::tetra::narrow`]) with no gain bit: `14 + 3k` bits a
+/// block, reconstructed as `constant · row_scale · y`.
+///
+/// EXPLORATORY: no file holds these codes.
+///
+/// Two scales, and they are not the same one:
+///
+/// * the **search** scale is absolute within a row, `SIGMA_SCALE[k] · rms` with
+///   `rms` the row's root mean square weight before the block loop. The block's
+///   own norm is not read, so a small block lands on a short point or on the
+///   origin, and the norm of the point is what carries the magnitude;
+/// * the **reconstruction** constant is one number a matrix, relative to the
+///   row scale, given by the caller. [`Self::moments`] gives its least
+///   squares value over the blocks this instance has seen, `xy / yy`, in the
+///   weights' own units, so a row counts by its energy.
+pub struct TetraKPoint {
+    enc: Arc<TetraK>,
+    scratch: KScratch,
+    /// Search scale and reconstruction constant, both relative to the row scale.
+    search: f64,
+    constant: f64,
+    row_scale: f64,
+    /// `Σ⟨x, row_scale · y⟩` and `Σ‖row_scale · y‖²`.
+    xy: f64,
+    yy: f64,
+    last: Option<BlockCode>,
+}
+
+impl TetraKPoint {
+    /// `d_in` is the row's width: [`row_scale`] counts whole blocks only, so
+    /// the row's rms is `row_scale · √(⌊d_in/24⌋ / d_in)`.
+    ///
+    /// `constant = None` starts from the search scale itself, which is within
+    /// 1.5 % of the least-squares constant on a Gaussian source.
+    pub fn new(enc: Arc<TetraK>, d_in: usize, constant: Option<f64>) -> Self {
+        let search = SIGMA_SCALE[enc.k() as usize] * ((d_in / DIM).max(1) as f64 / d_in as f64).sqrt();
+        Self {
+            enc,
+            scratch: KScratch::new(),
+            search,
+            constant: constant.unwrap_or(search),
+            row_scale: 1.0,
+            xy: 0.0,
+            yy: 0.0,
+            last: None,
+        }
+    }
+
+    /// `(Σ⟨x, row_scale · y⟩, Σ‖row_scale · y‖²)` over the blocks seen.
+    pub fn moments(&self) -> (f64, f64) {
+        (self.xy, self.yy)
+    }
+
+    pub fn constant(&self) -> f64 {
+        self.constant
+    }
+}
+
+impl BlockQuantizer for TetraKPoint {
+    fn block_len(&self) -> usize {
+        DIM
+    }
+
+    fn set_row_scale(&mut self, scale: f64) {
+        self.row_scale = if scale > 0.0 { scale } else { 1.0 };
+    }
+
+    /// The output is the decoder's own; no sphere to retract to.
+    fn retraction_target(&self, _norm_before: f64) -> Option<f64> {
+        None
+    }
+
+    fn quantize(&mut self, v: &[f64], out: &mut [f64]) {
+        let x: &[f64; DIM] = v.try_into().expect("block must be 24 weights");
+        if let Some(i) = x.iter().position(|a| !a.is_finite()) {
+            panic!("non-finite weight {} at position {i} of a Tetra-k block", x[i]);
+        }
+        let point = self.enc.encode_at_scale(x, self.search * self.row_scale, &mut self.scratch).point;
+        let (mut xy, mut yy) = (0.0f64, 0i64);
+        for (&a, &p) in x.iter().zip(&point) {
+            xy += a * p as f64;
+            yy += p as i64 * p as i64;
+        }
+        self.xy += self.row_scale * xy;
+        self.yy += self.row_scale * self.row_scale * yy as f64;
+        reconstruct_scaled_point(&point, self.constant, self.row_scale, out);
+        self.last = Some(BlockCode { point, gain: 0 });
+    }
+
+    fn last_code(&self) -> Option<BlockCode> {
+        self.last
     }
 }
 

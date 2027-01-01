@@ -1,0 +1,11 @@
+Wed Dec 30 13:19:40 CET 2026
+13:19  up 41 days,  6:41, 1 user, load averages: 1.24 1.27 1.43
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1083.38it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3487.02it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   74] q17h FINAL CODE real, one panel x 4 windows: 43.2 s; g1 gap GN, NL 1.3e-09 4.1e-09; g5 0.0213; NL, orig, transport, direct (1e-3) [[6.561, 10.59, -2.869, -1.159], [0.764, -35.35, 33.946, 2.168], [2.626, -7.72, 1.209, 9.138], [7.098, -1.403, -0.486, 8.987]] orig by Richardson [10.476, -29.587, -5.192, -0.031]
+[  116] map 41.3 s [[2.581, 13.89, -11.795, 0.487], [-13.551, -37.695, 31.644, -7.5], [7.63, -30.684, 29.914, 8.4], [4.101, -7.613, 7.205, 4.51]] orig by Richardson [14.737, -33.638, -30.7, -5.591]
+[  156] g2 K0 largest |transport|, |direct| a window 2.2251896893976664e-06 2.2251896893976664e-06 Richardson minus h .2 on K0 (1e-3) [-5.335, -1.258, -0.071, -2.547]
+[  156] GATES3 DONE peak GB 13.305374145507812
+rc=0 Wed Dec 30 13:22:20 CET 2026

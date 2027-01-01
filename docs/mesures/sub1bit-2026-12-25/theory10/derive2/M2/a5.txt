@@ -1,0 +1,43 @@
+KL on the same windows: saved HAND 1.1243, saved LR 1.5082
+gate: my REAL HAND R against saved R: rel rms 0.0000
+  saved L vs R(HAND)                 sum 2.344 / 1.986 rel rms 0.92 rank all 0.85 in kind [np.float64(0.67), np.float64(0.48), np.float64(0.43)]; blocks 3-27: rel rms 0.51 in kind [np.float64(0.61), np.float64(0.46), np.float64(0.55)]
+ISO KL LR 1.5260 real 1.3100 ratio 1.165
+  L(ISO) vs R(ISO)                   sum 2.537 / 2.302 rel rms 0.40 rank all 0.88 in kind [np.float64(0.67), np.float64(0.71), np.float64(0.69)]; blocks 3-27: rel rms 0.38 in kind [np.float64(0.6), np.float64(0.65), np.float64(0.64)]
+  L(ISO) vs R(HAND)                  sum 2.537 / 1.986 rel rms 1.23 rank all 0.85 in kind [np.float64(0.58), np.float64(0.47), np.float64(0.45)]; blocks 3-27: rel rms 0.52 in kind [np.float64(0.59), np.float64(0.49), np.float64(0.58)]
+HAND KL LR 1.4539 real 1.1244 ratio 1.293
+  L(HAND) vs R(HAND)                 sum 2.371 / 1.986 rel rms 0.39 rank all 0.95 in kind [np.float64(0.8), np.float64(0.85), np.float64(0.65)]; blocks 3-27: rel rms 0.37 in kind [np.float64(0.77), np.float64(0.87), np.float64(0.64)]
+  L(HAND) vs R(HAND)                 sum 2.371 / 1.986 rel rms 0.39 rank all 0.95 in kind [np.float64(0.8), np.float64(0.85), np.float64(0.65)]; blocks 3-27: rel rms 0.37 in kind [np.float64(0.77), np.float64(0.87), np.float64(0.64)]
+REP KL LR 1.3049 real 1.8377 ratio 0.710
+  L(REP) vs R(REP)                   sum 2.777 / 6.969 rel rms 0.65 rank all 0.83 in kind [np.float64(0.5), np.float64(0.61), np.float64(0.27)]; blocks 3-27: rel rms 0.65 in kind [np.float64(0.43), np.float64(0.58), np.float64(0.19)]
+  L(REP) vs R(HAND)                  sum 2.777 / 1.986 rel rms 0.66 rank all 0.90 in kind [np.float64(0.68), np.float64(0.39), np.float64(0.6)]; blocks 3-27: rel rms 0.51 in kind [np.float64(0.66), np.float64(0.36), np.float64(0.57)]
+  R(ISO) vs R(HAND)                  sum 2.302 / 1.986 rel rms 0.81 rank all 0.77 in kind [np.float64(0.5), np.float64(0.36), np.float64(0.58)]; blocks 3-27: rel rms 0.40 in kind [np.float64(0.39), np.float64(0.33), np.float64(0.69)]
+relative error energy of the stream entering block k (tokens 1 on): real / LR
+   1 ISO 0.148/0.158 HAND 0.139/0.160 REP 0.139/0.148
+   2 ISO 0.146/0.164 HAND 0.128/0.161 REP 0.145/0.152
+   3 ISO 4.105/3.205 HAND 0.125/0.183 REP 0.362/0.387
+   4 ISO 2.856/2.345 HAND 0.135/0.205 REP 0.342/0.371
+   5 ISO 2.056/2.037 HAND 0.131/0.205 REP 0.333/0.344
+   6 ISO 1.717/1.551 HAND 0.143/0.215 REP 0.346/0.333
+   7 ISO 1.628/1.496 HAND 0.152/0.235 REP 0.373/0.344
+   8 ISO 1.337/1.257 HAND 0.163/0.258 REP 0.424/0.372
+   9 ISO 1.241/1.125 HAND 0.168/0.269 REP 0.437/0.373
+   10 ISO 1.005/0.967 HAND 0.158/0.258 REP 0.426/0.350
+   11 ISO 0.772/0.773 HAND 0.147/0.243 REP 0.413/0.330
+   12 ISO 0.593/0.619 HAND 0.139/0.232 REP 0.385/0.308
+   13 ISO 0.547/0.589 HAND 0.143/0.243 REP 0.411/0.325
+   14 ISO 0.528/0.580 HAND 0.147/0.251 REP 0.438/0.339
+   15 ISO 0.502/0.536 HAND 0.148/0.251 REP 0.441/0.336
+   16 ISO 0.454/0.518 HAND 0.158/0.268 REP 0.486/0.364
+   17 ISO 0.376/0.433 HAND 0.156/0.266 REP 0.470/0.353
+   18 ISO 0.328/0.389 HAND 0.159/0.261 REP 0.452/0.332
+   19 ISO 0.295/0.358 HAND 0.153/0.249 REP 0.433/0.312
+   20 ISO 0.289/0.354 HAND 0.162/0.261 REP 0.430/0.312
+   21 ISO 0.266/0.327 HAND 0.160/0.251 REP 0.395/0.291
+   22 ISO 0.246/0.301 HAND 0.153/0.235 REP 0.364/0.269
+   23 ISO 0.221/0.271 HAND 0.142/0.215 REP 0.322/0.243
+   24 ISO 0.215/0.264 HAND 0.141/0.211 REP 0.312/0.238
+   25 ISO 0.194/0.238 HAND 0.131/0.190 REP 0.279/0.218
+   26 ISO 0.178/0.221 HAND 0.122/0.179 REP 0.264/0.211
+   27 ISO 0.164/0.206 HAND 0.113/0.166 REP 0.247/0.203
+ISO L - R by 4 blocks [np.float64(0.169), np.float64(-0.015), np.float64(-0.041), np.float64(0.016), np.float64(0.027), np.float64(0.083), np.float64(-0.004)] block 0 [0.041 0.393 0.192] [0.048 0.285 0.128] block 27 [-0.002  0.013  0.044] [0.015 0.007 0.083]
+HAND L - R by 4 blocks [np.float64(0.109), np.float64(0.005), np.float64(0.013), np.float64(0.031), np.float64(0.122), np.float64(0.102), np.float64(0.002)] block 0 [0.033 0.136 0.064] [0.03  0.088 0.04 ] block 27 [-0.017  0.048  0.101] [-0.001  0.029  0.147]

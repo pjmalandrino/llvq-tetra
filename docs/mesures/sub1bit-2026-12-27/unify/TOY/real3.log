@@ -1,0 +1,4 @@
+s 117
+MLP energy share of d_sig 0.101 | odd in r2, medians {'d': 0.0332, 'sig': 0.0033, 'rest': 0.0285} | odd in c {'d': 0.0238, 'sig': 0.002, 'rest': 0.0155} | share sig/d: r2 0.18 sum ratio -0.27 c sum ratio -0.11 0.64
+att energy share of d_sig 0.122 | odd in r2, medians {'d': 0.0155, 'sig': 0.0071, 'rest': -0.0008} | odd in c {'d': 0.011, 'sig': 0.0037, 'rest': -0.0016} | share sig/d: r2 0.18 sum ratio 0.81 c sum ratio 0.67 0.16
+weighted share of increments with a negative coefficient, median over groups 0.96 mean lost share 0.135

@@ -1,0 +1,13 @@
+Thu Dec 31 01:10:51 CET 2026
+ 1:10  up 41 days, 18:32, 1 user, load averages: 1.16 0.48 0.62
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1121.47it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3858.61it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   50] real 30.8 s; GN, NL, FIXED (1e-3) [[-1.495, 6.561, 7.721], [5.343, 0.764, -1.404], [0.92, 2.626, -6.511], [5.304, 7.098, -1.889]] C (1e-3) [5.114, 5.971, 3.886, 12.422] closure rms 0.185; mutant, b and c exchanged, closure rms 15.174
+[   80] map 26.9 s; GN, NL, FIXED (1e-3) [[2.124, 2.581, 2.094], [7.186, -13.551, -6.051], [-2.561, 7.63, -0.77], [3.89, 4.101, -0.409]] C (1e-3) [4.936, -5.741, 4.852, 8.136] closure rms 0.357; mutant, b and c exchanged, closure rms 12.227
+[   80] gate real: NL, DIRECT against the reference 4.95e-07
+[   80] gate real: C against interact/noise-A.npz 1.09e-06
+[   80] gate map: NL, DIRECT against the reference 4.49e-07
+[   80] GATE PASS []
+rc=0 Thu Dec 31 01:12:15 CET 2026

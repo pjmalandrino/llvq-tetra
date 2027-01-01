@@ -1,0 +1,35 @@
+R_rtn3 attn disp 0 x 1.0 c med 0.025 max 0.54 lam-free med 0.053 rms 0.132 bias -0.084 t med 1.696
+R_rtn3 attn disp 0 x 0.25 c med 0.599 max 0.95 lam-free med 0.732 rms 0.155 bias -0.138 t med 0.106
+R_rtn3 MLP disp 0 x 1.0 c med 0.033 max 0.78 lam-free med 0.036 rms 0.019 bias -0.004 t med 1.678
+R_rtn3 MLP disp 0 x 0.25 c med 0.904 max 0.99 lam-free med 0.914 rms 0.015 bias -0.01 t med 0.105
+G_rtn2 attn disp 0 x 1.0 c med 0.599 max 0.78 lam-free med 0.534 rms 0.065 bias 0.042 t med 0.897
+G_rtn2 attn disp 0 x 0.25 c med 0.975 max 0.99 lam-free med 0.981 rms 0.01 bias -0.009 t med 0.056
+G_rtn2 MLP disp 0 x 1.0 c med 0.302 max 0.65 lam-free med 0.244 rms 0.056 bias 0.047 t med 0.89
+G_rtn2 MLP disp 0 x 0.25 c med 0.946 max 0.98 lam-free med 0.953 rms 0.007 bias -0.005 t med 0.056
+G_rtn3 attn disp 0 x 1.0 c med 0.812 max 0.92 lam-free med 0.81 rms 0.018 bias -0.001 t med 0.403
+G_rtn3 attn disp 0 x 0.25 c med 0.987 max 0.99 lam-free med 0.992 rms 0.006 bias -0.006 t med 0.025
+G_rtn3 attn disp 1 x 1.0 c med 0.562 max 0.78 lam-free med 0.534 rms 0.048 bias 0.017 t med 0.897
+G_rtn3 attn disp 2 x 1.0 c med 0.755 max 0.82 lam-free med 0.728 rms 0.032 bias 0.019 t med 0.897
+G_rtn3 MLP disp 0 x 1.0 c med 0.6 max 0.88 lam-free med 0.616 rms 0.011 bias -0.005 t med 0.405
+G_rtn3 MLP disp 0 x 0.25 c med 0.969 max 0.99 lam-free med 0.976 rms 0.007 bias -0.006 t med 0.025
+G_rtn3 MLP disp 1 x 1.0 c med 0.259 max 0.65 lam-free med 0.246 rms 0.019 bias 0.011 t med 0.89
+G_rtn3 MLP disp 2 x 1.0 c med 0.542 max 0.73 lam-free med 0.519 rms 0.024 bias 0.021 t med 0.89
+G_rtn4 attn disp 0 x 1.0 c med 0.935 max 0.97 lam-free med 0.942 rms 0.012 bias -0.007 t med 0.139
+G_rtn4 attn disp 0 x 0.25 c med 0.995 max 1.0 lam-free med 0.998 rms 0.004 bias -0.003 t med 0.009
+G_rtn4 attn disp 1 x 1.0 c med 0.544 max 0.77 lam-free med 0.534 rms 0.038 bias 0.0 t med 0.897
+G_rtn4 attn disp 2 x 1.0 c med 0.743 max 0.81 lam-free med 0.728 rms 0.022 bias 0.01 t med 0.897
+G_rtn4 MLP disp 0 x 1.0 c med 0.851 max 0.96 lam-free med 0.857 rms 0.007 bias -0.004 t med 0.138
+G_rtn4 MLP disp 0 x 0.25 c med 0.988 max 1.0 lam-free med 0.991 rms 0.003 bias -0.003 t med 0.009
+G_rtn4 MLP disp 1 x 1.0 c med 0.267 max 0.65 lam-free med 0.246 rms 0.017 bias 0.011 t med 0.89
+G_rtn4 MLP disp 2 x 1.0 c med 0.538 max 0.73 lam-free med 0.519 rms 0.019 bias 0.017 t med 0.89
+T_rtn3 attn disp 0 x 1.0 c med 0.226 max 0.96 lam-free med 0.499 rms 0.227 bias -0.168 t med 0.484
+T_rtn3 attn disp 0 x 0.25 c med 0.907 max 1.0 lam-free med 0.803 rms 0.089 bias 0.072 t med 0.03
+T_rtn3 MLP disp 0 x 1.0 c med 0.178 max 0.96 lam-free med 0.352 rms 0.213 bias -0.146 t med 0.503
+T_rtn3 MLP disp 0 x 0.25 c med 0.839 max 1.0 lam-free med 0.893 rms 0.09 bias -0.062 t med 0.031
+ordinary: rival minus v3, mean 53.1 se over 4 arms 5.3 [57.5 65.7 47.4 41.7]
+ordinary: rival minus v3, mean 5.0 se over 4 arms 6.6 [  1.    9.6  20.2 -11. ]
+ordinary: rival minus v3, mean 10.6 se over 4 arms 8.4 [27.4  2.4 21.4 -8.8]
+ordinary: rival minus v3, mean 2.0 se over 4 arms 3.1 [ 2.2 10.7 -3.1 -1.8]
+ordinary: rival minus v3, mean -3.4 se over 4 arms 1.3 [-0.2 -6.1 -5.1 -2.3]
+v1 err minus v3 err by model block {'q': 7.0, 'p': 5.7, 'D': 7.5, 'T': 10.6, 'G': 1.2} mean 6.4 se 1.5
+same, medians {'q': 3.0, 'p': 5.0, 'D': 4.1, 'T': 11.9, 'G': -0.1}

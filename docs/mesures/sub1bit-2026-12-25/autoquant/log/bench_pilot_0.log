@@ -1,0 +1,7 @@
+Wed Dec 30 11:41:27 CET 2026
+11:41  up 41 days,  5:03, 1 user, load averages: 1.45 1.47 1.42
+[    0.4] pilot device mps
+[    1.2] load_options_pilot {'seconds': 0.8431473332457244, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:41:29 CET 2026'}
+[    1.2] 145 allocations, 145 distinct
+[ 1880.5] pilot_text {'seconds': 1879.219687584322, 'peak_GB': 11.585404928, 'date': 'Wed Dec 30 12:12:49 CET 2026'}
+[ 2250.4] pilot_arc {'seconds': 340.9147041249089, 'peak_GB': 11.518296064, 'date': 'Wed Dec 30 12:18:58 CET 2026'}

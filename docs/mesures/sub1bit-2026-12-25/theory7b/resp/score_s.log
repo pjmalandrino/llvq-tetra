@@ -1,0 +1,16 @@
+neurons  S' 1.7646 K0 6.471 r 0.301 | LINE K0 r 1.9470 | rival A, joint/S' of the two models 2.1854 | rival B, two-factor fit 2.1823
+rdel     S' 1.7642 K0 12.927 r 0.199 | LINE K0 r 2.5782 | rival A, joint/S' of the two models 3.0735 | rival B, two-factor fit 2.7992
+gaus     S' 1.7641 K0 5.925 r 0.559 | LINE K0 r 3.3111 | rival A, joint/S' of the two models 3.1766 | rival B, two-factor fit 4.5318
+rdelr    S' 1.7645 K0 10.663 r 0.314 | LINE K0 r 3.3486 | rival A, joint/S' of the two models 2.6197 | rival B, two-factor fit 1.3087
+gausr    S' 1.7635 K0 6.734 r 0.315 | LINE K0 r 2.1216 | rival A, joint/S' of the two models 2.3463 | rival B, two-factor fit 3.0911
+mirror   S' 1.7640 K0 3.103 r 1.951 | LINE K0 r 6.0539 | rival A, joint/S' of the two models 6.1377 | rival B, two-factor fit 6.5311
+neurons  measured 1.9362 over S' 1.097 K1/K0 0.299 | line, A, B: +0.6% +12.9% +12.7%
+rdel     measured 3.5981 over S' 2.040 K1/K0 0.278 | line, A, B: -28.3% -14.6% -22.2%
+gaus     measured 4.1532 over S' 2.354 K1/K0 0.701 | line, A, B: -20.3% -23.5% +9.1%
+rdelr    measured 2.4855 over S' 1.409 K1/K0 0.233 | line, A, B: +34.7% +5.4% -47.3%
+gausr    measured 2.3795 over S' 1.349 K1/K0 0.353 | line, A, B: -10.8% -1.4% +29.9%
+mirror   measured 4.8315 over S' 2.739 K1/K0 1.557 | line, A, B: +25.3% +27.0% +35.2%
+line blind four: order False outside 10% 4 mean abs 23.5%
+rival A blind four: order True outside 10% 2 mean abs 11.2%
+rival B blind four: order False outside 10% 3 mean abs 27.1%
+measured order ['gausr', 'rdelr', 'rdel', 'gaus']

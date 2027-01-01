@@ -1,0 +1,11 @@
+[    9.7] 35 tensors of 3 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/floor_trained/g_S3/recon
+[   13.8] before window 1/1: running ppl 13.2932, 4.1 s a window
+[   13.8] perplexity before 13.293198
+[   13.8] 3 coded blocks, 58368 scale values, 8960 norm values
+[   25.0] step 0: held-out KL 0.66522
+[   41.2] step 1: train KL 0.46152 (mean of the last 1 steps), held-out KL 0.65921, 3.36 s a step, peak RSS 5.28 GB
+[   56.8] step 2: train KL 0.51723 (mean of the last 1 steps), held-out KL 0.65512, 3.40 s a step, peak RSS 5.40 GB
+[   61.3] after window 1/1: running ppl 13.1991, 4.4 s a window
+[   61.3] perplexity 13.293198 -> 13.199145 on 1 windows (FP 8.108125); held-out KL 0.66522 -> 0.65512
+[   61.3] rates {"source_spec": "*=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons", "source_train": "comp", "scales_already_billed": true, "bits_added": 0, "convention": "s1: 0 where the compressor already charges a row scale or stores 16-bit entries, else 16 bits an output row; s2 of o: 16 bits an input column, 0 under bin, which charges it, and where the entries are 16-bit; s2 of q,k,v and of gate,up: 0, folded into the norm weight; s2 of down: 0, folded into the rows of up; norms: 16 bits, already in the whole-model count", "bpw_compressed": 0.9982072618272569, "bpw_compressed_code_only": 0.98515625, "bpw_all_projections": 14.392665063767206, "bpw_all_projections_code_only": 14.391266741071428, "whole_model_bpp_embed16": 14.812396519090093, "whole_model_bpp_embed4.5": 11.810647624604437}
+[   61.3] 3.395 s a step, total 61.3 s, peak RSS 5.4 GB

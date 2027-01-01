@@ -1,0 +1,10 @@
+- Sun Dec 27 01:55:26 CET 2026: record read (V4, FINDINGS 150-169, theory9, synth, synth2). duel/ not opened. Nothing dated after 01:52 opened.
+- Sun Dec 27 01:56:26 CET 2026: PREDICT-DUEL.md written and hashed before any toy or gap work.
+- Sun Dec 27 02:00:58 CET 2026: first run of TOY/real.py (4 bits) read; step table bug found (indexed by bits, not by levels), corrected; PREDICT-REAL2 frozen.
+- 02:05 to 02:10: TOY runs at 3, 5 and 4 bits (2 windows of 256 tokens, 132 to 156 s each, nice 10). Then real3.py (117 s). Load checked: under 5 on 16 cores.
+- Verdicts. R0 gate: clause 1 held, clause 2 FAILED. R1 held (.67). R2 held (.84). R3 mixed (.12, .46). S1 held (.279 against -.024). S2 held (within 16 %; at 3 bits shuffled over isotropic 13 %). S3 held at 3 bits, FAILED at 5. U1 KILLED (.18). U2 held (.96).
+- real.py is slightly more than a toy: a numpy forward pass of the real 0.6B on CPU, no torch, no GPU.
+- Not done: no literature search for the shuffle test or the odd/even split (no network). No measurement of the cross term (d).
+- The 4-bit row in TOY/real_b4_coarse.npy used a wrong step table and is kept only for the record.
+- Sun Dec 27 02:12:32 CET 2026: GAPS, STATEMENT, LIMITS, PATH written. duel/ never opened.
+- Sun Dec 27 02:12:41 CET 2026: GAPS.md corrected (one table cell, one range, the counter-example at t = .5 added).

@@ -1,0 +1,3 @@
+# about 08:50 (first written as 09:10 by mistake), before amp2 ran on any net but base
+carto.py solves `down` and `o` in closed form, on the inputs the compressed matrices before them give, for BOTH containers (its docstring). My P singles had no refit. The order test now uses N and R: attention with rank-r q, k, v and `o` refitted then cut at rank r in both; MLP N = kept units with refitted down; MLP R = rank-r up, down refitted on it then cut at rank r.
+B4 therefore cannot explain the real .94 / .80 (both real singles contain the refit). Replaced by B4': kappa after repair, N above R at S/C = .25. No expectation written (the first task's Q1 row said R above N).

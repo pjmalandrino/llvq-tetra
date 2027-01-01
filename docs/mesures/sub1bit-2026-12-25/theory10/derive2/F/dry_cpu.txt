@@ -1,0 +1,74 @@
+[    2] time, REAL 0.131 s
+[    2] time, FS 0.060 s
+[    2] time, FS_early 0.093 s
+[    2] time, FS_late 0.088 s
+[    2] time, FS_attn 0.060 s
+[    2] time, FS_mlp 0.103 s
+[    2] time, clean pass and 55 sources 0.173 s
+[    2] gate ok   REAL: loss against level.py's own L(1), nat 1.37e-09 (tolerance 1e-06)
+[    2] gate ok   REAL: final state against curv.stream, relative 2.92e-07 (tolerance 1e-04)
+[    2] gate ok   nothing coded: loss, nat 0.00e+00 (tolerance 1e-06)
+[    2] gate ok   one group alone, groups (1, 5, 21, 36, 55): fixed source against live, worst loss difference, nat 0.00e+00 (tolerance 1e-04)
+[    2] gate ok   the same, final state, relative 0.00e+00 (tolerance 1e-03)
+[    2] gate ok   the same, fixed source against level.py's solo route, nat 6.37e-11 (tolerance 1e-04)
+[    2] gate ok   group 1 fixed, 54 live, against REAL (its input is clean), nat 0.00e+00 (tolerance 1e-03)
+[    2] gate ok   all 55 fixed: final state against frozen.py, mode F on clean jumps, relative 0.00e+00 (tolerance 1e-03)
+[    2] gate ok   the same, loss, nat 4.68e-09 (tolerance 1e-03)
+[    2] gate ok   first position untouched after 55 fixed sources 0.00e+00 (tolerance 1e-07)
+[    2] gate ok   sources at the first position are erased by the reset, not used: largest effect on the loss, nat 0.00e+00 (tolerance 1e-06)
+[    4] time, REAL 0.125 s
+[    4] time, FS 0.062 s
+[    5] time, FS_early 0.086 s
+[    5] time, FS_late 0.084 s
+[    5] time, FS_attn 0.065 s
+[    5] time, FS_mlp 0.109 s
+[    5] time, clean pass and 55 sources 0.167 s
+[    5] gate ok   REAL: loss against level.py's own L(1), nat 1.37e-09 (tolerance 1e-06)
+[    5] gate ok   REAL: final state against curv.stream, relative 2.92e-07 (tolerance 1e-04)
+[    5] gate ok   nothing coded: loss, nat 0.00e+00 (tolerance 1e-06)
+[    5] gate ok   one group alone, groups (1, 5, 21, 36, 55): fixed source against live, worst loss difference, nat 0.00e+00 (tolerance 1e-04)
+[    5] gate ok   the same, final state, relative 0.00e+00 (tolerance 1e-03)
+[    5] gate ok   the same, fixed source against level.py's solo route, nat 6.37e-11 (tolerance 1e-04)
+[    5] gate ok   group 1 fixed, 54 live, against REAL (its input is clean), nat 0.00e+00 (tolerance 1e-03)
+[    5] gate FAIL all 55 fixed: final state against frozen.py, mode F on clean jumps, relative 1.87e-03 (tolerance 1e-03)
+[    5] gate FAIL the same, loss, nat 2.12e-03 (tolerance 1e-03)
+[    5] gate ok   first position untouched after 55 fixed sources 0.00e+00 (tolerance 1e-07)
+[    5] gate ok   sources at the first position are erased by the reset, not used: largest effect on the loss, nat 0.00e+00 (tolerance 1e-06)
+[    5] planted fault, source of ONE group read on a stream moved by 2 %: the gate must fail -> FAIL
+[    7] solo window 0 2 s, points  error estimate 
+[    9] solo window 1 4 s, points  error estimate 
+[   11] solo window 2 6 s, points  error estimate 
+[   11] DONE solo
+[   12] window 0 1 s, largest identity gap 1.4e-09 nat
+[   12] window 1 1 s, largest identity gap 3.3e-08 nat
+[   13] window 2 2 s, largest identity gap 6.8e-09 nat
+[   13] DONE run
+V0 windows 3. REAL against L/solo.npz, worst window 3.3e-08 nat; REAL - solo.npz L1: 3.3e-08; group 1 fixed, rest live - REAL: 0.0e+00; group 5 alone, fixed - solo.npz Ls: 4.8e-11; group 36 alone, fixed - solo.npz Ls: 2.1e-10: HOLDS
+window |      REAL        FS  FS_early   FS_late   FS_attn    FS_mlp | sum solo  gap REAL    gap FS  FS - REAL
+     0 |    0.1833    0.4284    0.3708    0.2139    0.3707    0.2113 |   0.1510   +0.0323   +0.2773    +0.2450
+     1 |    0.2902    0.6290    0.4875    0.3712    0.5402    0.3276 |   0.2105   +0.0798   +0.4186    +0.3388
+     2 |    0.0693    0.1391    0.1290    0.0750    0.1167    0.0822 |   0.0975   -0.0283   +0.0416    +0.0699
+means over windows, nat
+  sum of the solo losses +0.1530 [+0.0975, +0.2105]
+  L_REAL     +0.1809 [+0.0693, +0.2902]   gap to the solo sum +0.0279 [-0.0283, +0.0798]   top-1 agreement 0.5977   cross-entropy 7.3441
+  L_FS       +0.3988 [+0.1391, +0.6290]   gap to the solo sum +0.2458 [+0.0416, +0.4186]   top-1 agreement 0.4492   cross-entropy 7.3667
+  L_FS_early +0.3291 [+0.1290, +0.4875]   gap to the solo sum +0.1761 [+0.0315, +0.2770]   top-1 agreement 0.4922   cross-entropy 7.3595
+  L_FS_late  +0.2200 [+0.0750, +0.3712]   gap to the solo sum +0.0670 [-0.0225, +0.1607]   top-1 agreement 0.5677   cross-entropy 7.3508
+  L_FS_attn  +0.3425 [+0.1167, +0.5402]   gap to the solo sum +0.1895 [+0.0191, +0.3297]   top-1 agreement 0.4805   cross-entropy 7.3585
+  L_FS_mlp   +0.2070 [+0.0822, +0.3276]   gap to the solo sum +0.0540 [-0.0154, +0.1172]   top-1 agreement 0.5768   cross-entropy 7.3477
+F1 L_FS - L_REAL +0.2179 [+0.0699, +0.3388] nat, positive on 3 of 3 windows, leaving one window out +0.1575 to +0.2919; L_FS / L_REAL +2.2042 [+2.0091, +2.3364]: HOLDS
+   where it sits by position: positive at 1.000 of 768 positions; the 7 largest and 7 smallest differences carry +0.0063 and +0.0001 nat of the mean
+F2 gap of the fixed-source model +0.2458 [+0.0416, +0.4186] nat, of the real one +0.0279 [-0.0283, +0.0798]: HOLDS
+   the ratio of the gaps is not read: the real gap is not separated from 0
+   role of the response in the real gap: NOT READ
+F3 where it sits (reported, no verdict): L of the variant minus L_REAL, nat
+   FS_early +0.1482 [+0.0598, +0.1973], positive on 3 of 3
+   FS_late  +0.0391 [+0.0058, +0.0809], positive on 3 of 3
+   FS_attn  +0.1616 [+0.0474, +0.2499], positive on 3 of 3
+   FS_mlp   +0.0261 [+0.0129, +0.0374], positive on 3 of 3
+   FS_early minus FS_late +0.1091 [+0.0540, +0.1570];  FS minus the sum of the two +0.0306 [+0.0043, +0.0606]
+   FS_attn minus FS_mlp +0.1355 [+0.0345, +0.2125];  FS minus the sum of the two +0.0302 [+0.0096, +0.0514]
+[   13] top-1 and cross-entropy of the REAL model against curv.kl3: 3.334134817123413e-07
+[   14] window 0 1 s, largest identity gap 1.4e-09 nat
+[   14] solo.npz moved by .01 nat on window 1: window 1: REAL is -1.00e-02 nat off L/solo.npz. Nothing is written
+ALL OK

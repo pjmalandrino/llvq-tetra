@@ -1,0 +1,154 @@
+[    0.0] spec *=mq:tetrak10:pad, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; test split: 146 windows of 2048
+[    0.0] evaluation on 20 windows, 40960 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1601.49it/s]
+[    7.4] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.26 GB
+[    7.4] FP perplexity 12.272925
+[   20.3] block 0 q+k+v: q mq:tetrak10:pad E 0.0106 b/w 1.863 | k mq:tetrak10:pad E 0.0086 b/w 1.863 | v mq:tetrak10:pad E 0.0472 b/w 1.863 | 7.1 s
+[   29.5] block 0 o: o mq:tetrak10:pad E 0.0151 b/w 1.855 | 5.2 s
+[   40.5] block 0 gate+up: gate mq:tetrak10:pad E 0.0102 b/w 1.863 | up mq:tetrak10:pad E 0.0418 b/w 1.863 | 9.9 s
+[   52.4] block 0 down: down mq:tetrak10:pad E 0.0358 b/w 1.839 | 9.0 s
+[   53.7] block 0 done: |student - teacher|^2 / |teacher|^2 0.0695, clock {"teacher": 5.4, "capture": 8.5, "compress mq:tetrak10:pad": 31.2}, peak RSS 5.02 GB
+[   67.0] block 1 q+k+v: q mq:tetrak10:pad E 0.0149 b/w 1.863 | k mq:tetrak10:pad E 0.0109 b/w 1.863 | v mq:tetrak10:pad E 0.0399 b/w 1.863 | 7.2 s
+[   78.0] block 1 o: o mq:tetrak10:pad E 0.0178 b/w 1.855 | 6.4 s
+[   90.1] block 1 gate+up: gate mq:tetrak10:pad E 0.0047 b/w 1.863 | up mq:tetrak10:pad E 0.0451 b/w 1.863 | 10.9 s
+[  105.2] block 1 down: down mq:tetrak10:pad E 0.0315 b/w 1.839 | 11.7 s
+[  106.6] block 1 done: |student - teacher|^2 / |teacher|^2 0.0757, clock {"teacher": 11.1, "capture": 18.2, "compress mq:tetrak10:pad": 67.5}, peak RSS 5.14 GB
+[  121.1] block 2 q+k+v: q mq:tetrak10:pad E 0.0157 b/w 1.863 | k mq:tetrak10:pad E 0.0106 b/w 1.863 | v mq:tetrak10:pad E 0.0408 b/w 1.863 | 7.6 s
+[  131.8] block 2 o: o mq:tetrak10:pad E 0.0192 b/w 1.855 | 6.1 s
+[  141.3] block 2 gate+up: gate mq:tetrak10:pad E 0.0077 b/w 1.863 | up mq:tetrak10:pad E 0.0494 b/w 1.863 | 8.9 s
+[  153.1] block 2 down: down mq:tetrak10:pad E 0.0002 b/w 1.839 | 9.2 s
+[  153.9] block 2 done: |student - teacher|^2 / |teacher|^2 0.1347, clock {"teacher": 17.5, "capture": 26.5, "compress mq:tetrak10:pad": 99.2}, peak RSS 5.17 GB
+[  162.3] block 3 q+k+v: q mq:tetrak10:pad E 0.0136 b/w 1.863 | k mq:tetrak10:pad E 0.0182 b/w 1.863 | v mq:tetrak10:pad E 0.0497 b/w 1.863 | 4.8 s
+[  168.4] block 3 o: o mq:tetrak10:pad E 0.0202 b/w 1.855 | 3.5 s
+[  174.9] block 3 gate+up: gate mq:tetrak10:pad E 0.0077 b/w 1.863 | up mq:tetrak10:pad E 0.0444 b/w 1.863 | 5.9 s
+[  185.2] block 3 down: down mq:tetrak10:pad E 0.0394 b/w 1.839 | 7.7 s
+[  186.0] block 3 done: |student - teacher|^2 / |teacher|^2 0.1348, clock {"teacher": 20.8, "capture": 32.6, "compress mq:tetrak10:pad": 121.1}, peak RSS 5.17 GB
+[  197.2] block 4 q+k+v: q mq:tetrak10:pad E 0.0132 b/w 1.863 | k mq:tetrak10:pad E 0.0114 b/w 1.863 | v mq:tetrak10:pad E 0.0513 b/w 1.863 | 7.5 s
+[  205.4] block 4 o: o mq:tetrak10:pad E 0.0311 b/w 1.855 | 5.5 s
+[  213.4] block 4 gate+up: gate mq:tetrak10:pad E 0.0087 b/w 1.863 | up mq:tetrak10:pad E 0.0434 b/w 1.863 | 7.3 s
+[  224.3] block 4 down: down mq:tetrak10:pad E 0.0383 b/w 1.839 | 8.3 s
+[  225.1] block 4 done: |student - teacher|^2 / |teacher|^2 0.1349, clock {"teacher": 24.2, "capture": 38.8, "compress mq:tetrak10:pad": 149.6}, peak RSS 5.17 GB
+[  236.4] block 5 q+k+v: q mq:tetrak10:pad E 0.0137 b/w 1.863 | k mq:tetrak10:pad E 0.0134 b/w 1.863 | v mq:tetrak10:pad E 0.0463 b/w 1.863 | 6.8 s
+[  244.0] block 5 o: o mq:tetrak10:pad E 0.0248 b/w 1.855 | 4.5 s
+[  250.8] block 5 gate+up: gate mq:tetrak10:pad E 0.0143 b/w 1.863 | up mq:tetrak10:pad E 0.0466 b/w 1.863 | 6.1 s
+[  260.7] block 5 down: down mq:tetrak10:pad E 0.0452 b/w 1.839 | 7.4 s
+[  261.5] block 5 done: |student - teacher|^2 / |teacher|^2 0.1353, clock {"teacher": 28.3, "capture": 45.4, "compress mq:tetrak10:pad": 174.5}, peak RSS 5.17 GB
+[  270.5] block 6 q+k+v: q mq:tetrak10:pad E 0.0139 b/w 1.863 | k mq:tetrak10:pad E 0.0150 b/w 1.863 | v mq:tetrak10:pad E 0.0515 b/w 1.863 | 5.3 s
+[  278.0] block 6 o: o mq:tetrak10:pad E 0.0222 b/w 1.855 | 4.7 s
+[  286.7] block 6 gate+up: gate mq:tetrak10:pad E 0.0126 b/w 1.863 | up mq:tetrak10:pad E 0.0468 b/w 1.863 | 7.4 s
+[  299.2] block 6 down: down mq:tetrak10:pad E 0.0439 b/w 1.839 | 7.8 s
+[  300.1] block 6 done: |student - teacher|^2 / |teacher|^2 0.1359, clock {"teacher": 31.7, "capture": 54.4, "compress mq:tetrak10:pad": 199.8}, peak RSS 5.17 GB
+[  308.3] block 7 q+k+v: q mq:tetrak10:pad E 0.0143 b/w 1.863 | k mq:tetrak10:pad E 0.0142 b/w 1.863 | v mq:tetrak10:pad E 0.0533 b/w 1.863 | 4.7 s
+[  314.2] block 7 o: o mq:tetrak10:pad E 0.0328 b/w 1.855 | 3.5 s
+[  320.8] block 7 gate+up: gate mq:tetrak10:pad E 0.0149 b/w 1.863 | up mq:tetrak10:pad E 0.0498 b/w 1.863 | 5.9 s
+[  331.4] block 7 down: down mq:tetrak10:pad E 0.0434 b/w 1.839 | 8.0 s
+[  332.2] block 7 done: |student - teacher|^2 / |teacher|^2 0.1369, clock {"teacher": 35.0, "capture": 60.3, "compress mq:tetrak10:pad": 221.9}, peak RSS 5.17 GB
+[  341.8] block 8 q+k+v: q mq:tetrak10:pad E 0.0210 b/w 1.863 | k mq:tetrak10:pad E 0.0236 b/w 1.863 | v mq:tetrak10:pad E 0.0454 b/w 1.863 | 5.3 s
+[  347.8] block 8 o: o mq:tetrak10:pad E 0.0192 b/w 1.855 | 3.5 s
+[  354.3] block 8 gate+up: gate mq:tetrak10:pad E 0.0135 b/w 1.863 | up mq:tetrak10:pad E 0.0477 b/w 1.863 | 5.9 s
+[  363.5] block 8 down: down mq:tetrak10:pad E 0.0408 b/w 1.839 | 6.7 s
+[  364.3] block 8 done: |student - teacher|^2 / |teacher|^2 0.1383, clock {"teacher": 39.1, "capture": 66.3, "compress mq:tetrak10:pad": 243.2}, peak RSS 5.17 GB
+[  372.5] block 9 q+k+v: q mq:tetrak10:pad E 0.0137 b/w 1.863 | k mq:tetrak10:pad E 0.0171 b/w 1.863 | v mq:tetrak10:pad E 0.0495 b/w 1.863 | 4.7 s
+[  378.4] block 9 o: o mq:tetrak10:pad E 0.0211 b/w 1.855 | 3.4 s
+[  384.9] block 9 gate+up: gate mq:tetrak10:pad E 0.0137 b/w 1.863 | up mq:tetrak10:pad E 0.0404 b/w 1.863 | 5.9 s
+[  394.1] block 9 down: down mq:tetrak10:pad E 0.0374 b/w 1.839 | 6.7 s
+[  394.9] block 9 done: |student - teacher|^2 / |teacher|^2 0.1395, clock {"teacher": 42.4, "capture": 72.3, "compress mq:tetrak10:pad": 263.8}, peak RSS 5.17 GB
+[  403.5] block 10 q+k+v: q mq:tetrak10:pad E 0.0129 b/w 1.863 | k mq:tetrak10:pad E 0.0161 b/w 1.863 | v mq:tetrak10:pad E 0.0428 b/w 1.863 | 4.8 s
+[  409.7] block 10 o: o mq:tetrak10:pad E 0.0215 b/w 1.855 | 3.7 s
+[  416.4] block 10 gate+up: gate mq:tetrak10:pad E 0.0143 b/w 1.863 | up mq:tetrak10:pad E 0.0328 b/w 1.863 | 6.1 s
+[  426.4] block 10 down: down mq:tetrak10:pad E 0.0328 b/w 1.839 | 7.6 s
+[  427.2] block 10 done: |student - teacher|^2 / |teacher|^2 0.1416, clock {"teacher": 45.8, "capture": 78.3, "compress mq:tetrak10:pad": 285.9}, peak RSS 5.17 GB
+[  435.7] block 11 q+k+v: q mq:tetrak10:pad E 0.0116 b/w 1.863 | k mq:tetrak10:pad E 0.0134 b/w 1.863 | v mq:tetrak10:pad E 0.0373 b/w 1.863 | 4.7 s
+[  441.9] block 11 o: o mq:tetrak10:pad E 0.0230 b/w 1.855 | 3.6 s
+[  450.1] block 11 gate+up: gate mq:tetrak10:pad E 0.0149 b/w 1.863 | up mq:tetrak10:pad E 0.0389 b/w 1.863 | 7.3 s
+[  460.4] block 11 down: down mq:tetrak10:pad E 0.0304 b/w 1.839 | 7.5 s
+[  461.1] block 11 done: |student - teacher|^2 / |teacher|^2 0.1430, clock {"teacher": 49.2, "capture": 84.7, "compress mq:tetrak10:pad": 309.1}, peak RSS 5.17 GB
+[  470.5] block 12 q+k+v: q mq:tetrak10:pad E 0.0136 b/w 1.863 | k mq:tetrak10:pad E 0.0154 b/w 1.863 | v mq:tetrak10:pad E 0.0299 b/w 1.863 | 5.6 s
+[  476.7] block 12 o: o mq:tetrak10:pad E 0.0217 b/w 1.855 | 3.5 s
+[  483.3] block 12 gate+up: gate mq:tetrak10:pad E 0.0152 b/w 1.863 | up mq:tetrak10:pad E 0.0408 b/w 1.863 | 6.0 s
+[  493.4] block 12 down: down mq:tetrak10:pad E 0.0242 b/w 1.839 | 7.5 s
+[  494.2] block 12 done: |student - teacher|^2 / |teacher|^2 0.1452, clock {"teacher": 52.6, "capture": 91.0, "compress mq:tetrak10:pad": 331.7}, peak RSS 5.19 GB
+[  503.0] block 13 q+k+v: q mq:tetrak10:pad E 0.0136 b/w 1.863 | k mq:tetrak10:pad E 0.0135 b/w 1.863 | v mq:tetrak10:pad E 0.0303 b/w 1.863 | 4.9 s
+[  509.1] block 13 o: o mq:tetrak10:pad E 0.0190 b/w 1.855 | 3.6 s
+[  516.3] block 13 gate+up: gate mq:tetrak10:pad E 0.0163 b/w 1.863 | up mq:tetrak10:pad E 0.0401 b/w 1.863 | 6.5 s
+[  527.5] block 13 down: down mq:tetrak10:pad E 0.0396 b/w 1.839 | 8.4 s
+[  528.3] block 13 done: |student - teacher|^2 / |teacher|^2 0.1467, clock {"teacher": 56.2, "capture": 97.1, "compress mq:tetrak10:pad": 355.1}, peak RSS 5.19 GB
+[  537.5] block 14 q+k+v: q mq:tetrak10:pad E 0.0138 b/w 1.863 | k mq:tetrak10:pad E 0.0137 b/w 1.863 | v mq:tetrak10:pad E 0.0362 b/w 1.863 | 4.9 s
+[  543.5] block 14 o: o mq:tetrak10:pad E 0.0202 b/w 1.855 | 3.5 s
+[  550.6] block 14 gate+up: gate mq:tetrak10:pad E 0.0169 b/w 1.863 | up mq:tetrak10:pad E 0.0371 b/w 1.863 | 6.4 s
+[  561.2] block 14 down: down mq:tetrak10:pad E 0.0342 b/w 1.839 | 8.0 s
+[  562.0] block 14 done: |student - teacher|^2 / |teacher|^2 0.1475, clock {"teacher": 60.1, "capture": 103.1, "compress mq:tetrak10:pad": 378.0}, peak RSS 5.19 GB
+[  570.4] block 15 q+k+v: q mq:tetrak10:pad E 0.0135 b/w 1.863 | k mq:tetrak10:pad E 0.0157 b/w 1.863 | v mq:tetrak10:pad E 0.0477 b/w 1.863 | 4.7 s
+[  576.7] block 15 o: o mq:tetrak10:pad E 0.0169 b/w 1.855 | 3.7 s
+[  583.4] block 15 gate+up: gate mq:tetrak10:pad E 0.0144 b/w 1.863 | up mq:tetrak10:pad E 0.0322 b/w 1.863 | 6.1 s
+[  595.1] block 15 down: down mq:tetrak10:pad E 0.0231 b/w 1.839 | 9.1 s
+[  595.9] block 15 done: |student - teacher|^2 / |teacher|^2 0.1543, clock {"teacher": 63.6, "capture": 109.2, "compress mq:tetrak10:pad": 401.6}, peak RSS 5.19 GB
+[  607.9] block 16 q+k+v: q mq:tetrak10:pad E 0.0165 b/w 1.863 | k mq:tetrak10:pad E 0.0143 b/w 1.863 | v mq:tetrak10:pad E 0.0420 b/w 1.863 | 7.0 s
+[  618.7] block 16 o: o mq:tetrak10:pad E 0.0123 b/w 1.855 | 6.0 s
+[  630.4] block 16 gate+up: gate mq:tetrak10:pad E 0.0109 b/w 1.863 | up mq:tetrak10:pad E 0.0249 b/w 1.863 | 10.5 s
+[  641.9] block 16 down: down mq:tetrak10:pad E 0.0188 b/w 1.839 | 9.0 s
+[  642.7] block 16 done: |student - teacher|^2 / |teacher|^2 0.1633, clock {"teacher": 68.0, "capture": 118.1, "compress mq:tetrak10:pad": 434.0}, peak RSS 5.19 GB
+[  655.2] block 17 q+k+v: q mq:tetrak10:pad E 0.0143 b/w 1.863 | k mq:tetrak10:pad E 0.0114 b/w 1.863 | v mq:tetrak10:pad E 0.0562 b/w 1.863 | 5.3 s
+[  661.1] block 17 o: o mq:tetrak10:pad E 0.0194 b/w 1.855 | 3.5 s
+[  667.9] block 17 gate+up: gate mq:tetrak10:pad E 0.0118 b/w 1.863 | up mq:tetrak10:pad E 0.0219 b/w 1.863 | 6.1 s
+[  678.6] block 17 down: down mq:tetrak10:pad E 0.0243 b/w 1.839 | 8.1 s
+[  679.4] block 17 done: |student - teacher|^2 / |teacher|^2 0.1727, clock {"teacher": 74.7, "capture": 124.3, "compress mq:tetrak10:pad": 456.9}, peak RSS 5.19 GB
+[  690.2] block 18 q+k+v: q mq:tetrak10:pad E 0.0137 b/w 1.863 | k mq:tetrak10:pad E 0.0142 b/w 1.863 | v mq:tetrak10:pad E 0.0426 b/w 1.863 | 6.6 s
+[  698.3] block 18 o: o mq:tetrak10:pad E 0.0133 b/w 1.855 | 5.3 s
+[  705.3] block 18 gate+up: gate mq:tetrak10:pad E 0.0118 b/w 1.863 | up mq:tetrak10:pad E 0.0196 b/w 1.863 | 6.4 s
+[  715.7] block 18 down: down mq:tetrak10:pad E 0.0348 b/w 1.839 | 7.8 s
+[  716.5] block 18 done: |student - teacher|^2 / |teacher|^2 0.1857, clock {"teacher": 78.4, "capture": 130.6, "compress mq:tetrak10:pad": 483.0}, peak RSS 5.19 GB
+[  726.8] block 19 q+k+v: q mq:tetrak10:pad E 0.0144 b/w 1.863 | k mq:tetrak10:pad E 0.0125 b/w 1.863 | v mq:tetrak10:pad E 0.0472 b/w 1.863 | 6.3 s
+[  734.9] block 19 o: o mq:tetrak10:pad E 0.0177 b/w 1.855 | 4.9 s
+[  743.6] block 19 gate+up: gate mq:tetrak10:pad E 0.0101 b/w 1.863 | up mq:tetrak10:pad E 0.0174 b/w 1.863 | 7.7 s
+[  755.7] block 19 down: down mq:tetrak10:pad E 0.0243 b/w 1.839 | 9.2 s
+[  756.7] block 19 done: |student - teacher|^2 / |teacher|^2 0.2076, clock {"teacher": 82.0, "capture": 138.1, "compress mq:tetrak10:pad": 511.2}, peak RSS 5.19 GB
+[  769.0] block 20 q+k+v: q mq:tetrak10:pad E 0.0159 b/w 1.863 | k mq:tetrak10:pad E 0.0185 b/w 1.863 | v mq:tetrak10:pad E 0.0454 b/w 1.863 | 5.4 s
+[  776.8] block 20 o: o mq:tetrak10:pad E 0.0157 b/w 1.855 | 5.2 s
+[  788.9] block 20 gate+up: gate mq:tetrak10:pad E 0.0115 b/w 1.863 | up mq:tetrak10:pad E 0.0197 b/w 1.863 | 11.1 s
+[  804.6] block 20 down: down mq:tetrak10:pad E 0.0303 b/w 1.839 | 12.2 s
+[  805.4] block 20 done: |student - teacher|^2 / |teacher|^2 0.2179, clock {"teacher": 88.4, "capture": 145.2, "compress mq:tetrak10:pad": 545.2}, peak RSS 5.19 GB
+[  820.1] block 21 q+k+v: q mq:tetrak10:pad E 0.0199 b/w 1.863 | k mq:tetrak10:pad E 0.0212 b/w 1.863 | v mq:tetrak10:pad E 0.0475 b/w 1.863 | 7.7 s
+[  830.1] block 21 o: o mq:tetrak10:pad E 0.0182 b/w 1.855 | 5.5 s
+[  838.9] block 21 gate+up: gate mq:tetrak10:pad E 0.0125 b/w 1.863 | up mq:tetrak10:pad E 0.0273 b/w 1.863 | 8.0 s
+[  852.1] block 21 down: down mq:tetrak10:pad E 0.0215 b/w 1.839 | 9.7 s
+[  853.1] block 21 done: |student - teacher|^2 / |teacher|^2 0.2258, clock {"teacher": 94.8, "capture": 154.5, "compress mq:tetrak10:pad": 576.2}, peak RSS 5.19 GB
+[  862.2] block 22 q+k+v: q mq:tetrak10:pad E 0.0190 b/w 1.863 | k mq:tetrak10:pad E 0.0183 b/w 1.863 | v mq:tetrak10:pad E 0.0459 b/w 1.863 | 5.4 s
+[  871.7] block 22 o: o mq:tetrak10:pad E 0.0179 b/w 1.855 | 6.5 s
+[  883.5] block 22 gate+up: gate mq:tetrak10:pad E 0.0122 b/w 1.863 | up mq:tetrak10:pad E 0.0301 b/w 1.863 | 10.5 s
+[  897.9] block 22 down: down mq:tetrak10:pad E 0.0184 b/w 1.839 | 11.7 s
+[  899.4] block 22 done: |student - teacher|^2 / |teacher|^2 0.2143, clock {"teacher": 98.3, "capture": 162.0, "compress mq:tetrak10:pad": 610.4}, peak RSS 5.19 GB
+[  914.7] block 23 q+k+v: q mq:tetrak10:pad E 0.0138 b/w 1.863 | k mq:tetrak10:pad E 0.0139 b/w 1.863 | v mq:tetrak10:pad E 0.0452 b/w 1.863 | 8.4 s
+[  925.3] block 23 o: o mq:tetrak10:pad E 0.0207 b/w 1.855 | 5.9 s
+[  937.1] block 23 gate+up: gate mq:tetrak10:pad E 0.0128 b/w 1.863 | up mq:tetrak10:pad E 0.0304 b/w 1.863 | 10.6 s
+[  953.8] block 23 down: down mq:tetrak10:pad E 0.0217 b/w 1.839 | 11.7 s
+[  955.3] block 23 done: |student - teacher|^2 / |teacher|^2 0.2167, clock {"teacher": 104.7, "capture": 173.6, "compress mq:tetrak10:pad": 647.0}, peak RSS 5.19 GB
+[  970.0] block 24 q+k+v: q mq:tetrak10:pad E 0.0120 b/w 1.863 | k mq:tetrak10:pad E 0.0133 b/w 1.863 | v mq:tetrak10:pad E 0.0431 b/w 1.863 | 8.2 s
+[  979.8] block 24 o: o mq:tetrak10:pad E 0.0149 b/w 1.855 | 5.4 s
+[  987.8] block 24 gate+up: gate mq:tetrak10:pad E 0.0137 b/w 1.863 | up mq:tetrak10:pad E 0.0324 b/w 1.863 | 7.3 s
+[  999.2] block 24 down: down mq:tetrak10:pad E 0.0198 b/w 1.839 | 8.5 s
+[ 1000.0] block 24 done: |student - teacher|^2 / |teacher|^2 0.1982, clock {"teacher": 110.8, "capture": 182.0, "compress mq:tetrak10:pad": 676.3}, peak RSS 5.19 GB
+[ 1008.7] block 25 q+k+v: q mq:tetrak10:pad E 0.0133 b/w 1.863 | k mq:tetrak10:pad E 0.0131 b/w 1.863 | v mq:tetrak10:pad E 0.0431 b/w 1.863 | 4.8 s
+[ 1014.7] block 25 o: o mq:tetrak10:pad E 0.0152 b/w 1.855 | 3.5 s
+[ 1022.3] block 25 gate+up: gate mq:tetrak10:pad E 0.0147 b/w 1.863 | up mq:tetrak10:pad E 0.0308 b/w 1.863 | 6.9 s
+[ 1032.9] block 25 down: down mq:tetrak10:pad E 0.0284 b/w 1.839 | 8.0 s
+[ 1033.7] block 25 done: |student - teacher|^2 / |teacher|^2 0.1983, clock {"teacher": 114.4, "capture": 188.2, "compress mq:tetrak10:pad": 699.5}, peak RSS 5.19 GB
+[ 1044.1] block 26 q+k+v: q mq:tetrak10:pad E 0.0230 b/w 1.863 | k mq:tetrak10:pad E 0.0175 b/w 1.863 | v mq:tetrak10:pad E 0.0397 b/w 1.863 | 5.9 s
+[ 1050.2] block 26 o: o mq:tetrak10:pad E 0.0113 b/w 1.855 | 3.6 s
+[ 1056.9] block 26 gate+up: gate mq:tetrak10:pad E 0.0112 b/w 1.863 | up mq:tetrak10:pad E 0.0206 b/w 1.863 | 6.0 s
+[ 1067.3] block 26 down: down mq:tetrak10:pad E 0.0197 b/w 1.839 | 7.9 s
+[ 1068.1] block 26 done: |student - teacher|^2 / |teacher|^2 0.1827, clock {"teacher": 118.4, "capture": 194.4, "compress mq:tetrak10:pad": 722.9}, peak RSS 5.19 GB
+[ 1076.5] block 27 q+k+v: q mq:tetrak10:pad E 0.0102 b/w 1.863 | k mq:tetrak10:pad E 0.0052 b/w 1.863 | v mq:tetrak10:pad E 0.0483 b/w 1.863 | 4.7 s
+[ 1082.5] block 27 o: o mq:tetrak10:pad E 0.0154 b/w 1.855 | 3.5 s
+[ 1089.3] block 27 gate+up: gate mq:tetrak10:pad E 0.0051 b/w 1.863 | up mq:tetrak10:pad E 0.0157 b/w 1.863 | 6.2 s
+[ 1101.0] block 27 down: down mq:tetrak10:pad E 0.0045 b/w 1.839 | 9.1 s
+[ 1101.8] block 27 done: |student - teacher|^2 / |teacher|^2 0.3970, clock {"teacher": 121.7, "capture": 200.4, "compress mq:tetrak10:pad": 746.4}, peak RSS 5.19 GB
+[ 1132.4] compressed window 4/20: running ppl 52.4305, 7.6 s a window
+[ 1163.8] compressed window 8/20: running ppl 34.9898, 7.8 s a window
+[ 1200.3] compressed window 12/20: running ppl 38.2944, 8.2 s a window
+[ 1230.8] compressed window 16/20: running ppl 38.1196, 8.1 s a window
+[ 1261.9] compressed window 20/20: running ppl 38.0207, 8.0 s a window
+[ 1261.9] perplexity 38.020745 on 20 windows (FP 12.272925)
+[ 1261.9] rates {"bpw_compressed": 1.8573, "bpw_compressed_code_only": 1.8448, "bpw_all_projections": 1.8573, "bpw_all_projections_code_only": 1.8448, "whole_model_bpp_embed16": 5.5504, "whole_model_bpp_embed4.5": 2.5487}
+[ 1261.9] E_fit {"q": 0.01462, "k": 0.01444, "v": 0.04447, "o": 0.01921, "gate": 0.01208, "up": 0.03458, "down": 0.0288}
+[ 1261.9] seconds {"teacher": 121.7, "capture": 200.4, "compress mq:tetrak10:pad": 746.4, "evaluation": 160.0, "total": 1261.9}, peak RSS 5.19 GB

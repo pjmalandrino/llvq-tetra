@@ -1,0 +1,14 @@
+Sun Dec 27 12:28:00 CET 2026
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1157.41it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[    5] s r4 windows (32, 1024) measured on 8 overlap with rng(0)'s first 32 windows 1
+[    5] group 1 of 64 MPS GB 3.4
+[   33] group 9 of 64 MPS GB 5.4
+[   61] group 17 of 64 MPS GB 5.4
+[   93] group 25 of 64 MPS GB 5.4
+[  118] group 33 of 64 MPS GB 5.4
+[  143] group 41 of 64 MPS GB 5.4
+[  176] group 49 of 64 MPS GB 5.4
+[  205] group 57 of 64 MPS GB 5.4
+[  224] DONE s r4 219 s
+rc=0 Sun Dec 27 12:31:50 CET 2026

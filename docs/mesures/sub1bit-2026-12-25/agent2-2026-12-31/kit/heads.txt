@@ -1,0 +1,30 @@
+mask K-GAP positive 12 Kgap greater than |D| 12 Ggap+D negative 0
+level median 0.20801649 positive 12
+gap median 0.05790131 positive 12
+gapG median 0.03287752 positive 12
+gapD median -0.01451852 positive 0
+gapK median 0.04285215 positive 12
+gap_head median 0.03440849 positive 12
+gap_internal median 0.00900012 positive 12
+positive gap after removing K_head difference 12
+abs gap_head > abs gap_internal 12
+gain K-GAP positive 12 Kgap greater than |D| 12 Ggap+D negative 11
+level median 0.08654028 positive 12
+gap median 0.01499090 positive 12
+gapG median 0.00152319 positive 7
+gapD median -0.00679032 positive 0
+gapK median 0.02049100 positive 12
+gap_head median 0.01608188 positive 12
+gap_internal median 0.00447679 positive 12
+positive gap after removing K_head difference 5
+abs gap_head > abs gap_internal 12
+round K-GAP positive 0 Kgap greater than |D| 0 Ggap+D negative 5
+level median 0.01469673 positive 12
+gap median 0.00013159 positive 6
+gapG median 0.00022102 positive 7
+gapD median 0.00004099 positive 9
+gapK median -0.00010643 positive 0
+gap_head median -0.00007264 positive 0
+gap_internal median -0.00003873 positive 0
+positive gap after removing K_head difference 7
+abs gap_head > abs gap_internal 10

@@ -1,0 +1,1 @@
+./t7b_queue2.sh: line 4: 63226 Terminated: 15          nice -n 10 $PY ../theory5/recon.py q CRK05=~/llvq-sub1bit-runs/CRK_b0.5_s0/recon CR05g=~/llvq-sub1bit-runs/CR_b0.5_s0_g512/recon > split05.log 2>&1

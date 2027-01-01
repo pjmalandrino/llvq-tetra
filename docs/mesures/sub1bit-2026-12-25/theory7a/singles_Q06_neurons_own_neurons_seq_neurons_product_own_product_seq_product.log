@@ -1,0 +1,19 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 970.68it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   50] attention S' [0.31501856 0.15960011] A0 [0.24849784 0.2297779 ]
+[   94] Q06 neurons        MLP S 0.7509 S' 1.0659 | joint(A0 orig) KL 1.1693 CE 1.0657 ratio 1.097 | all KL 1.5846 CE 1.4743 | mlp joint 0.7011 ratio 0.934
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2356.79it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  152] Q06 own_neurons    MLP S 0.7498 S' 1.0648 | joint(A0 orig) KL 1.1584 CE 1.0555 ratio 1.088 | all KL 1.5781 CE 1.4712 | mlp joint 0.7027 ratio 0.937
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3166.31it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  211] Q06 seq_neurons    MLP S 0.9835 S' 1.2985 | joint(A0 orig) KL 1.1355 CE 1.0080 ratio 0.874 | all KL 1.1688 CE 1.0541 | mlp joint 0.8366 ratio 0.851
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2802.12it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  276] Q06 product        MLP S 1.3618 S' 1.6768 | joint(A0 orig) KL 1.9299 CE 1.8343 ratio 1.151 | all KL 2.2850 CE 2.1747 | mlp joint 1.3439 ratio 0.987
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3342.96it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  341] Q06 own_product    MLP S 1.3625 S' 1.6775 | joint(A0 orig) KL 1.9307 CE 1.8358 ratio 1.151 | all KL 2.2724 CE 2.1671 | mlp joint 1.3441 ratio 0.987
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2819.38it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  409] Q06 seq_product    MLP S 1.6793 S' 1.9943 | joint(A0 orig) KL 1.5907 CE 1.4855 ratio 0.798 | all KL 1.6306 CE 1.5255 | mlp joint 1.2802 ratio 0.762

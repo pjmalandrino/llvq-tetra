@@ -1,0 +1,12 @@
+Sat Dec 26 22:30:29 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1051.16it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3426.25it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   19] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   21] T gptqa8 relative weight error, median by matrix {'q': 0.0636, 'k': 0.0673, 'v': 0.0647, 'o': 0.0807, 'gate': 0.063, 'up': 0.0608, 'down': 0.0733}
+[   25] GATE singles gptqa8 A3 M3 A14 M14 A26 M26 [0.05946, 0.00709, 0.01104, 0.00318, 0.061, 0.01944]
+[   31] T rtn3 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.0413, 'up': 0.0409, 'down': 0.0453}
+[   36] GATE singles rtn3 A3 M3 A14 M14 A26 M26 [0.0516, 0.01541, 0.03573, 0.00828, 0.03501, 0.04686]
+[   36] GATE ['T', 'gptqa8', 'rtn3'] lower on 4 of 6; by block (attention + MLP) [True, True, True]
+rc=0 Sat Dec 26 22:31:10 CET 2026

@@ -1,0 +1,102 @@
+
+## MLP groups 27
+block: t, a, c by coder ['rtn3', 'rtn4', 'neurons', 'product', 'gaus', 'gptqh8']
+   1 0.038 0.1 [0.959, 0.96, 0.977, 0.976, 0.939, 0.974]
+   2 0.081 0.23 [0.861, 0.862, 0.872, 0.871, 0.855, 0.871]
+   3 0.24 0.52 [0.627, 0.626, 0.648, 0.627, 0.619, 0.62]
+   4 0.233 0.57 [0.624, 0.624, 0.628, 0.623, 0.612, 0.629]
+   5 0.244 0.73 [0.617, 0.62, 0.605, 0.606, 0.613, 0.596]
+   6 0.286 0.93 [0.54, 0.54, 0.525, 0.515, 0.544, 0.529]
+   7 0.347 1.12 [0.459, 0.457, 0.437, 0.431, 0.455, 0.45]
+   8 0.449 1.44 [0.334, 0.335, 0.315, 0.315, 0.335, 0.327]
+   9 0.466 1.47 [0.274, 0.277, 0.252, 0.25, 0.278, 0.276]
+   10 0.483 1.21 [0.271, 0.286, 0.233, 0.245, 0.263, 0.287]
+   11 0.461 1.72 [0.234, 0.238, 0.208, 0.211, 0.238, 0.228]
+   12 0.503 2.11 [0.197, 0.199, 0.168, 0.184, 0.203, 0.197]
+   13 0.531 2.22 [0.167, 0.168, 0.141, 0.15, 0.17, 0.164]
+   14 0.574 2.18 [0.16, 0.164, 0.138, 0.148, 0.16, 0.161]
+   15 0.69 2.7 [0.166, 0.171, 0.133, 0.14, 0.162, 0.163]
+   16 0.786 1.45 [0.182, 0.198, 0.138, 0.172, 0.176, 0.2]
+   17 0.85 1.44 [0.139, 0.145, 0.117, 0.121, 0.141, 0.141]
+   18 0.831 1.31 [0.16, 0.173, 0.128, 0.131, 0.157, 0.164]
+   19 0.802 1.15 [0.178, 0.191, 0.137, 0.144, 0.168, 0.181]
+   20 0.743 0.99 [0.164, 0.175, 0.125, 0.128, 0.156, 0.165]
+   21 0.709 0.92 [0.144, 0.156, 0.117, 0.123, 0.144, 0.146]
+   22 0.617 0.9 [0.122, 0.125, 0.102, 0.109, 0.127, 0.124]
+   23 0.592 0.86 [0.088, 0.089, 0.08, 0.079, 0.089, 0.088]
+   24 0.555 0.92 [0.082, 0.085, 0.08, 0.085, 0.087, 0.082]
+   25 0.519 1.0 [0.081, 0.086, 0.132, 0.083, 0.084, 0.084]
+   26 0.459 1.03 [0.09, 0.092, 0.072, 0.096, 0.093, 0.094]
+   27 0.442 6.55 [0.089, 0.101, 0.123, 0.119, 0.093, 0.106]
+within, across, all blocks 0.014 0.249
+ blocks 3 on: within 0.014 across 0.179 mean c 0.243 within/mean 0.06
+ blocks 6 on: within 0.015 across 0.116 mean c 0.192 within/mean 0.08
+ blocks 9 on: within 0.015 across 0.055 mean c 0.153 within/mean 0.10
+ ln c: within 0.088 across 0.745 | ln r2: within 0.329 across 0.555
+ ordinary-like coders only: within c 0.007 ln c 0.031
+ median over groups of c(coder)/c(rtn3) {'rtn3': 1.0, 'rtn4': 1.023, 'neurons': 0.889, 'product': 0.932, 'gaus': 1.001, 'gptqh8': 1.008} | of r2 ratio {'rtn3': 1.0, 'rtn4': 1.01, 'neurons': 1.092, 'product': 1.168, 'gaus': 0.987, 'gptqh8': 1.396}
+ monotone fit of mean c on turn t: residual sd 0.046 of 0.244, R2 0.96
+ monotone fit of mean c on a: residual sd 0.100 of 0.244, R2 0.83
+ monotone fit of mean c on lam-free curve: residual sd 0.117 of 0.244, R2 0.77
+ lag-1 autocorrelation over depth of mean c 0.82 -> effective groups about 2.7
+
+## attention (3 distinct codings) groups 27
+block: t, a, c by coder ['rtn3', 'rtn4', 'product']
+   1 0.026 0.06 [0.963, 0.97, 0.98]
+   2 0.066 0.22 [0.854, 0.86, 0.877]
+   3 0.097 0.35 [0.825, 0.785, 0.777]
+   4 0.186 0.75 [0.526, 0.481, 0.452]
+   5 0.194 0.57 [0.595, 0.552, 0.512]
+   6 0.236 0.75 [0.626, 0.6, 0.56]
+   7 0.286 1.02 [0.529, 0.484, 0.376]
+   8 0.359 1.74 [0.393, 0.372, 0.315]
+   9 0.447 1.1 [0.314, 0.295, 0.26]
+   10 0.455 1.22 [0.303, 0.254, 0.152]
+   11 0.467 1.26 [0.311, 0.28, 0.297]
+   12 0.462 1.78 [0.197, 0.179, 0.14]
+   13 0.504 2.37 [0.176, 0.169, 0.162]
+   14 0.512 3.2 [0.132, 0.157, 0.183]
+   15 0.555 2.33 [0.187, 0.168, 0.155]
+   16 0.685 3.05 [0.181, 0.101, 0.128]
+   17 0.675 2.61 [0.181, 0.144, 0.155]
+   18 0.761 2.06 [0.195, 0.167, 0.15]
+   19 0.748 2.1 [0.191, 0.133, 0.112]
+   20 0.721 1.37 [0.243, 0.197, 0.136]
+   21 0.666 1.55 [0.222, 0.179, 0.096]
+   22 0.64 1.52 [0.16, 0.138, 0.106]
+   23 0.556 2.51 [0.226, 0.129, 0.137]
+   24 0.537 2.32 [0.226, 0.128, 0.137]
+   25 0.484 2.51 [0.206, 0.147, 0.133]
+   26 0.49 1.45 [0.159, 0.124, 0.071]
+   27 0.422 0.93 [0.149, 0.102, 0.062]
+within, across, all blocks 0.041 0.246
+ blocks 3 on: within 0.042 across 0.179 mean c 0.262 within/mean 0.16
+ blocks 6 on: within 0.043 across 0.120 mean c 0.215 within/mean 0.20
+ blocks 9 on: within 0.041 across 0.050 mean c 0.174 within/mean 0.24
+ ln c: within 0.227 across 0.67 | ln r2: within 0.201 across 0.251
+ ordinary-like coders only: within c 0.032 ln c 0.18
+ median over groups of c(coder)/c(rtn3) {'rtn3': 1.0, 'rtn4': 0.897, 'product': 0.769} | of r2 ratio {'rtn3': 1.0, 'rtn4': 1.072, 'product': 1.058}
+ monotone fit of mean c on turn t: residual sd 0.037 of 0.241, R2 0.98
+ monotone fit of mean c on a: residual sd 0.064 of 0.241, R2 0.93
+ monotone fit of mean c on lam-free curve: residual sd 0.103 of 0.241, R2 0.82
+ lag-1 autocorrelation over depth of mean c 0.79 -> effective groups about 3.2
+
+== probe against assembly, T arms: rms over groups; competitors = lam-free curve at the assembly's own stream, and mean c of kind
+rtn2    attn  c: probe-true rms 0.022 (bias -0.017), v3 formula 0.028, lam-free 0.105, constant 0.194 | r2: probe, ln rms 1.08 bias -0.85, formula 0.54 bias -0.44, none (r2=1) 0.22 | a probe/true median 1.03
+rtn2    MLP   c: probe-true rms 0.014 (bias -0.008), v3 formula 0.014, lam-free 0.044, constant 0.194 | r2: probe, ln rms 0.31 bias -0.19, formula 0.50 bias -0.31, none (r2=1) 0.65 | a probe/true median 1.04
+rtn3    attn  c: probe-true rms 0.022 (bias -0.016), v3 formula 0.034, lam-free 0.194, constant 0.232 | r2: probe, ln rms 0.17 bias -0.11, formula 0.31 bias -0.25, none (r2=1) 0.25 | a probe/true median 1.00
+rtn3    MLP   c: probe-true rms 0.022 (bias -0.017), v3 formula 0.025, lam-free 0.182, constant 0.243 | r2: probe, ln rms 0.09 bias -0.06, formula 0.37 bias -0.21, none (r2=1) 0.74 | a probe/true median 1.02
+rtn4    attn  c: probe-true rms 0.017 (bias +0.003), v3 formula 0.017, lam-free 0.088, constant 0.104 | r2: probe, ln rms 0.03 bias +0.01, formula 0.15 bias -0.11, none (r2=1) 0.24 | a probe/true median 0.97
+rtn4    MLP   c: probe-true rms 0.020 (bias +0.011), v3 formula 0.026, lam-free 0.096, constant 0.115 | r2: probe, ln rms 0.03 bias +0.01, formula 0.18 bias -0.05, none (r2=1) 0.40 | a probe/true median 0.94
+gptqh8  attn  c: probe-true rms 0.025 (bias -0.011), v3 formula 0.029, lam-free 0.166, constant 0.212 | r2: probe, ln rms 0.11 bias -0.08, formula 0.32 bias -0.26, none (r2=1) 0.41 | a probe/true median 1.02
+gptqh8  MLP   c: probe-true rms 0.027 (bias +0.002), v3 formula 0.027, lam-free 0.156, constant 0.220 | r2: probe, ln rms 0.09 bias +0.04, formula 0.10 bias -0.09, none (r2=1) 0.35 | a probe/true median 0.99
+neurons attn  c: probe-true rms 0.015 (bias +0.003), v3 formula 0.043, lam-free 0.315, constant 0.136 | r2: probe, ln rms 0.05 bias +0.00, formula 0.08 bias -0.03, none (r2=1) 0.25 | a probe/true median 0.89
+neurons MLP   c: probe-true rms 0.030 (bias +0.028), v3 formula 0.035, lam-free 0.204, constant 0.122 | r2: probe, ln rms 0.10 bias +0.09, formula 0.15 bias +0.05, none (r2=1) 0.51 | a probe/true median 0.93
+product attn  c: probe-true rms 0.012 (bias -0.003), v3 formula 0.030, lam-free 0.364, constant 0.147 | r2: probe, ln rms 0.12 bias -0.09, formula 0.16 bias -0.13, none (r2=1) 0.52 | a probe/true median 0.91
+product MLP   c: probe-true rms 0.022 (bias +0.020), v3 formula 0.019, lam-free 0.237, constant 0.139 | r2: probe, ln rms 0.07 bias +0.06, formula 0.20 bias +0.09, none (r2=1) 0.77 | a probe/true median 0.94
+mirror  attn  c: probe-true rms 0.022 (bias -0.013), v3 formula 0.040, lam-free 0.235, constant 0.214 | r2: probe, ln rms 0.15 bias -0.11, formula 0.32 bias -0.26, none (r2=1) 0.60 | a probe/true median 0.95
+mirror  MLP   c: probe-true rms 0.023 (bias +0.007), v3 formula 0.052, lam-free 0.120, constant 0.190 | r2: probe, ln rms 0.11 bias -0.08, formula 0.25 bias -0.17, none (r2=1) 0.34 | a probe/true median 0.90
+gaus    attn  c: probe-true rms 0.025 (bias -0.018), v3 formula 0.042, lam-free 0.328, constant 0.171 | r2: probe, ln rms 0.07 bias -0.03, formula 0.18 bias -0.12, none (r2=1) 0.23 | a probe/true median 0.97
+gaus    MLP   c: probe-true rms 0.009 (bias -0.003), v3 formula 0.034, lam-free 0.164, constant 0.152 | r2: probe, ln rms 0.03 bias +0.03, formula 0.06 bias +0.03, none (r2=1) 0.38 | a probe/true median 0.99
+
+swap {'rtn3': (54, 15), 'invH': (54, 15), 'I': (54, 15), 'H': (54, 15)} []

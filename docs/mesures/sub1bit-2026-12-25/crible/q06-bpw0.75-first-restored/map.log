@@ -1,0 +1,19 @@
+[     8] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 3.10 GB, GPU 2.83 GB
+[    18] block 0 mlp: moments in 9.3 s; product r312 + 0 of 3072, mixed r72 + 912 of 3072, neurons r0 + 1128 of 3072; cap 7167648 bits; the top half of the neurons has 0.747 of the energy
+[    56] block 0 mlp  product coded  KL 0.0874 +- 0.0095  E 0.3528  0.7595 b/w  rank 312 kept 0  5.0 + 10.9 s
+[    56] block 0 mlp  neurons coded  KL 0.0589 +- 0.0072  E 0.2349  0.7452 b/w  rank 0 kept 1128  12.0 + 10.9 s
+[    61] block 0 attn: moments in 4.7 s; heads [2, 3, 7, 12, 13] on key-value heads [1, 3, 6], 0.622 of the energy; cap 4529376 bits
+[    78] block 0 attn product coded  KL 0.5448 +- 0.0386  E 0.2244  0.7199 b/w  rank 264/192/192/264 kept 0  4.3 + 12.3 s
+[    78] block 0 done in 69 s; peak RSS 3.10 GB, GPU 6.29 GB
+[    79] block 1 mlp: moments in 1.3 s; product r312 + 0 of 3072, mixed r72 + 912 of 3072, neurons r0 + 1128 of 3072; cap 7167648 bits; the top half of the neurons has 0.801 of the energy
+[   118] block 1 mlp  product coded  KL 0.0681 +- 0.0076  E 0.3417  0.7595 b/w  rank 312 kept 0  5.2 + 10.4 s
+[   118] block 1 mlp  neurons coded  KL 0.0421 +- 0.0046  E 0.2039  0.7452 b/w  rank 0 kept 1128  13.3 + 10.4 s
+[   123] block 1 attn: moments in 5.0 s; heads [2, 3, 6, 7, 14] on key-value heads [1, 3, 7], 0.529 of the energy; cap 4529376 bits
+[   139] block 1 attn product coded  KL 0.0131 +- 0.0011  E 0.2059  0.7199 b/w  rank 264/192/192/264 kept 0  4.4 + 11.6 s
+[   139] block 1 done in 62 s; peak RSS 3.10 GB, GPU 7.37 GB
+[   141] block 2 mlp: moments in 1.1 s; product r312 + 0 of 3072, mixed r72 + 912 of 3072, neurons r0 + 1128 of 3072; cap 7167648 bits; the top half of the neurons has 0.690 of the energy
+[   178] block 2 mlp  product coded  KL 0.0915 +- 0.0105  E 0.4493  0.7595 b/w  rank 312 kept 0  4.9 + 10.0 s
+[   178] block 2 mlp  neurons coded  KL 0.0679 +- 0.0079  E 0.3253  0.7452 b/w  rank 0 kept 1128  12.3 + 10.0 s
+[   182] block 2 attn: moments in 4.7 s; heads [8, 9, 12, 13, 14] on key-value heads [4, 6, 7], 0.469 of the energy; cap 4529376 bits
+[   198] block 2 attn product coded  KL 0.0142 +- 0.0012  E 0.2251  0.7199 b/w  rank 264/192/192/264 kept 0  4.1 + 11.5 s
+[   198] block 2 done in 59 s; peak RSS 3.10 GB, GPU 7.16 GB

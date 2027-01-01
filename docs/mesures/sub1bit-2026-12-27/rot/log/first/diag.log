@@ -1,0 +1,19 @@
+Sun Dec 27 15:01:11 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 613.50it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   24] group 5 cov val vs train 0.688 | train half vs half 0.707 | trace val/train 0.901 | top eigenvalue shares train [0.02, 0.007, 0.006, 0.006, 0.006] val [0.022, 0.016, 0.012, 0.01, 0.009] | share of energy in top 1 % tokens train, val 0.048 0.05
+   val window 0 cov vs train 1.558;   val window 1 cov vs train 1.02;   val window 2 cov vs train 1.13;   val window 3 cov vs train 1.42;   val window 4 cov vs train 2.272;   val window 5 cov vs train 1.059;   val window 6 cov vs train 1.406;   val window 7 cov vs train 1.127;   train window 0 1.278;   train window 1 1.926;   train window 2 1.23;   train window 3 1.544;
+   val top direction: share of its energy in its top 1 % tokens 0.229 largest coordinates torch.return_types.topk(
+values=tensor([0.8987, 0.0565, 0.0444], dtype=torch.float64),
+indices=tensor([ 35, 277, 159]))
+[   42] group 20 cov val vs train 0.786 | train half vs half 0.901 | trace val/train 0.979 | top eigenvalue shares train [0.026, 0.025, 0.02, 0.018, 0.016] val [0.031, 0.025, 0.023, 0.021, 0.018] | share of energy in top 1 % tokens train, val 0.026 0.026
+   val window 0 cov vs train 2.869;   val window 1 cov vs train 1.296;   val window 2 cov vs train 1.435;   val window 3 cov vs train 1.335;   val window 4 cov vs train 1.322;   val window 5 cov vs train 1.313;   val window 6 cov vs train 2.187;   val window 7 cov vs train 2.253;   train window 0 1.931;   train window 1 2.262;   train window 2 1.543;   train window 3 1.847;
+   val top direction: share of its energy in its top 1 % tokens 0.139 largest coordinates torch.return_types.topk(
+values=tensor([0.1718, 0.1049, 0.0990], dtype=torch.float64),
+indices=tensor([ 35, 124, 836]))
+[   47] group 21 cov val vs train 0.602 | train half vs half 0.819 | trace val/train 0.98 | top eigenvalue shares train [0.016, 0.012, 0.009, 0.007, 0.007] val [0.014, 0.011, 0.009, 0.008, 0.008] | share of energy in top 1 % tokens train, val 0.026 0.025
+   val window 0 cov vs train 1.683;   val window 1 cov vs train 1.032;   val window 2 cov vs train 1.056;   val window 3 cov vs train 1.059;   val window 4 cov vs train 1.141;   val window 5 cov vs train 0.975;   val window 6 cov vs train 1.618;   val window 7 cov vs train 1.812;   train window 0 1.575;   train window 1 1.547;   train window 2 1.246;   train window 3 1.187;
+   val top direction: share of its energy in its top 1 % tokens 0.093 largest coordinates torch.return_types.topk(
+values=tensor([0.8674, 0.1015, 0.0728], dtype=torch.float64),
+indices=tensor([ 35, 277,   3]))
+rc=0 Sun Dec 27 15:02:13 CET 2026

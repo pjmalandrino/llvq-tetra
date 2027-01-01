@@ -1,0 +1,21 @@
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   59] window 0 coder t +0.50 live 0.7402 fixed 2.0999 ratio 2.837 hidden 0.302 0.567
+[   67] window 0 coder t +0.25 live 0.1913 fixed 0.3906 ratio 2.041 hidden 0.161 0.225
+[   83] window 0 coder t -0.25 live 0.2050 fixed 0.1098 ratio 0.535 hidden 0.206 0.156
+[   93] window 0 coder t -0.50 live 1.0145 fixed 0.3205 ratio 0.316 hidden 0.498 0.284
+[  104] window 0 CUT t +0.50 live 0.7960 fixed 2.5542 ratio 3.209 hidden 0.356 0.653
+[  113] window 0 CUT t +0.25 live 0.1815 fixed 0.3752 ratio 2.067 hidden 0.187 0.255
+[  121] window 0 CUT t -0.25 live 0.1670 fixed 0.1005 ratio 0.602 hidden 0.194 0.156
+[  131] window 0 CUT t -0.50 live 0.6930 fixed 0.2852 ratio 0.411 hidden 0.403 0.278
+[  154] window 1 coder t +0.50 live 0.7726 fixed 2.0944 ratio 2.711 hidden 0.317 0.608
+[  168] window 1 coder t +0.25 live 0.2129 fixed 0.4838 ratio 2.272 hidden 0.170 0.244
+[  178] window 1 coder t -0.25 live 0.2257 fixed 0.1170 ratio 0.518 hidden 0.214 0.157
+[  187] window 1 coder t -0.50 live 1.1499 fixed 0.3379 ratio 0.294 hidden 0.520 0.282
+[  197] window 1 CUT t +0.50 live 0.8737 fixed 2.5835 ratio 2.957 hidden 0.376 0.731
+[  325] window 1 CUT t +0.25 live 0.2268 fixed 0.4939 ratio 2.177 hidden 0.199 0.280
+[  333] window 1 CUT t -0.25 live 0.1986 fixed 0.1112 ratio 0.560 hidden 0.207 0.164
+[  340] window 1 CUT t -0.50 live 0.7632 fixed 0.3055 ratio 0.400 hidden 0.434 0.288
+means over 2 windows
+coder ratios at (0.5, 0.25, -0.25, -0.5) [2.773, 2.163, 0.527, 0.304] response gain a [-0.205, -0.112, 0.11, 0.19] | M4 |sum|/|diff| of logs, t .5 and .25: 0.077 0.092
+CUT ratios at (0.5, 0.25, -0.25, -0.5) [3.077, 2.128, 0.579, 0.406] response gain a [-0.179, -0.098, 0.104, 0.193] | M4 |sum|/|diff| of logs, t .5 and .25: 0.109 0.161

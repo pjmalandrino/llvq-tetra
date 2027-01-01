@@ -1,0 +1,16 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 799.45it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  129] FP nll 2.479490268230438 ppl 11.817099014793255
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2542.26it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  293] q CRK05 ppl 94.30 | excess 2.087 KL 2.147 | C 4.850 C^ 3.310 C-C^ 1.540 G 0.726 | quad 1.871 along/token 1.015 V 4.793 lamF 0.548 | exact lam 0.459 rest 1.458 L(lam)=KL-rest 0.689 | H 2.469 Hq 2.800
+[  333]    exact split, true KL: unigram path takes 0.321 (lam 0.459); pure temperature path 0.025 (lam 0.126, lamF 0.143)
+[  372]    directions ['unigram', 'own mean', 'other token', 'temperature', 'permuted uni', 'random dir']
+[  372]        quad 1.8714935950934888
+[  372]        per_token [0.542, 0.562, 0.453, 0.236, 0.197, 0.22]
+[  372]        one_coef [0.384, 0.388, 0.26, 0.026, 0.009, 0.0]
+[  372]        added_to_temp [0.411, 0.421, 0.311, 0.0, 0.062, 0.166]
+[  486]    excess after raw 2.0875 (+0.0%) a 1.8748 (+10.2%) b 1.8752 (+10.2%) c 2.0141 (+3.5%) d 1.9203 (+8.0%) | tau,beta {'a0': [0.7823, 0.0], 'b0': [0.7773, 0.0088], 'c0': [0.7857, 0.2143], 'a1': [0.7962, 0.0], 'b1': [0.8011, -0.0087], 'c1': [0.8153, 0.1847]}
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1062.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  676] q CR05g ppl 48.71 | excess 1.433 KL 1.481 | C 4.850 C^ 3.386 C-C^ 1.464 G 0.148 | quad 1.131 along/token 0.612 V 4.793 lamF 0.422 | exact lam 0.410 rest 0.962 L(lam)=KL-rest 0.520 | H 2.469 Hq 3.875

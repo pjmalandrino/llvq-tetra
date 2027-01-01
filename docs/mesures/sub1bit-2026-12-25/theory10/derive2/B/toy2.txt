@@ -1,0 +1,13 @@
+writer class: |J_E d - A J_F d - M J_a d| / |J_E d|  5.2e-16 | M over L, Frobenius 0.59
+M C W' over |M C| 2.7e-09 (zero without ridge)
+rank of the coded writer 24 of 32 | range part: |Pc (J_E + J_F) d| 2.4e-16, |Pc (A + 1)| 7.9e-09 no ridge, 0.07 lab ridge (Frobenius, over |Pc|)
+c mask, refit                context restored 2 of 8: rms map/real at token level, end to end 0.67, one swap 0.77 | KL real 1.25 map 1.37
+c mask, refit                context restored 6 of 8: rms map/real at token level, end to end 0.70, one swap 0.74 | KL real 0.79 map 0.84
+                             paired small over half 0.96, SE of the log 0.04, below 1 in 10 of 15
+c mask, refit, kept coded    context restored 2 of 8: rms map/real at token level, end to end 0.64, one swap 0.72 | KL real 1.41 map 1.54
+c mask, refit, kept coded    context restored 6 of 8: rms map/real at token level, end to end 0.71, one swap 0.71 | KL real 0.92 map 0.97
+                             paired small over half 0.90, SE of the log 0.05, below 1 in 13 of 15
+b all, sign code             context restored 2 of 8: rms map/real at token level, end to end 0.79, one swap 0.89 | KL real 2.52 map 2.60
+b all, sign code             context restored 6 of 8: rms map/real at token level, end to end 0.88, one swap 0.90 | KL real 1.66 map 1.68
+                             paired small over half 0.90, SE of the log 0.03, below 1 in 13 of 15
+nice -n 10 ../../../venv/bin/python -W ignore toy2.py  42.04s user 10.28s system 131% cpu 39.739 total

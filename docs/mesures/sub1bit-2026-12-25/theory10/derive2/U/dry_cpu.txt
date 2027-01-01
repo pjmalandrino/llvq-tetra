@@ -1,0 +1,239 @@
+[    0] ok   toy: the five sources have the norm of the coder's error, worst 4.4e-16
+[    0] ok   toy, sources in the contracted subspace: A by dose [0.452 0.432 0.441], A_h [0.706 0.706 0.706], closed form 0.706
+[    0] ok   toy, the same: every block's response has cosine -1 with the error it reads and multiplies it by 0.97
+[    0] ok   toy, sources in the expanded subspace: A by dose [4.633 5.722 4.306], A_h [1.803 1.803 1.803], closed form 1.803
+[    0] ok   toy, the same: every block's response has cosine +1 with the error it reads and multiplies it by 1.03
+[    0]      toy, for information, A_h at dose .03 of the five sources: {'COD': 1.346, 'ISO': 1.421, 'PERM': 1.44, 'NAT': 1.98, 'OUT': 1.97}
+[    0] ok   toy: a = -1 identity, five sources 1.3e-15
+[    0] ok   toy: COD against T/dose.py, six networks 0.0e+00
+[    0] ok   toy: coherence of 55 equal sources is sqrt(55), gap 8.9e-16
+[    0] ok   toy: a position with the partner's own prefix is counted ([0, 55]), takes the ISO draw, norm kept 3.3e-16
+[    0] time, five sources 0.04 s
+[    0] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[    2] identities 2 s
+[    4] time, the 30 networks 1.96 s
+[    4] not finite on the gate window (recorded, not a failure): none
+[    4] MPS memory, GB n/a
+[    4] gate ok   COD, t = 0.03, a = -1 against T/dose.py: loss, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 0.03, a = -1 against T/dose.py: stream, worst of the four places, relative 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 0.03, a = 0 against T/dose.py: loss, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 0.03, a = 0 against T/dose.py: stream, worst of the four places, relative 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 0.3, a = -1 against T/dose.py: loss, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 0.3, a = -1 against T/dose.py: stream, worst of the four places, relative 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 0.3, a = 0 against T/dose.py: loss, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 0.3, a = 0 against T/dose.py: stream, worst of the four places, relative 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 1, a = -1 against T/dose.py: loss, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 1, a = -1 against T/dose.py: stream, worst of the four places, relative 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 1, a = 0 against T/dose.py: loss, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD, t = 1, a = 0 against T/dose.py: stream, worst of the four places, relative 0.00e+00 (tolerance 1e-06)
+[    4] gate ok   COD: norm against the coder's error, worst group and position, relative 0.00e+00 (tolerance 1e-05)
+[    4] gate ok   ISO: norm against the coder's error, worst group and position, relative 2.22e-07 (tolerance 1e-05)
+[    4] gate ok   PERM: norm against the coder's error, worst group and position, relative 2.28e-07 (tolerance 1e-05)
+[    4] gate ok   NAT: norm against the coder's error, worst group and position, relative 2.25e-07 (tolerance 1e-05)
+[    4] gate ok   OUT: norm against the coder's error, worst group and position, relative 2.26e-07 (tolerance 1e-05)
+[    4] gate ok   ISO: 1 - cosine with its defining direction, worst position outside the replaced ones 9.99e-16 (tolerance 1e-05)
+[    4] gate ok   PERM: 1 - cosine with its defining direction, worst position outside the replaced ones 9.99e-16 (tolerance 1e-05)
+[    4] gate ok   NAT: 1 - cosine with its defining direction, worst position outside the replaced ones 9.99e-16 (tolerance 1e-05)
+[    4] gate ok   OUT: 1 - cosine with its defining direction, worst position outside the replaced ones 9.99e-16 (tolerance 1e-05)
+[    4] gate ok   ISO: two groups do not share a draw (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    4] gate ok   COD: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.88e-07 (tolerance 1e-05)
+[    4] gate ok   ISO: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.76e-07 (tolerance 1e-05)
+[    4] gate ok   PERM: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.83e-07 (tolerance 1e-05)
+[    4] gate ok   NAT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.87e-07 (tolerance 1e-05)
+[    4] gate ok   OUT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.91e-07 (tolerance 1e-05)
+[    4] gate ok   looks and coherence of the five sources are finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    4] ok   gate on the tiny model
+[    5] time, five sources 0.04 s
+[    5] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[    7] identities 2 s
+[    8] time, the 30 networks 1.98 s
+[    8] not finite on the gate window (recorded, not a failure): none
+[    9] MPS memory, GB n/a
+[    9] gate FAIL COD, t = 0.03, a = -1 against T/dose.py: loss, worst position, nat 1.13e-06 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 0.03, a = -1 against T/dose.py: stream, worst of the four places, relative 5.08e-05 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 0.03, a = 0 against T/dose.py: loss, worst position, nat 5.78e-06 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 0.03, a = 0 against T/dose.py: stream, worst of the four places, relative 9.67e-05 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 0.3, a = -1 against T/dose.py: loss, worst position, nat 9.24e-05 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 0.3, a = -1 against T/dose.py: stream, worst of the four places, relative 5.27e-04 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 0.3, a = 0 against T/dose.py: loss, worst position, nat 8.85e-04 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 0.3, a = 0 against T/dose.py: stream, worst of the four places, relative 1.20e-03 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 1, a = -1 against T/dose.py: loss, worst position, nat 1.27e-03 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 1, a = -1 against T/dose.py: stream, worst of the four places, relative 1.93e-03 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 1, a = 0 against T/dose.py: loss, worst position, nat 2.71e-02 (tolerance 1e-06)
+[    9] gate FAIL COD, t = 1, a = 0 against T/dose.py: stream, worst of the four places, relative 7.95e-03 (tolerance 1e-06)
+[    9] gate FAIL COD: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.93e-03 (tolerance 1e-05)
+[    9] gate FAIL ISO: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.46e-03 (tolerance 1e-05)
+[    9] gate FAIL PERM: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.45e-03 (tolerance 1e-05)
+[    9] gate FAIL NAT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 8.15e-03 (tolerance 1e-05)
+[    9] gate FAIL OUT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.83e-03 (tolerance 1e-05)
+[    9] ok   planted fault, dose 1 % too large: the gate must fail
+[    9] time, five sources 0.04 s
+[    9] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[   10] identities 2 s
+[   12] time, the 30 networks 1.86 s
+[   12] not finite on the gate window (recorded, not a failure): none
+[   12] MPS memory, GB n/a
+[   12] gate FAIL COD, t = 0.03, a = -1 against T/dose.py: stream, worst of the four places, relative 3.56e-05 (tolerance 1e-06)
+[   12] gate FAIL COD, t = 0.3, a = -1 against T/dose.py: loss, worst position, nat 2.92e-05 (tolerance 1e-06)
+[   12] gate FAIL COD, t = 0.3, a = -1 against T/dose.py: stream, worst of the four places, relative 3.79e-04 (tolerance 1e-06)
+[   12] gate FAIL COD, t = 1, a = -1 against T/dose.py: loss, worst position, nat 4.31e-04 (tolerance 1e-06)
+[   12] gate FAIL COD, t = 1, a = -1 against T/dose.py: stream, worst of the four places, relative 1.48e-03 (tolerance 1e-06)
+[   12] gate FAIL COD: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.49e-03 (tolerance 1e-05)
+[   12] gate FAIL ISO: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 8.53e-04 (tolerance 1e-05)
+[   12] gate FAIL PERM: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 1.50e-03 (tolerance 1e-05)
+[   12] gate FAIL NAT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 5.76e-03 (tolerance 1e-05)
+[   12] gate FAIL OUT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative 9.21e-04 (tolerance 1e-05)
+[   12] ok   planted fault, gain -1 is -.99: the gate must fail
+[   13] time, five sources 0.04 s
+[   13] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[   14] identities 2 s
+[   16] time, the 30 networks 1.91 s
+[   16] not finite on the gate window (recorded, not a failure): none
+[   17] MPS memory, GB n/a
+[   17] gate FAIL ISO: norm against the coder's error, worst group and position, relative 1.00e-02 (tolerance 1e-05)
+[   17] ok   planted fault, ISO 1 % too long: the gate must fail
+[   17] time, five sources 0.04 s
+[   17] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[   19] identities 2 s
+[   21] time, the 30 networks 2.24 s
+[   21] not finite on the gate window (recorded, not a failure): none
+[   21] MPS memory, GB n/a
+[   21] gate FAIL OUT: 1 - cosine with its defining direction, worst position outside the replaced ones 2.00e+00 (tolerance 1e-05)
+[   21] ok   planted fault, OUT with a plus sign: the gate must fail
+[   21] time, five sources 0.05 s
+[   21] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[   23] identities 2 s
+[   25] time, the 30 networks 2.01 s
+[   25] not finite on the gate window (recorded, not a failure): none
+[   25] MPS memory, GB n/a
+[   25] gate FAIL NAT: 1 - cosine with its defining direction, worst position outside the replaced ones 9.02e-01 (tolerance 1e-05)
+[   25] ok   planted fault, NAT with the partner's stream of the next group: the gate must fail
+[   26] time, five sources 0.04 s
+[   26] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[   27] identities 2 s
+[   29] time, the 30 networks 1.99 s
+[   29] not finite on the gate window (recorded, not a failure): none
+[   30] MPS memory, GB n/a
+[   30] gate FAIL PERM: 1 - cosine with its defining direction, worst position outside the replaced ones 1.70e+00 (tolerance 1e-05)
+[   30] ok   planted fault, PERM is this window's own error: the gate must fail
+[   34] window 0 2 s, COD within 0.0e+00 nat of T, norms within 2.6e-07, a = -1 identity within 2.0e-07, networks not finite 0, positions without a partner direction [0, 0]
+[   36] window 1 4 s, COD within 0.0e+00 nat of T, norms within 2.7e-07, a = -1 identity within 1.9e-07, networks not finite 0, positions without a partner direction [0, 55]
+[   38] window 2 7 s, COD within 0.0e+00 nat of T, norms within 2.7e-07, a = -1 identity within 1.9e-07, networks not finite 0, positions without a partner direction [0, 0]
+[   40] window 3 9 s, COD within 0.0e+00 nat of T, norms within 2.4e-07, a = -1 identity within 2.0e-07, networks not finite 0, positions without a partner direction [0, 0]
+[   41] DONE run
+V0 windows 4. COD against T/dose.npz, worst window and network 0.0e+00 nat (hidden error 0.0e+00 relative, reported). By source COD, ISO, PERM, NAT, OUT: a = -1 identity 2.0e-07, 1.9e-07, 1.9e-07, 2.0e-07, 2.0e-07; norm against the coder's error 0.0e+00, 2.7e-07, 2.5e-07, 2.7e-07, 2.7e-07 relative. NOT FINITE: none. Positions of a source replaced by the ISO draw, PERM and NAT: [0, 55]: HOLDS
+DOSE 0.03. L = mean KL to the original, nat; H = relative hidden error at the last state; the other places: after block 6, after block 13, after block 20
+  COD  a -1  L 0.00002 [0.00001, 0.00003]  top-1 0.9941  cross-entropy 7.2716  H 0.00448 [0.00418, 0.00478]  other places 0.00386  0.00436  0.00434
+  COD  a +0  L 0.00012 [0.00007, 0.00016]  top-1 0.9854  cross-entropy 7.2727  H 0.00852 [0.00751, 0.01021]  other places 0.00559  0.00831  0.00805
+  ISO  a -1  L 0.00004 [0.00003, 0.00004]  top-1 0.9961  cross-entropy 7.2712  H 0.00440 [0.00402, 0.00476]  other places 0.00388  0.00440  0.00452
+  ISO  a +0  L 0.00005 [0.00004, 0.00006]  top-1 0.9961  cross-entropy 7.2708  H 0.00516 [0.00459, 0.00569]  other places 0.00457  0.00515  0.00533
+  PERM a -1  L 0.00003 [0.00002, 0.00004]  top-1 0.9932  cross-entropy 7.2704  H 0.00451 [0.00408, 0.00504]  other places 0.00387  0.00443  0.00436
+  PERM a +0  L 0.00045 [0.00024, 0.00067]  top-1 0.9756  cross-entropy 7.2695  H 0.01646 [0.01333, 0.01960]  other places 0.00774  0.01396  0.01603
+  NAT  a -1  L 0.00104 [0.00075, 0.00128]  top-1 0.9619  cross-entropy 7.2686  H 0.02420 [0.02204, 0.02617]  other places 0.01230  0.01784  0.02196
+  NAT  a +0  L 0.00357 [0.00193, 0.00502]  top-1 0.9365  cross-entropy 7.2723  H 0.03833 [0.03140, 0.04550]  other places 0.01463  0.02497  0.03357
+  OUT  a -1  L 0.00000 [0.00000, 0.00000]  top-1 0.9971  cross-entropy 7.2715  H 0.00432 [0.00415, 0.00441]  other places 0.00391  0.00434  0.00437
+  OUT  a +0  L 0.00002 [0.00001, 0.00003]  top-1 0.9912  cross-entropy 7.2712  H 0.00609 [0.00523, 0.00695]  other places 0.00638  0.00732  0.00624
+  COD  A = L(0) / L(-1) 6.311 [5.495, 8.141]   A_h 1.901 [1.719, 2.173]   R = L(0) - L(-1) +0.00010 [+0.00006, +0.00013]   above 1 on 4 and 4 of 4 windows
+  ISO  A = L(0) / L(-1) 1.384 [1.348, 1.413]   A_h 1.173 [1.148, 1.196]   R = L(0) - L(-1) +0.00001 [+0.00001, +0.00002]   above 1 on 4 and 4 of 4 windows
+  PERM A = L(0) / L(-1) 13.717 [9.766, 16.025]   A_h 3.650 [3.183, 4.132]   R = L(0) - L(-1) +0.00042 [+0.00021, +0.00063]   above 1 on 4 and 4 of 4 windows
+  NAT  A = L(0) / L(-1) 3.443 [2.263, 4.415]   A_h 1.584 [1.411, 1.739]   R = L(0) - L(-1) +0.00253 [+0.00118, +0.00388]   above 1 on 4 and 4 of 4 windows
+  OUT  A = L(0) / L(-1) 6.317 [5.243, 6.894]   A_h 1.411 [1.229, 1.587]   R = L(0) - L(-1) +0.00002 [+0.00001, +0.00002]   above 1 on 4 and 4 of 4 windows
+DOSE 0.3. L = mean KL to the original, nat; H = relative hidden error at the last state; the other places: after block 6, after block 13, after block 20
+  COD  a -1  L 0.00193 [0.00120, 0.00281]  top-1 0.9502  cross-entropy 7.2758  H 0.04482 [0.04181, 0.04784]  other places 0.03856  0.04361  0.04341
+  COD  a +0  L 0.01474 [0.00931, 0.02113]  top-1 0.8535  cross-entropy 7.2910  H 0.09191 [0.07966, 0.11172]  other places 0.05742  0.08785  0.08628
+  ISO  a -1  L 0.00373 [0.00300, 0.00439]  top-1 0.9277  cross-entropy 7.2710  H 0.04398 [0.04019, 0.04764]  other places 0.03883  0.04398  0.04518
+  ISO  a +0  L 0.00515 [0.00400, 0.00614]  top-1 0.9199  cross-entropy 7.2680  H 0.05161 [0.04595, 0.05688]  other places 0.04567  0.05148  0.05340
+  PERM a -1  L 0.00338 [0.00249, 0.00424]  top-1 0.9365  cross-entropy 7.2629  H 0.04510 [0.04077, 0.05041]  other places 0.03870  0.04427  0.04359
+  PERM a +0  L 0.05191 [0.02638, 0.07743]  top-1 0.7900  cross-entropy 7.2556  H 0.17003 [0.13704, 0.20301]  other places 0.07747  0.14319  0.16364
+  NAT  a -1  L 0.11917 [0.08504, 0.14511]  top-1 0.6445  cross-entropy 7.2569  H 0.24198 [0.22035, 0.26169]  other places 0.12295  0.17844  0.21962
+  NAT  a +0  L 0.34961 [0.20339, 0.49584]  top-1 0.4814  cross-entropy 7.3436  H 0.39717 [0.32446, 0.46988]  other places 0.14899  0.25524  0.35048
+  OUT  a -1  L 0.00039 [0.00029, 0.00045]  top-1 0.9785  cross-entropy 7.2742  H 0.04316 [0.04154, 0.04415]  other places 0.03914  0.04340  0.04367
+  OUT  a +0  L 0.00321 [0.00194, 0.00406]  top-1 0.9424  cross-entropy 7.2712  H 0.06483 [0.05446, 0.07520]  other places 0.06592  0.07770  0.06659
+  COD  A = L(0) / L(-1) 7.649 [6.260, 9.688]   A_h 2.050 [1.835, 2.368]   R = L(0) - L(-1) +0.01281 [+0.00807, +0.01816]   above 1 on 4 and 4 of 4 windows
+  ISO  A = L(0) / L(-1) 1.382 [1.347, 1.416]   A_h 1.173 [1.148, 1.197]   R = L(0) - L(-1) +0.00142 [+0.00103, +0.00173]   above 1 on 4 and 4 of 4 windows
+  PERM A = L(0) / L(-1) 15.364 [10.492, 18.252]   A_h 3.770 [3.274, 4.336]   R = L(0) - L(-1) +0.04853 [+0.02386, +0.07319]   above 1 on 4 and 4 of 4 windows
+  NAT  A = L(0) / L(-1) 2.934 [1.989, 3.643]   A_h 1.641 [1.443, 1.813]   R = L(0) - L(-1) +0.23044 [+0.10114, +0.35974]   above 1 on 4 and 4 of 4 windows
+  OUT  A = L(0) / L(-1) 8.174 [6.504, 9.224]   A_h 1.502 [1.280, 1.717]   R = L(0) - L(-1) +0.00282 [+0.00164, +0.00361]   above 1 on 4 and 4 of 4 windows
+DOSE 1. L = mean KL to the original, nat; H = relative hidden error at the last state; the other places: after block 6, after block 13, after block 20
+  COD  a -1  L 0.02449 [0.01549, 0.03541]  top-1 0.8330  cross-entropy 7.2883  H 0.14941 [0.13938, 0.15945]  other places 0.12854  0.14536  0.14472
+  COD  a +0  L 0.33011 [0.17789, 0.52593]  top-1 0.5420  cross-entropy 7.3878  H 0.39308 [0.32607, 0.49358]  other places 0.20533  0.34728  0.35714
+  ISO  a -1  L 0.04072 [0.03289, 0.04767]  top-1 0.7754  cross-entropy 7.2721  H 0.14661 [0.13395, 0.15879]  other places 0.12944  0.14659  0.15061
+  ISO  a +0  L 0.05713 [0.04467, 0.06735]  top-1 0.7520  cross-entropy 7.2636  H 0.17228 [0.15390, 0.18913]  other places 0.15202  0.17159  0.17778
+  PERM a -1  L 0.03934 [0.02915, 0.04897]  top-1 0.7959  cross-entropy 7.2423  H 0.15035 [0.13591, 0.16802]  other places 0.12899  0.14758  0.14528
+  PERM a +0  L 0.65967 [0.36789, 0.95144]  top-1 0.4092  cross-entropy 7.2403  H 0.59784 [0.48043, 0.71526]  other places 0.25592  0.49481  0.54355
+  NAT  a -1  L 1.31111 [1.08499, 1.55818]  top-1 0.1680  cross-entropy 7.2884  H 0.80659 [0.73451, 0.87230]  other places 0.40984  0.59480  0.73208
+  NAT  a +0  L 2.49820 [2.01831, 2.97809]  top-1 0.0430  cross-entropy 7.3363  H 1.32759 [1.13260, 1.52258]  other places 0.51628  0.87253  1.20608
+  OUT  a -1  L 0.00547 [0.00408, 0.00625]  top-1 0.9287  cross-entropy 7.2834  H 0.14386 [0.13846, 0.14716]  other places 0.13048  0.14467  0.14558
+  OUT  a +0  L 0.11933 [0.06123, 0.17382]  top-1 0.6641  cross-entropy 7.2701  H 0.28398 [0.21467, 0.35328]  other places 0.24317  0.32058  0.29137
+  COD  A = L(0) / L(-1) 13.480 [9.116, 17.336]   A_h 2.631 [2.212, 3.131]   R = L(0) - L(-1) +0.30562 [+0.15838, +0.48850]   above 1 on 4 and 4 of 4 windows
+  ISO  A = L(0) / L(-1) 1.403 [1.364, 1.449]   A_h 1.175 [1.154, 1.194]   R = L(0) - L(-1) +0.01641 [+0.01220, +0.01932]   above 1 on 4 and 4 of 4 windows
+  PERM A = L(0) / L(-1) 16.769 [12.264, 20.425]   A_h 3.976 [3.443, 4.706]   R = L(0) - L(-1) +0.62033 [+0.33789, +0.90276]   above 1 on 4 and 4 of 4 windows
+  NAT  A = L(0) / L(-1) 1.905 [1.609, 2.271]   A_h 1.646 [1.511, 1.763]   R = L(0) - L(-1) +1.18709 [+0.80189, +1.66888]   above 1 on 4 and 4 of 4 windows
+  OUT  A = L(0) / L(-1) 21.808 [13.772, 29.310]   A_h 1.974 [1.514, 2.421]   R = L(0) - L(-1) +0.11386 [+0.05711, +0.16776]   above 1 on 4 and 4 of 4 windows
+VERDICTS (a bracket that contains 1 is NOT SEPARATED)
+  U1  dose .03, ISO: the response helps on the hidden error, A_h under 1: 1.173 [1.148, 1.196]: KILLED
+  U1L dose .03, ISO: the response helps on the loss, A under 1: 1.384 [1.348, 1.413]: KILLED
+  U2  dose .03: A(COD) / A(ISO) above 1: 4.561 [4.010, 5.761]: HOLDS
+  U2h dose .03: A_h(COD) / A_h(ISO) above 1: 1.621 [1.485, 1.811]: HOLDS
+  U3  dose 1: A(COD) / A(ISO) above 1: 9.608 [6.655, 11.988]: HOLDS
+REPORTED, no verdict. The coder's errors against each other source, A(COD) / A(source), paired
+  loss, nat                          t 0.03 ISO 4.561 [4.010, 5.761]  PERM 0.460 [0.348, 0.811]  NAT 1.833 [1.265, 3.502]  OUT 0.999 [0.816, 1.407]
+  loss, nat                          t 0.3  ISO 5.536 [4.648, 6.845]  PERM 0.498 [0.345, 0.904]  NAT 2.607 [1.708, 4.770]  OUT 0.936 [0.685, 1.371]
+  loss, nat                          t 1    ISO 9.608 [6.655, 11.988]  PERM 0.804 [0.505, 1.250]  NAT 7.075 [4.014, 10.286]  OUT 0.618 [0.355, 1.113]
+  relative hidden error, last state  t 0.03 ISO 1.621 [1.485, 1.811]  PERM 0.521 [0.420, 0.596]  NAT 1.200 [1.085, 1.300]  OUT 1.348 [1.143, 1.474]
+  relative hidden error, last state  t 0.3  ISO 1.747 [1.577, 1.984]  PERM 0.544 [0.425, 0.639]  NAT 1.249 [1.089, 1.341]  OUT 1.365 [1.124, 1.522]
+  relative hidden error, last state  t 1    ISO 2.239 [1.916, 2.632]  PERM 0.662 [0.484, 0.829]  NAT 1.598 [1.321, 1.869]  OUT 1.333 [0.968, 1.631]
+ORDER of the sources by A, largest first (finite ones), and the share of the 4,000 resamplings with the same order
+  loss, nat                          t 0.03 PERM 13.717 > OUT 6.317 > COD 6.311 > NAT 3.443 > ISO 1.384   (0.54)
+  loss, nat                          t 0.3  PERM 15.364 > OUT 8.174 > COD 7.649 > NAT 2.934 > ISO 1.382   (0.63)
+  loss, nat                          t 1    OUT 21.808 > PERM 16.769 > COD 13.480 > NAT 1.905 > ISO 1.403   (0.79)
+  relative hidden error, last state  t 0.03 PERM 3.650 > COD 1.901 > NAT 1.584 > OUT 1.411 > ISO 1.173   (1.00)
+  relative hidden error, last state  t 0.3  PERM 3.770 > COD 2.050 > NAT 1.641 > OUT 1.502 > ISO 1.173   (1.00)
+  relative hidden error, last state  t 1    PERM 3.976 > COD 2.631 > OUT 1.974 > NAT 1.646 > ISO 1.175   (0.93)
+WHAT A BLOCK DOES TO THE ERROR IT READS, a = 0. Median over positions, mean over the groups of a quarter of the depth (groups 2 to 55): blocks 1-6; blocks 7-13; blocks 14-20; blocks 21-27
+  t 0.03 COD  cos(error read, response) -0.008 [-0.024, +0.008]  +0.022 [-0.004, +0.048]  -0.032 [-0.062, -0.002]  +0.023 [-0.029, +0.063]
+              |error + response| / |error| 1.0513 [1.0405, 1.0639]  1.0414 [1.0374, 1.0450]  1.0122 [1.0047, 1.0169]  1.0100 [1.0010, 1.0201]   groups where it shrinks the error 8 of 54
+  t 0.03 ISO  cos(error read, response) +0.003 [-0.002, +0.008]  -0.000 [-0.004, +0.003]  -0.003 [-0.006, +0.001]  -0.002 [-0.010, +0.009]
+              |error + response| / |error| 1.0311 [1.0297, 1.0324]  1.0109 [1.0101, 1.0115]  1.0058 [1.0047, 1.0070]  1.0033 [1.0022, 1.0045]   groups where it shrinks the error 1 of 54
+  t 0.03 PERM cos(error read, response) -0.009 [-0.022, -0.000]  +0.016 [-0.015, +0.046]  -0.020 [-0.041, +0.010]  +0.006 [-0.036, +0.048]
+              |error + response| / |error| 1.0729 [1.0559, 1.0940]  1.0597 [1.0521, 1.0712]  1.0206 [1.0138, 1.0274]  1.0118 [1.0068, 1.0167]   groups where it shrinks the error 4 of 54
+  t 0.03 NAT  cos(error read, response) -0.005 [-0.007, -0.003]  +0.006 [-0.001, +0.012]  -0.015 [-0.028, +0.003]  +0.001 [-0.040, +0.041]
+              |error + response| / |error| 1.0372 [1.0335, 1.0419]  1.0349 [1.0304, 1.0417]  1.0179 [1.0098, 1.0261]  1.0106 [1.0041, 1.0166]   groups where it shrinks the error 1 of 54
+  t 0.03 OUT  cos(error read, response) -0.005 [-0.020, +0.010]  +0.009 [-0.010, +0.029]  -0.056 [-0.070, -0.043]  +0.002 [-0.025, +0.029]
+              |error + response| / |error| 1.0537 [1.0431, 1.0608]  1.0190 [1.0134, 1.0249]  0.9999 [0.9970, 1.0016]  1.0036 [1.0027, 1.0046]   groups where it shrinks the error 12 of 54
+  t 1    COD  cos(error read, response) -0.010 [-0.025, +0.006]  +0.022 [-0.002, +0.047]  -0.029 [-0.053, -0.002]  +0.025 [-0.025, +0.060]
+              |error + response| / |error| 1.0581 [1.0446, 1.0733]  1.0522 [1.0478, 1.0565]  1.0170 [1.0079, 1.0239]  1.0130 [1.0032, 1.0225]   groups where it shrinks the error 5 of 54
+  t 1    ISO  cos(error read, response) +0.003 [-0.002, +0.008]  -0.000 [-0.003, +0.004]  -0.002 [-0.004, +0.002]  -0.003 [-0.009, +0.004]
+              |error + response| / |error| 1.0309 [1.0299, 1.0321]  1.0109 [1.0099, 1.0116]  1.0061 [1.0052, 1.0071]  1.0033 [1.0022, 1.0042]   groups where it shrinks the error 1 of 54
+  t 1    PERM cos(error read, response) -0.009 [-0.023, +0.001]  +0.029 [+0.012, +0.047]  -0.027 [-0.050, +0.011]  +0.018 [-0.023, +0.059]
+              |error + response| / |error| 1.0726 [1.0563, 1.0933]  1.0654 [1.0557, 1.0751]  1.0181 [1.0123, 1.0239]  1.0163 [1.0110, 1.0226]   groups where it shrinks the error 4 of 54
+  t 1    NAT  cos(error read, response) -0.003 [-0.007, -0.000]  -0.010 [-0.023, +0.007]  -0.001 [-0.010, +0.005]  -0.014 [-0.032, +0.016]
+              |error + response| / |error| 1.0438 [1.0400, 1.0477]  1.0302 [1.0255, 1.0341]  1.0171 [1.0103, 1.0239]  1.0055 [1.0033, 1.0076]   groups where it shrinks the error 4 of 54
+  t 1    OUT  cos(error read, response) -0.005 [-0.021, +0.011]  +0.011 [-0.017, +0.039]  -0.050 [-0.077, -0.025]  -0.012 [-0.043, +0.019]
+              |error + response| / |error| 1.0646 [1.0505, 1.0746]  1.0313 [1.0210, 1.0432]  1.0048 [0.9976, 1.0109]  1.0053 [1.0030, 1.0076]   groups where it shrinks the error 9 of 54
+WHAT THE SOURCES LOOK LIKE. Cosines, same medians and quarters (group 1 left out)
+  COD  cos with the clean stream    -0.005 [-0.012, +0.003]  +0.024 [+0.000, +0.039]  +0.001 [-0.026, +0.027]  -0.039 [-0.060, -0.024]
+  COD  cos with the clean output    -0.765 [-0.774, -0.758]  -0.779 [-0.789, -0.764]  -0.742 [-0.769, -0.721]  -0.732 [-0.744, -0.719]
+  COD  cos with the coder's error   +1.000 [+1.000, +1.000]  +1.000 [+1.000, +1.000]  +1.000 [+1.000, +1.000]  +1.000 [+1.000, +1.000]
+  COD  |sum of the 55 sources| / sqrt(sum of their squared norms) 1.010 [0.979, 1.046]
+  ISO  cos with the clean stream    +0.000 [-0.001, +0.002]  +0.000 [-0.001, +0.003]  +0.001 [-0.000, +0.003]  +0.001 [-0.001, +0.002]
+  ISO  cos with the clean output    +0.000 [-0.000, +0.001]  -0.002 [-0.003, -0.001]  +0.000 [-0.001, +0.002]  +0.000 [-0.000, +0.001]
+  ISO  cos with the coder's error   +0.001 [-0.000, +0.002]  +0.002 [+0.001, +0.003]  +0.000 [-0.001, +0.002]  +0.001 [-0.001, +0.003]
+  ISO  |sum of the 55 sources| / sqrt(sum of their squared norms) 0.992 [0.986, 0.997]
+  PERM cos with the clean stream    +0.009 [+0.003, +0.016]  -0.032 [-0.058, -0.009]  +0.040 [+0.022, +0.059]  -0.055 [-0.063, -0.048]
+  PERM cos with the clean output    -0.120 [-0.187, -0.056]  -0.074 [-0.163, +0.037]  -0.121 [-0.257, +0.014]  -0.192 [-0.328, -0.055]
+  PERM cos with the coder's error   +0.157 [+0.062, +0.242]  +0.088 [-0.050, +0.212]  +0.199 [+0.036, +0.362]  +0.297 [+0.103, +0.491]
+  PERM |sum of the 55 sources| / sqrt(sum of their squared norms) 1.017 [0.975, 1.050]
+  NAT  cos with the clean stream    -0.694 [-0.716, -0.676]  -0.646 [-0.735, -0.565]  -0.630 [-0.729, -0.484]  -0.574 [-0.649, -0.495]
+  NAT  cos with the clean output    -0.002 [-0.007, +0.002]  +0.025 [+0.009, +0.049]  -0.014 [-0.032, +0.013]  +0.006 [-0.019, +0.036]
+  NAT  cos with the coder's error   +0.004 [-0.003, +0.009]  -0.033 [-0.045, -0.020]  +0.010 [-0.019, +0.038]  -0.022 [-0.048, -0.003]
+  NAT  |sum of the 55 sources| / sqrt(sum of their squared norms) 5.478 [5.418, 5.551]
+  OUT  cos with the clean stream    -0.003 [-0.008, +0.001]  +0.010 [-0.010, +0.026]  +0.003 [-0.031, +0.034]  -0.012 [-0.039, +0.015]
+  OUT  cos with the clean output    -1.000 [-1.000, -1.000]  -1.000 [-1.000, -1.000]  -1.000 [-1.000, -1.000]  -1.000 [-1.000, -1.000]
+  OUT  cos with the coder's error   +0.765 [+0.758, +0.774]  +0.779 [+0.764, +0.789]  +0.742 [+0.721, +0.769]  +0.732 [+0.719, +0.744]
+  OUT  |sum of the 55 sources| / sqrt(sum of their squared norms) 0.978 [0.909, 1.046]
+[   41] ok   run and reader end to end; shapes {'kl': (4, 5, 3, 2, 256), 'herr': (4, 5, 3, 2, 4, 1023), 'resp': (4, 5, 3, 56, 2), 'looks': (4, 5, 56, 3), 'ident': (4, 5, 3)}
+[   44] window 0 3 s, COD within 0.0e+00 nat of T, norms within 2.6e-07, a = -1 identity within 2.0e-07, networks not finite 0, positions without a partner direction [0, 0]
+[   44] ok   dose.npz moved by .001 nat on window 1: window 1: COD_t0.03_a-1 is 1.00e-03 nat off T/dose.npz. Nothing is written
+[   44] ok   check_seal without a seal: NOT SEALED: LINES.md is missing
+ALL OK

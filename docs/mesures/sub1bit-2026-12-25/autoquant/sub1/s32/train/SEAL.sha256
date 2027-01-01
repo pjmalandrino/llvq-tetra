@@ -1,0 +1,20 @@
+9af5925d3d882d5ae0c558627345779c3555ecbdac6ec087536de9fc446a4f23  LINES.md
+fc98af12254416f22a2253e0ec355aeec149cd80d9f2d7108ab03106da54a2e2  night_train.sh
+36a6b49938cc7f3f67fad11e28f80153ec31bca5d2955daa1e164cb164e99272  S3_ROBUST.json
+b9692490b8ee5e1cb6252048e0e04a85f0beebfc72a2e71c91fd2a7e2269c47e  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/run_ref.sh
+877c98f508fd603d8a98b75c1c92bf9220876aaa00751f213eb109d7e1705f23  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/run_train.sh
+8fd35295520480b6fb84d40f54ead350f5c94b0e4abb0aca70c93cdf3534061b  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/lock.sh
+483f7102fa66de12a5ba2bce58b72e59b6da524ff68b2d2cda07fd95f687b769  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/recipe_alloc.py
+271312dccf948b675995eb42fc78d77af9c5302c132d53cdb9ddca82d67493ad  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval_lots.py
+a46944923044b50da40448710eacdbb1ee90e50cc6f1e08180e5281766078d64  /Users/pjmalandrino/llvq-sub1bit-runs/ideas/sink/sink_global.py
+bafa55f748a1b6b93f2baac5d902e7b02a241b42d6189843fa0a62da6aac3720  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval-l4/HANDL4_s0.npz
+3de54fd6cff7dc107ef63dd9ce08b5a92bd87ebb14a9971e49e97b5326de8081  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval-l4/HANDL4_s0_g2048.npz
+f98cdfedfe67736298127d9589eea24c3c29ca21ee2efed64d5821460838bad3  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval-l4/S2L4_s0.npz
+961ce902dc28044ef738d12efe3b80b97f8dcb3fb019f9a099ced00ffb218c62  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval-l4/S2L4_s0_g2048.npz
+94727f57ab873076910f59bc8bada61cbe9719f0c6db355848406587405a2dac  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval/HAND_s0.npz
+fcf88ae874faa65eadf771e7b37a9cc437cac69df2085178b2f3224fb58b8608  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval/S2_s0.npz
+951ec5be8d20725737c41ec1b0a29bb4009269071c20475bb7f5ec2adc2da7dd  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval/S3ROB_s0.npz
+7aac2c275f34e2377873a467fb93dbecd06c43d4257912034fd158868f3e91a2  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/design/lots.json
+sealed 2027-01-01 00:46:47
+0fd94f9600bf5d6050aef6420686640bb40c7873b443597ed756a7fac6b62710  read_train.py
+reader sealed 2027-01-01 00:50:44

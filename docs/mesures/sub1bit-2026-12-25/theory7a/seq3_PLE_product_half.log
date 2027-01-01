@@ -1,0 +1,28 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1097.32it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   10] 0 block error over stream: map's down 0.072 refit 0.0757
+[   15] 1 block error over stream: map's down 0.0682 refit 0.0581
+[   19] 2 block error over stream: map's down 0.0653 refit 0.0597
+[   24] 3 block error over stream: map's down 0.0762 refit 0.0703
+[   29] 4 block error over stream: map's down 0.0637 refit 0.0597
+[   34] 5 block error over stream: map's down 0.0725 refit 0.0681
+[   39] 6 block error over stream: map's down 0.0787 refit 0.0741
+[   43] 7 block error over stream: map's down 0.0791 refit 0.0743
+[   48] 8 block error over stream: map's down 0.0833 refit 0.0777
+[   53] 9 block error over stream: map's down 0.104 refit 0.0966
+[   58] 10 block error over stream: map's down 0.1103 refit 0.103
+[   63] 11 block error over stream: map's down 0.1205 refit 0.1127
+[   68] 12 block error over stream: map's down 0.1251 refit 0.1154
+[   73] 13 block error over stream: map's down 0.1269 refit 0.1173
+[   77] 14 block error over stream: map's down 0.1292 refit 0.122
+[   82] 15 block error over stream: map's down 0.1407 refit 0.1319
+[   87] 16 block error over stream: map's down 0.1358 refit 0.1282
+[   92] 17 block error over stream: map's down 0.1366 refit 0.1304
+[   97] 18 block error over stream: map's down 0.1395 refit 0.133
+[  101] 19 block error over stream: map's down 0.1243 refit 0.1184
+[  106] 20 block error over stream: map's down 0.1195 refit 0.1148
+[  111] 21 block error over stream: map's down 0.1095 refit 0.105
+[  116] 22 block error over stream: map's down 0.093 refit 0.0893
+[  120] 23 block error over stream: map's down 0.0883 refit 0.0851
+[  125] 24 block error over stream: map's down 0.0693 refit 0.0671
+[  130] 25 block error over stream: map's down 0.0461 refit 0.0445

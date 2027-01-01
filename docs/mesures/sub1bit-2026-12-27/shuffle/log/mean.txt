@@ -1,0 +1,16 @@
+q r3 MLP 0.25 share of |d|^2 in the token mean 0.173 | p {'d': 5.64, '-d': -2.63, 'dc': 7.06, '-dc': -3.78, 'oc': 1.07, '-oc': 1.14} | odd part of c {'d': 0.0567, 'dc': 0.0807, 'oc': -0.0006}
+q r3 MLP 1.0 share of |d|^2 in the token mean 0.173 | p {'d': 2.74, '-d': -0.03, 'dc': 3.28, '-dc': -0.19, 'oc': 1.06, '-oc': 1.07} | odd part of c {'d': 0.2199, 'dc': 0.2816, 'oc': -0.0013}
+q r3 attention 0.25 share of |d|^2 in the token mean 0.153 | p {'d': 5.76, '-d': -2.57, 'dc': 7.89, '-dc': -3.64, 'oc': 1.71, '-oc': 1.76} | odd part of c {'d': 0.0586, 'dc': 0.097, 'oc': -0.001}
+q r3 attention 1.0 share of |d|^2 in the token mean 0.153 | p {'d': 2.95, '-d': 0.41, 'dc': 3.54, '-dc': 0.27, 'oc': 1.54, '-oc': 1.54} | odd part of c {'d': 0.197, 'dc': 0.2637, 'oc': 0.0016}
+q g3i0 MLP 0.25 share of |d|^2 in the token mean 0.163 | p {'d': 8.67, '-d': -4.99, 'dc': 7.98, '-dc': -4.41, 'oc': 1.2, '-oc': 1.22} | odd part of c {'d': 0.051, 'dc': 0.052, 'oc': -0.0001}
+q g3i0 MLP 1.0 share of |d|^2 in the token mean 0.163 | p {'d': 3.36, '-d': 0.05, 'dc': 3.17, '-dc': -0.07, 'oc': 1.19, '-oc': 1.15} | odd part of c {'d': 0.1808, 'dc': 0.1642, 'oc': -0.0001}
+q g3i0 attention 0.25 share of |d|^2 in the token mean 0.116 | p {'d': 4.46, '-d': 0.71, 'dc': 5.39, '-dc': -0.89, 'oc': 2.22, '-oc': 2.19} | odd part of c {'d': 0.0088, 'dc': 0.0212, 'oc': 0.0004}
+q g3i0 attention 1.0 share of |d|^2 in the token mean 0.116 | p {'d': 2.73, '-d': 1.77, 'dc': 2.98, '-dc': 1.13, 'oc': 2.16, '-oc': 2.1} | odd part of c {'d': 0.0337, 'dc': 0.0604, 'oc': 0.0012}
+d r3 MLP 0.25 share of |d|^2 in the token mean 0.076 | p {'d': 2.71, '-d': -0.64, 'dc': 3.58, '-dc': -1.47, 'oc': 0.89, '-oc': 1.16} | odd part of c {'d': 0.0252, 'dc': 0.0323, 'oc': -0.0023}
+d r3 MLP 1.0 share of |d|^2 in the token mean 0.076 | p {'d': 1.75, '-d': 0.37, 'dc': 1.97, '-dc': 0.19, 'oc': 0.95, '-oc': 1.01} | odd part of c {'d': 0.1274, 'dc': 0.1423, 'oc': -0.0059}
+d r3 attention 0.25 share of |d|^2 in the token mean 0.055 | p {'d': 2.99, '-d': 0.58, 'dc': 3.56, '-dc': -0.4, 'oc': 1.33, '-oc': 1.7} | odd part of c {'d': 0.0174, 'dc': 0.0287, 'oc': -0.0023}
+d r3 attention 1.0 share of |d|^2 in the token mean 0.055 | p {'d': 1.92, '-d': 1.23, 'dc': 2.31, '-dc': 1.08, 'oc': 1.46, '-oc': 1.55} | odd part of c {'d': 0.0448, 'dc': 0.0977, 'oc': -0.0037}
+d g3i0 MLP 0.25 share of |d|^2 in the token mean 0.043 | p {'d': 3.52, '-d': -1.06, 'dc': 4.56, '-dc': -2.05, 'oc': 1.08, '-oc': 1.37} | odd part of c {'d': 0.0143, 'dc': 0.0234, 'oc': -0.0006}
+d g3i0 MLP 1.0 share of |d|^2 in the token mean 0.043 | p {'d': 1.97, '-d': 0.53, 'dc': 2.23, '-dc': 0.2, 'oc': 1.13, '-oc': 1.21} | odd part of c {'d': 0.0749, 'dc': 0.103, 'oc': -0.0012}
+d g3i0 attention 0.25 share of |d|^2 in the token mean 0.03 | p {'d': 3.35, '-d': -0.24, 'dc': 4.38, '-dc': -1.33, 'oc': 1.51, '-oc': 1.56} | odd part of c {'d': 0.0113, 'dc': 0.0196, 'oc': -0.0003}
+d g3i0 attention 1.0 share of |d|^2 in the token mean 0.03 | p {'d': 1.95, '-d': 1.02, 'dc': 2.27, '-dc': 0.82, 'oc': 1.52, '-oc': 1.48} | odd part of c {'d': 0.0379, 'dc': 0.0682, 'oc': -0.0007}

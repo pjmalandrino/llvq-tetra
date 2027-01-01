@@ -1,0 +1,17 @@
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/_decomp/decompositions_for_jvp.py:93: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  graph = torch.jit._script.script(decomp_fn).graph
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/jit/_recursive.py:991: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  return torch.jit._script.script(fn, _rcb=rcb)
+time 134
+MLP energy r3 d of r3 shares of the summed even slope: {'N': 0.1, 'P': 0.58, 'M': 0.28, 'R': 0.03} | groups where negative {'N': 15, 'P': 26, 'M': 23, 'R': 19}
+MLP energy r3 d of g3 shares of the summed even slope: {'N': 0.06, 'P': 0.61, 'M': 0.27, 'R': 0.06} | groups where negative {'N': 14, 'P': 26, 'M': 22, 'R': 22}
+MLP energy r3 d of tw shares of the summed even slope: {'N': 0.09, 'P': 0.52, 'M': 0.35, 'R': 0.04} | groups where negative {'N': 15, 'P': 26, 'M': 25, 'R': 17}
+MLP energy act d of r3 shares of the summed even slope: {'N': -0.0, 'P': 0.71, 'M': 0.28, 'R': 0.01} | groups where negative {'N': 13, 'P': 26, 'M': 23, 'R': 17}
+MLP energy act d of g3 shares of the summed even slope: {'N': -0.05, 'P': 0.71, 'M': 0.27, 'R': 0.06} | groups where negative {'N': 12, 'P': 26, 'M': 22, 'R': 22}
+MLP energy act d of tw shares of the summed even slope: {'N': 0.0, 'P': 0.61, 'M': 0.36, 'R': 0.03} | groups where negative {'N': 13, 'P': 26, 'M': 25, 'R': 17}
+ATT energy r3 d of r3 shares of the summed even slope: {'N': 0.19, 'P': 0.36, 'M': 0.39, 'R': 0.06} | groups where negative {'N': 19, 'P': 26, 'M': 26, 'R': 16}
+ATT energy r3 d of g3 shares of the summed even slope: {'N': 0.14, 'P': 0.29, 'M': 0.3, 'R': 0.27} | groups where negative {'N': 18, 'P': 26, 'M': 24, 'R': 22}
+ATT energy r3 d of tw shares of the summed even slope: {'N': 0.18, 'P': 0.34, 'M': 0.42, 'R': 0.06} | groups where negative {'N': 19, 'P': 26, 'M': 26, 'R': 18}
+ATT energy act d of r3 shares of the summed even slope: {'N': 0.13, 'P': 0.38, 'M': 0.41, 'R': 0.08} | groups where negative {'N': 17, 'P': 26, 'M': 25, 'R': 20}
+ATT energy act d of g3 shares of the summed even slope: {'N': 0.1, 'P': 0.29, 'M': 0.34, 'R': 0.27} | groups where negative {'N': 16, 'P': 26, 'M': 23, 'R': 22}
+ATT energy act d of tw shares of the summed even slope: {'N': 0.12, 'P': 0.37, 'M': 0.44, 'R': 0.07} | groups where negative {'N': 17, 'P': 26, 'M': 25, 'R': 22}

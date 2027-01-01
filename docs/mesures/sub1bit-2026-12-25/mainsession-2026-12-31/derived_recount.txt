@@ -1,0 +1,68 @@
+kl (16, 5, 10, 256) finite True | checks worst 8.132601578836329e-07
+
+full: L_REAL +2.556 [+2.415, +2.699]  L_FS +7.249 [+6.776, +7.728]  FS/REAL +2.836 [+2.742, +2.926]
+  FS        L 7.249  rel +1.836 [+1.742, +1.926] FAILS     phi +0.000  D/D_FS 1.000
+  TRAJ      L 2.503  rel -0.021 [-0.059, +0.016] PREDICTS  phi +1.011  D/D_FS 0.398
+  SHR       L 3.536  rel +0.383 [+0.335, +0.432] FAILS     phi +0.791  D/D_FS 0.348
+  ISO_0.25  L 1.877  rel -0.266 [-0.298, -0.237] PARTIAL   phi +1.145  D/D_FS 0.525
+  ISO_0.5   L 1.886  rel -0.262 [-0.291, -0.236] PARTIAL   phi +1.143  D/D_FS 0.510
+  ISO_1     L 1.909  rel -0.253 [-0.281, -0.226] PARTIAL   phi +1.138  D/D_FS 0.534
+  NAT_0.25  L 2.519  rel -0.014 [-0.053, +0.023] PREDICTS  phi +1.008  D/D_FS 0.390
+  NAT_0.5   L 2.764  rel +0.081 [+0.040, +0.122] PREDICTS  phi +0.956  D/D_FS 0.364
+  NAT_1     L 2.991  rel +0.170 [+0.127, +0.212] PARTIAL   phi +0.907  D/D_FS 0.338
+
+attn: L_REAL +1.323 [+1.246, +1.406]  L_FS +2.781 [+2.611, +2.964]  FS/REAL +2.102 [+2.028, +2.170]
+  FS        L 2.781  rel +1.102 [+1.028, +1.170] FAILS     phi +0.000  D/D_FS 1.000
+  TRAJ      L 1.180  rel -0.109 [-0.135, -0.082] PREDICTS  phi +1.099  D/D_FS 0.321
+  SHR       L 1.567  rel +0.184 [+0.147, +0.220] PARTIAL   phi +0.833  D/D_FS 0.358
+  ISO_0.25  L 0.903  rel -0.318 [-0.339, -0.297] PARTIAL   phi +1.289  D/D_FS 0.450
+  ISO_0.5   L 0.902  rel -0.318 [-0.338, -0.298] PARTIAL   phi +1.289  D/D_FS 0.448
+  ISO_1     L 0.890  rel -0.328 [-0.347, -0.308] FAILS     phi +1.298  D/D_FS 0.459
+  NAT_0.25  L 1.170  rel -0.116 [-0.142, -0.088] PREDICTS  phi +1.105  D/D_FS 0.330
+  NAT_0.5   L 1.227  rel -0.073 [-0.101, -0.043] PREDICTS  phi +1.066  D/D_FS 0.322
+  NAT_1     L 1.306  rel -0.013 [-0.042, +0.017] PREDICTS  phi +1.012  D/D_FS 0.315
+
+mlp: L_REAL +1.470 [+1.360, +1.579]  L_FS +3.946 [+3.619, +4.309]  FS/REAL +2.684 [+2.584, +2.791]
+  FS        L 3.946  rel +1.684 [+1.584, +1.791] FAILS     phi +0.000  D/D_FS 1.000
+  TRAJ      L 1.716  rel +0.167 [+0.119, +0.218] PARTIAL   phi +0.901  D/D_FS 0.388
+  SHR       L 2.160  rel +0.469 [+0.410, +0.536] FAILS     phi +0.721  D/D_FS 0.386
+  ISO_0.25  L 1.432  rel -0.026 [-0.068, +0.015] PREDICTS  phi +1.016  D/D_FS 0.442
+  ISO_0.5   L 1.470  rel -0.000 [-0.039, +0.040] PREDICTS  phi +1.000  D/D_FS 0.460
+  ISO_1     L 1.543  rel +0.049 [+0.010, +0.089] PREDICTS  phi +0.971  D/D_FS 0.552
+  NAT_0.25  L 1.725  rel +0.173 [+0.123, +0.228] PARTIAL   phi +0.897  D/D_FS 0.375
+  NAT_0.5   L 1.891  rel +0.286 [+0.232, +0.345] PARTIAL   phi +0.830  D/D_FS 0.368
+  NAT_1     L 2.024  rel +0.377 [+0.323, +0.437] FAILS     phi +0.776  D/D_FS 0.365
+
+early: L_REAL +1.538 [+1.439, +1.641]  L_FS +2.797 [+2.642, +2.963]  FS/REAL +1.819 [+1.755, +1.896]
+  FS        L 2.797  rel +0.819 [+0.755, +0.896] FAILS     phi +0.000  D/D_FS 1.000
+  TRAJ      L 1.047  rel -0.319 [-0.346, -0.294] PARTIAL   phi +1.390  D/D_FS 0.448
+  SHR       L 1.450  rel -0.057 [-0.081, -0.035] PREDICTS  phi +1.070  D/D_FS 0.319
+  ISO_0.25  L 0.838  rel -0.455 [-0.483, -0.428] FAILS     phi +1.556  D/D_FS 0.605
+  ISO_0.5   L 0.818  rel -0.468 [-0.496, -0.441] FAILS     phi +1.572  D/D_FS 0.623
+  ISO_1     L 0.759  rel -0.507 [-0.534, -0.481] FAILS     phi +1.618  D/D_FS 0.682
+  NAT_0.25  L 1.151  rel -0.251 [-0.279, -0.226] PARTIAL   phi +1.307  D/D_FS 0.382
+  NAT_0.5   L 1.247  rel -0.189 [-0.216, -0.164] PARTIAL   phi +1.231  D/D_FS 0.345
+  NAT_1     L 1.368  rel -0.111 [-0.136, -0.087] PREDICTS  phi +1.135  D/D_FS 0.320
+
+late: L_REAL +1.548 [+1.449, +1.647]  L_FS +4.723 [+4.359, +5.116]  FS/REAL +3.051 [+2.936, +3.173]
+  FS        L 4.723  rel +2.051 [+1.936, +2.173] FAILS     phi +0.000  D/D_FS 1.000
+  TRAJ      L 2.077  rel +0.342 [+0.296, +0.391] PARTIAL   phi +0.833  D/D_FS 0.335
+  SHR       L 2.791  rel +0.803 [+0.732, +0.880] FAILS     phi +0.609  D/D_FS 0.447
+  ISO_0.25  L 1.660  rel +0.072 [+0.038, +0.108] PREDICTS  phi +0.965  D/D_FS 0.343
+  ISO_0.5   L 1.659  rel +0.072 [+0.046, +0.098] PREDICTS  phi +0.965  D/D_FS 0.314
+  ISO_1     L 1.687  rel +0.090 [+0.064, +0.115] PREDICTS  phi +0.956  D/D_FS 0.340
+  NAT_0.25  L 2.097  rel +0.355 [+0.306, +0.407] FAILS     phi +0.827  D/D_FS 0.344
+  NAT_0.5   L 2.257  rel +0.458 [+0.404, +0.517] FAILS     phi +0.777  D/D_FS 0.362
+  NAT_1     L 2.381  rel +0.538 [+0.482, +0.598] FAILS     phi +0.738  D/D_FS 0.368
+
+sets predicted, of 5: {'TRAJ': 2, 'SHR': 1, 'ISO_0.25': 2, 'ISO_0.5': 2, 'ISO_1': 2, 'NAT_0.25': 2, 'NAT_0.5': 2, 'NAT_1': 2}
+fit a (7, 56) traj (56,) damage (56,)
+TRAJ      mean att -0.604 mlp -0.457
+SHR       mean att -0.374 mlp -0.319 | against TRAJ: Pearson 0.75, mean difference +0.184, rms difference 0.201
+ISO_0.25  mean att -0.783 mlp -0.560 | against TRAJ: Pearson 0.82, mean difference -0.141, rms difference 0.162
+ISO_0.5   mean att -0.787 mlp -0.583 | against TRAJ: Pearson 0.79, mean difference -0.154, rms difference 0.173
+ISO_1     mean att -0.799 mlp -0.635 | against TRAJ: Pearson 0.55, mean difference -0.186, rms difference 0.215
+NAT_0.25  mean att -0.570 mlp -0.429 | against TRAJ: Pearson 0.83, mean difference +0.031, rms difference 0.075
+NAT_0.5   mean att -0.531 mlp -0.385 | against TRAJ: Pearson 0.81, mean difference +0.073, rms difference 0.101
+NAT_1     mean att -0.472 mlp -0.353 | against TRAJ: Pearson 0.76, mean difference +0.118, rms difference 0.142
+real damage |h - h*| / |h*|, median over positions: att 0.51 mlp 0.51; by quarter of depth [0.4  0.54 0.58 0.51]

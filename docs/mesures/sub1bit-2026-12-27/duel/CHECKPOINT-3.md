@@ -1,0 +1,11 @@
+# CHECKPOINT-3 (Sun Dec 27 05:31:26 CET 2026), after P4's first nine arms on SmolLM2-360M (eight ordinary, one at .5 b/w)
+- Mean absolute error on SmolLM2: **v3 1.4 %, v4 2.8**, F 3.6, train assembly 3.8, v1 6.4, added 12.3, plain sum 18.4, K0 25.9. v3 beats v4 by 1.4 points [.4, 2.2].
+- Both models, 17 arms: v4 3.4 %, v3 3.6, train 4.4, F 5.6, v1 6.9, added 11.1, sum 16.9, K0 20.3. v4 and v3 are not separated (-.2 [-.7, +.2]).
+- V1: 12 of 12 arms in [.1, 4] within 15 %. Worst -11.3 (0.6B, GPTQ 3 independent) and +10.2 (SmolLM2, GPTQ 3 sequential).
+- The sign of v4's GPTQ error changes with the model: low on the 0.6B, high on SmolLM2.
+- .5 b/w (joint 3.21): v4 -1.5 %, v3 -.2, F -.1, K0 +168. V3 held on this arm.
+- V5: 17 of 17 inside the factor 1.5 (.79 to 1.24). V6: 16 of 17, the wrong one is GPTQ 3 sequential on the 0.6B.
+- D1 near a sum of .1: ratios 1.03 to 1.16. Away from it the format matters: at .5 b/w the sum is 3.0 and the ratio 1.07, for 2.17 to 2.45 with 3-bit rounding at a sum of 2.
+- s_r3x1.14: the joint itself is known to 8 % only (se .36 on 4.44).
+- Perplexity, SmolLM2 (original 11.85): GPTQ 3 bits 23.8 independent, 19.3 sequential, rounding 144; 4 bits GPTQ 13.7, rounding 14.6.
+- Running: .5 b/w on the 0.6B, second calibration seeds, then Llama-3.2-1B.

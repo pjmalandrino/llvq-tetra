@@ -1,0 +1,14 @@
+tied moved sum 0.600 factor 0.96 (no rescale 0.86) energy 0.94 KL/energy 1.02 | chi joint 1.07 single 1.01 | E_joint 0.51 lam sum 0.236 joint 0.222 shrink/E 0.45 | Q joint 0.539 rebuilt 0.648 ratio 1.20 forgetting share of Q 0.10
+tied moved sum 1.200 factor 0.90 (no rescale 0.75) energy 0.86 KL/energy 1.04 | chi joint 1.13 single 1.02 | E_joint 0.91 lam sum 0.468 joint 0.404 shrink/E 0.45 | Q joint 0.953 rebuilt 1.391 ratio 1.46 forgetting share of Q 0.18
+tied place sum 0.600 factor 1.99 (no rescale 2.30) energy 1.75 KL/energy 1.14 | chi joint 1.12 single 1.01 | E_joint 0.92 lam sum 0.321 joint 0.481 shrink/E 0.58 | Q joint 1.065 rebuilt 0.693 ratio 0.65 forgetting share of Q 0.23
+tied C 1.55 V 2.10 entropy 3.25 impurity 0.855 bound 1.17 share pmax>.9 0.00
+  tied N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.113 raw 1.06 rep 0.98
+  tied N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.398 raw 1.06 rep 0.97 signs/S_even 0.99
+  tied N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.984 raw 1.02 rep 0.93
+  tied N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.798 raw 0.99 rep 0.93
+  tied R {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.088 raw 1.03 rep 0.88
+  tied R {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.466 raw 1.09 rep 0.80 signs/S_even 1.07
+  tied R {'m': 0.12, 'r': 0.2, 'a': 0.35} S 1.119 raw 1.10 rep 0.87
+  tied R {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.650 raw 1.10 rep 1.05
+  tied order at S 0.39 (S/C 0.25): raw N 1.06 R 1.08 | rep N 0.97 R 0.82 |
+  tied order at S 0.78 (S/C 0.50): raw N 1.04 R 1.09 | rep N 0.95 R 0.83 |

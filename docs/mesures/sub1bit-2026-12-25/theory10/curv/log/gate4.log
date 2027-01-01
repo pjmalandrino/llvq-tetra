@@ -1,0 +1,17 @@
+Wed Dec 30 07:53:56 CET 2026
+ 7:53  up 41 days,  1:15, 1 user, load averages: 3.52 1.98 1.81
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1059.12it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3545.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   17] group 22 |out(t) - orig| / |orig| [0.105, 0.236, 0.392, 0.485, 0.56] slope/jump 1.993 cos 0.603
+[   17] group 32 |out(t) - orig| / |orig| [0.096, 0.219, 0.369, 0.469, 0.552] slope/jump 1.859 cos 0.601
+[   17] group 9 |out(t) - orig| / |orig| [0.124, 0.273, 0.443, 0.531, 0.562] slope/jump 2.389 cos 0.841
+[   17] group 37 |out(t) - orig| / |orig| [0.131, 0.275, 0.409, 0.459, 0.482] slope/jump 3.026 cos 0.846
+[   17] MLP 9, 37 relative error by matrix [{'gate': 0.889, 'up': 0.892, 'down': 0.935}, {'gate': 0.892, 'up': 0.908, 'down': 0.936}] attention 22 {'q': 0.872, 'k': 0.856, 'v': 1.061, 'o': 0.96}
+[   20] q17s corner gap after the gauge fix 3.0235969461500645e-06
+[   37] q17s w nq 2 h 0.1: C -0.000833 GN -0.000617 NL -0.000118 A1 +0.022102 A1b +0.000246 A0 +0.022477 window gaps [-0.00072, 0.00138, 1e-05, -0.00028]
+[   69] q17s w nq 3 h 0.1: C -0.000833 GN -0.000445 NL -0.000732 A1 +0.022211 A1b +0.000466 A0 +0.022477 window gaps [0.00012, -0.00106, -0.00071, 0.00028]
+[   81] synthetic direction w: max |GN+NL - direct D''| 0.25437893470128436 GN [5.1817, 5.7757, 1.5058, 0.4191, 0.3675] NL [0.0, -3.6065, -3.5674, -1.704, -0.2376]
+[   81] DONE
+rc=0 Wed Dec 30 07:55:22 CET 2026

@@ -1,0 +1,27 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3037.88it/s]
+[  204.1] teacher states of 2048 windows in 195.8 s
+[  205.2] 358 tensors of 28 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/arms/S3ROB_s0/recon
+[  207.8] before window 4/20: running ppl 19.2785, 0.7 s a window
+[  210.3] before window 8/20: running ppl 17.8558, 0.6 s a window
+[  212.9] before window 12/20: running ppl 19.5787, 0.6 s a window
+[  215.5] before window 16/20: running ppl 21.5558, 0.6 s a window
+[  218.1] before window 20/20: running ppl 22.1921, 0.6 s a window
+[  218.1] perplexity before 22.192075
+[  218.1] 28 coded blocks, 544768 scale values, 115712 norm values
+[  221.6] step 0: held-out KL 0.69539
+[  332.8] step 256: train KL 0.61715 (mean of the last 256 steps), held-out KL 0.60543, 0.42 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[  438.5] step 512: train KL 0.59673 (mean of the last 256 steps), held-out KL 0.59641, 0.41 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[  541.4] step 768: train KL 0.60101 (mean of the last 256 steps), held-out KL 0.58855, 0.40 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[  643.8] step 1024: train KL 0.59093 (mean of the last 256 steps), held-out KL 0.58550, 0.40 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[  749.2] step 1280: train KL 0.58873 (mean of the last 256 steps), held-out KL 0.57935, 0.40 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[  853.9] step 1536: train KL 0.56374 (mean of the last 256 steps), held-out KL 0.57865, 0.40 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[  959.2] step 1792: train KL 0.55963 (mean of the last 256 steps), held-out KL 0.57764, 0.40 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[ 1065.0] step 2048: train KL 0.55392 (mean of the last 256 steps), held-out KL 0.57708, 0.40 s a step, peak RSS 10.24 GB, GPU 6.75 GB
+[ 1068.8] after window 4/20: running ppl 16.7323, 0.6 s a window
+[ 1071.1] after window 8/20: running ppl 15.7030, 0.6 s a window
+[ 1073.4] after window 12/20: running ppl 17.2092, 0.6 s a window
+[ 1075.8] after window 16/20: running ppl 18.9159, 0.6 s a window
+[ 1078.1] after window 20/20: running ppl 19.5305, 0.6 s a window
+[ 1078.1] perplexity 22.192075 -> 19.530483 on 20 windows (FP 11.817640); held-out KL 0.69539 -> 0.57708
+[ 1078.1] rates {"source_spec": "*=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons,v=value-channels,o=value-channels", "source_train": "comp", "scales_already_billed": true, "bits_added": 0, "convention": "s1: 0 where the compressor already charges a row scale or stores 16-bit entries, else 16 bits an output row; s2 of o: 16 bits an input column, 0 under bin, which charges it, and where the entries are 16-bit; s2 of q,k,v and of gate,up: 0, folded into the norm weight; s2 of down: 0, folded into the rows of up; norms: 16 bits, already in the whole-model count", "bpw_compressed": 0.9698942638578869, "bpw_compressed_code_only": 0.956805419921875, "bpw_all_projections": 0.9698942638578869, "bpw_all_projections_code_only": 0.956805419921875, "whole_model_bpp_embed16": 4.8956970522048335, "whole_model_bpp_embed4.5": 1.8941956693522066}
+[ 1078.1] 0.399 s a step, total 1078.1 s, peak RSS 10.24 GB

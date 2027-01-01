@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1107.02it/s]
+[   37.3] mlp ready, matquant 9cd44618900b0c33 coder threads 10
+[  187.8] mlp block 3 {'mlp0': 0.05037, 'mlp1': 0.03867, 'mlp2': 0.02792, 'mlp3': 0.01972} 140.9 s {'originals': 4.6, 'energy': 0.6, 'Hessians': 0.3, 'coder': 50.3, 'coder, wait included': 52.2, 'solve down': 32.8, 'tail': 25.6, 'KL reading': 23.8} peak RSS 3.03 GB, GPU 9.31 GB
+[  188.4] mlp DONE

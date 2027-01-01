@@ -1,0 +1,7 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1062.16it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3157.97it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+b all KL 2.047 R 0.4158 | sum D 1.444 | transported by compressed gains, no cross 0.6960 | by original gains 1.6776 | mean cos(U,f) -0.0528 mean cos(G,f) 0.1408
+b mlp KL 1.030 R 0.2949 | sum D 0.906 | transported by compressed gains, no cross 0.4697 | by original gains 0.5258 | mean cos(U,f) -0.0388 mean cos(G,f) 0.0605
+b attn KL 0.964 R 0.2737 | sum D 0.538 | transported by compressed gains, no cross 0.2697 | by original gains 0.5436 | mean cos(U,f) -0.0011 mean cos(G,f) 0.0583

@@ -1,0 +1,14 @@
+base400 moved sum 0.600 factor 1.26 (no rescale 0.86) energy 0.89 KL/energy 1.42 | chi joint 1.03 single 1.01 | E_joint 1.31 lam sum 0.707 joint 0.624 shrink/E 0.47 | Q joint 0.738 rebuilt 0.933 ratio 1.27 forgetting share of Q 0.39
+base400 moved sum 1.200 factor 1.11 (no rescale 0.69) energy 0.67 KL/energy 1.65 | chi joint 0.99 single 1.02 | E_joint 1.87 lam sum 1.342 joint 0.907 shrink/E 0.47 | Q joint 1.341 rebuilt 2.403 ratio 1.79 forgetting share of Q 0.46
+base400 place sum 0.600 factor 1.88 (no rescale 1.61) energy 1.21 KL/energy 1.56 | chi joint 0.94 single 1.01 | E_joint 1.73 lam sum 0.757 joint 0.885 shrink/E 0.47 | Q joint 1.204 rebuilt 0.984 ratio 0.82 forgetting share of Q 0.48
+base400 C 0.84 V 1.49 entropy 3.99 impurity 0.920 bound 1.09 share pmax>.9 0.00
+  base400 N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.015 raw 1.06 rep 0.87
+  base400 N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.075 raw 1.07 rep 0.94 signs/S_even 1.04
+  base400 N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.244 raw 1.09 rep 1.01
+  base400 N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.551 raw 1.10 rep 1.04
+  base400 R {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.010 raw 1.02 rep 0.86
+  base400 R {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.046 raw 1.05 rep 0.88 signs/S_even 1.23
+  base400 R {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.193 raw 1.11 rep 0.92
+  base400 R {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.514 raw 1.18 rep 1.21
+  base400 order at S 0.21 (S/C 0.25): raw N 1.09 R 1.11 | rep N 1.00 R 0.94 |
+  base400 order at S 0.42 (S/C 0.50): raw N 1.10 R 1.16 | rep N 1.03 R 1.13 |

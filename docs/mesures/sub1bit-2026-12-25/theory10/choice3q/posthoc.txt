@@ -1,0 +1,18 @@
+== A recount CM - G: 1 +0.0276 [+0.0179, +0.0372] med +0.0321; 3 +0.0544 [+0.0396, +0.0692] med +0.0553; 6 -0.0001 [-0.0089, +0.0088] med -0.0011; 12 +0.0000 [+0.0000, +0.0000] med +0.0000; 27 -0.0267 [-0.0342, -0.0192] med -0.0229; 
+ sum of slopes G 1.977 CM 1.845 | Pearson 0.874 Spearman CM-G 0.882 | CM split-half ranks 0.952
+  attention blocks 0-9: CM slope / G slope 0.78; benefit / CM slope 0.76; benefit / G slope 0.60; benefit / single 3.87
+  attention blocks 10-18: CM slope / G slope 0.67; benefit / CM slope 0.80; benefit / G slope 0.54; benefit / single 3.05
+  attention blocks 19-27: CM slope / G slope 1.23; benefit / CM slope 0.32; benefit / G slope 0.40; benefit / single 0.82
+  MLP blocks 0-9: CM slope / G slope 0.88; benefit / CM slope 0.59; benefit / G slope 0.52; benefit / single 2.25
+  MLP blocks 10-18: CM slope / G slope 0.90; benefit / CM slope 0.63; benefit / G slope 0.56; benefit / single 2.67
+  MLP blocks 19-27: CM slope / G slope 1.18; benefit / CM slope 0.43; benefit / G slope 0.51; benefit / single 1.13
+  true best 8: [('a8', np.float64(0.0628), 'rank G', 2, 'CM', 9, 'PS', 12), ('a6', np.float64(0.0619), 'rank G', 1, 'CM', 6, 'PS', 13), ('a16', np.float64(0.0559), 'rank G', 5, 'CM', 8, 'PS', 9), ('a11', np.float64(0.0502), 'rank G', 6, 'CM', 12, 'PS', 20), ('a19', np.float64(0.049), 'rank G', 7, 'CM', 5, 'PS', 7), ('a3', np.float64(0.0381), 'rank G', 10, 'CM', 10, 'PS', 17), ('a21', np.float64(0.0376), 'rank G', 3, 'CM', 4, 'PS', 4), ('a20', np.float64(0.0344), 'rank G', 4, 'CM', 1, 'PS', 5)]
+== B recount CM - G: 1 +0.0000 [+0.0000, +0.0000] med +0.0000; 3 +0.0000 [+0.0000, +0.0000] med +0.0000; 6 +0.0044 [-0.0011, +0.0098] med +0.0032; 12 -0.0088 [-0.0171, -0.0005] med -0.0055; 27 -0.0488 [-0.0563, -0.0413] med -0.0480; 
+ sum of slopes G 5.258 CM 4.289 | Pearson 0.912 Spearman CM-G 0.832 | CM split-half ranks 0.981
+  attention blocks 0-9: CM slope / G slope 0.68; benefit / CM slope 0.58; benefit / G slope 0.39; benefit / single 3.66
+  attention blocks 10-18: CM slope / G slope 0.63; benefit / CM slope 0.76; benefit / G slope 0.48; benefit / single 5.17
+  attention blocks 19-27: CM slope / G slope 0.95; benefit / CM slope 0.53; benefit / G slope 0.50; benefit / single 2.22
+  MLP blocks 0-9: CM slope / G slope 0.82; benefit / CM slope 0.62; benefit / G slope 0.50; benefit / single 4.62
+  MLP blocks 10-18: CM slope / G slope 0.88; benefit / CM slope 0.36; benefit / G slope 0.32; benefit / single 1.72
+  MLP blocks 19-27: CM slope / G slope 1.11; benefit / CM slope 0.45; benefit / G slope 0.49; benefit / single 1.15
+  true best 8: [('m27', np.float64(0.1834), 'rank G', 1, 'CM', 1, 'PS', 1), ('a11', np.float64(0.181), 'rank G', 2, 'CM', 2, 'PS', 3), ('m7', np.float64(0.1008), 'rank G', 5, 'CM', 5, 'PS', 15), ('m3', np.float64(0.0971), 'rank G', 3, 'CM', 3, 'PS', 9), ('m4', np.float64(0.0947), 'rank G', 4, 'CM', 4, 'PS', 11), ('m8', np.float64(0.0835), 'rank G', 11, 'CM', 9, 'PS', 37), ('a17', np.float64(0.079), 'rank G', 23, 'CM', 17, 'PS', 20), ('m5', np.float64(0.0759), 'rank G', 13, 'CM', 8, 'PS', 27)]

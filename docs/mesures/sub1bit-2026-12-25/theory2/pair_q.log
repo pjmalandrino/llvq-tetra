@@ -1,0 +1,32 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1071.02it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3136.32it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   25] 0 none 0.0551 KL 0.0614 | attn L2 0.1415 removed 0.353 KL+ 0.3042 removed 0.354 (ridge 0.03)
+[   57] 1 none 0.0312 KL 0.0304 | attn L2 0.0116 removed 0.208 KL+ 0.0231 removed 0.025 (ridge 0.1) | prev L2 0.0372 removed 0.151 KL+ 0.0633 removed -0.070 (ridge 0.1)
+[   89] 2 none 0.0439 KL 0.0768 | attn L2 0.0113 removed 0.211 KL+ 0.0247 removed 0.257 (ridge 0.1) | prev L2 0.0246 removed 0.172 KL+ 0.0521 removed 0.076 (ridge 0.1)
+[  118] 3 none 0.0469 KL 0.0436 | attn L2 0.0145 removed 0.154 KL+ 0.0123 removed 0.139 (ridge 0.1) | prev L2 0.0345 removed 0.140 KL+ 0.0721 removed 0.000 (ridge 0.1)
+[  147] 4 none 0.0373 KL 0.0271 | attn L2 0.0200 removed 0.160 KL+ 0.0165 removed 0.059 (ridge 0.1) | prev L2 0.0349 removed 0.129 KL+ 0.0479 removed -0.019 (ridge 0.1)
+[  175] 5 none 0.0332 KL 0.0222 | attn L2 0.0180 removed 0.170 KL+ 0.0164 removed 0.085 (ridge 0.1) | prev L2 0.0305 removed 0.138 KL+ 0.0303 removed 0.053 (ridge 0.1)
+[  202] 6 none 0.0319 KL 0.0188 | attn L2 0.0142 removed 0.193 KL+ 0.0116 removed 0.176 (ridge 0.1) | prev L2 0.0299 removed 0.132 KL+ 0.0235 removed 0.038 (ridge 0.1)
+[  228] 7 none 0.0296 KL 0.0190 | attn L2 0.0201 removed 0.151 KL+ 0.0115 removed 0.075 (ridge 0.1) | prev L2 0.0271 removed 0.132 KL+ 0.0203 removed 0.080 (ridge 0.1)
+[  253] 8 none 0.0269 KL 0.0151 | attn L2 0.0151 removed 0.187 KL+ 0.0090 removed 0.127 (ridge 0.1) | prev L2 0.0254 removed 0.132 KL+ 0.0196 removed 0.045 (ridge 0.1)
+[  278] 9 none 0.0238 KL 0.0145 | attn L2 0.0201 removed 0.202 KL+ 0.0140 removed 0.096 (ridge 0.1) | prev L2 0.0194 removed 0.139 KL+ 0.0166 removed 0.053 (ridge 0.1)
+[  302] 10 none 0.0186 KL 0.0133 | attn L2 0.0155 removed 0.173 KL+ 0.0109 removed 0.133 (ridge 0.1) | prev L2 0.0175 removed 0.176 KL+ 0.0152 removed 0.075 (ridge 0.1)
+[  324] 11 none 0.0147 KL 0.0131 | attn L2 0.0157 removed 0.231 KL+ 0.0134 removed 0.211 (ridge 0.1) | prev L2 0.0135 removed 0.148 KL+ 0.0135 removed 0.099 (ridge 0.1)
+[  346] 12 none 0.0141 KL 0.0122 | attn L2 0.0087 removed 0.147 KL+ 0.0082 removed 0.124 (ridge 0.1) | prev L2 0.0128 removed 0.129 KL+ 0.0132 removed 0.070 (ridge 0.1)
+[  367] 13 none 0.0132 KL 0.0107 | attn L2 0.0091 removed 0.130 KL+ 0.0085 removed 0.135 (ridge 0.3) | prev L2 0.0126 removed 0.103 KL+ 0.0146 removed 0.074 (ridge 0.1)
+[  387] 14 none 0.0132 KL 0.0107 | attn L2 0.0099 removed 0.168 KL+ 0.0091 removed 0.138 (ridge 0.1) | prev L2 0.0110 removed 0.100 KL+ 0.0111 removed 0.074 (ridge 0.1)
+[  406] 15 none 0.0145 KL 0.0104 | attn L2 0.0115 removed 0.127 KL+ 0.0124 removed 0.142 (ridge 0.3) | prev L2 0.0120 removed 0.089 KL+ 0.0122 removed 0.067 (ridge 0.3)
+[  424] 16 none 0.0174 KL 0.0153 | attn L2 0.0094 removed 0.133 KL+ 0.0118 removed 0.138 (ridge 0.1) | prev L2 0.0104 removed 0.107 KL+ 0.0122 removed 0.044 (ridge 0.1)
+[  442] 17 none 0.0147 KL 0.0133 | attn L2 0.0133 removed 0.126 KL+ 0.0153 removed 0.100 (ridge 0.1) | prev L2 0.0138 removed 0.117 KL+ 0.0170 removed 0.052 (ridge 0.1)
+[  459] 18 none 0.0149 KL 0.0155 | attn L2 0.0090 removed 0.145 KL+ 0.0118 removed 0.080 (ridge 0.1) | prev L2 0.0113 removed 0.122 KL+ 0.0146 removed 0.067 (ridge 0.1)
+[  475] 19 none 0.0175 KL 0.0200 | attn L2 0.0104 removed 0.140 KL+ 0.0141 removed 0.090 (ridge 0.1) | prev L2 0.0111 removed 0.123 KL+ 0.0165 removed 0.077 (ridge 0.1)
+[  490] 20 none 0.0155 KL 0.0188 | attn L2 0.0100 removed 0.161 KL+ 0.0194 removed 0.061 (ridge 0.1) | prev L2 0.0126 removed 0.131 KL+ 0.0217 removed 0.075 (ridge 0.1)
+[  504] 21 none 0.0171 KL 0.0227 | attn L2 0.0094 removed 0.132 KL+ 0.0170 removed 0.032 (ridge 0.1) | prev L2 0.0114 removed 0.144 KL+ 0.0220 removed 0.046 (ridge 0.03)
+[  518] 22 none 0.0133 KL 0.0264 | attn L2 0.0069 removed 0.140 KL+ 0.0163 removed 0.055 (ridge 0.1) | prev L2 0.0133 removed 0.261 KL+ 0.0257 removed -0.029 (ridge 0.03)
+[  530] 23 none 0.0128 KL 0.0370 | attn L2 0.0060 removed 0.124 KL+ 0.0137 removed -0.004 (ridge 0.1) | prev L2 0.0112 removed 0.166 KL+ 0.0357 removed 0.060 (ridge 0.1)
+[  542] 24 none 0.0132 KL 0.0397 | attn L2 0.0055 removed 0.102 KL+ 0.0125 removed -0.011 (ridge 0.1) | prev L2 0.0103 removed 0.122 KL+ 0.0429 removed 0.005 (ridge 0.3)
+[  553] 25 none 0.0127 KL 0.0428 | attn L2 0.0057 removed 0.111 KL+ 0.0125 removed -0.036 (ridge 0.1) | prev L2 0.0108 removed 0.132 KL+ 0.0423 removed -0.004 (ridge 0.3)
+[  563] 26 none 0.0140 KL 0.0859 | attn L2 0.0076 removed 0.181 KL+ 0.0063 removed 0.253 (ridge 0.1) | prev L2 0.0114 removed 0.130 KL+ 0.0456 removed 0.009 (ridge 0.3)
+[  572] 27 none 0.0092 KL 0.1241 | attn L2 0.0078 removed 0.140 KL+ 0.0094 removed 0.166 (ridge 0.03) | prev L2 0.0145 removed 0.105 KL+ 0.0959 removed 0.013 (ridge 0.03)

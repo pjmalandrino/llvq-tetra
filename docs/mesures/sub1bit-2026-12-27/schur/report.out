@@ -1,0 +1,104 @@
+28 blocks
+S1 share differing: median 0.43724696356275305 0.31713900134952766 0.5546558704453441
+S picks, total [23444, 11919, 6133] P picks [40054, 1398, 44]
+held          S   against A: median -0.0003 (min -0.0048, max +0.0005; below 0 in 25 of 28); mean -0.0008
+held          D1  against A: median +0.0011 (min +0.0002, max +0.0073; below 0 in 0 of 28); mean +0.0015
+held          D10 against A: median +0.0031 (min +0.0011, max +0.0150; below 0 in 0 of 28); mean +0.0038
+held          P   against A: median -0.0000 (min -0.0024, max +0.0002; below 0 in 17 of 28); mean -0.0001
+held          R   against A: median +0.0014 (min +0.0005, max +0.0056; below 0 in 0 of 28); mean +0.0017
+held          Sr  against A: median -0.0002 (min -0.0048, max +0.0033; below 0 in 22 of 28); mean -0.0005
+held          S against P: median -0.0003 (min -0.0041, max +0.0023; below 0 in 24 of 28)
+held          S against best D: median -0.0017 (min -0.0073, max -0.0002; below 0 in 28 of 28)
+held          S against R: median -0.0019 (min -0.0075, max -0.0007; below 0 in 28 of 28) | P against R: median -0.0014 (min -0.0080, max -0.0005; below 0 in 28 of 28)
+cal           S   against A: median -0.0012 (min -0.0106, max -0.0007; below 0 in 28 of 28); mean -0.0025
+cal           D1  against A: median +0.0016 (min +0.0005, max +0.0072; below 0 in 0 of 28); mean +0.0019
+cal           D10 against A: median +0.0042 (min +0.0019, max +0.0128; below 0 in 0 of 28); mean +0.0046
+cal           P   against A: median +0.0000 (min -0.0001, max +0.0002; below 0 in 13 of 28); mean +0.0000
+cal           R   against A: median +0.0020 (min +0.0009, max +0.0060; below 0 in 0 of 28); mean +0.0022
+cal           Sr  against A: median -0.0010 (min -0.0093, max -0.0004; below 0 in 28 of 28); mean -0.0019
+cal           S against P: median -0.0013 (min -0.0106, max -0.0007; below 0 in 28 of 28)
+cal           S against best D: median -0.0031 (min -0.0170, max -0.0015; below 0 in 28 of 28)
+cal           S against R: median -0.0034 (min -0.0157, max -0.0017; below 0 in 28 of 28) | P against R: median -0.0020 (min -0.0059, max -0.0009; below 0 in 28 of 28)
+held_windows  S   against A: median -0.0004 (min -0.0048, max +0.0005; below 0 in 25 of 28); mean -0.0009
+held_windows  D1  against A: median +0.0011 (min +0.0002, max +0.0063; below 0 in 0 of 28); mean +0.0015
+held_windows  D10 against A: median +0.0031 (min +0.0011, max +0.0134; below 0 in 0 of 28); mean +0.0037
+held_windows  P   against A: median -0.0000 (min -0.0007, max +0.0002; below 0 in 16 of 28); mean -0.0001
+held_windows  R   against A: median +0.0014 (min +0.0005, max +0.0060; below 0 in 0 of 28); mean +0.0018
+held_windows  Sr  against A: median -0.0002 (min -0.0048, max +0.0003; below 0 in 23 of 28); mean -0.0007
+held_windows  S against P: median -0.0003 (min -0.0041, max +0.0004; below 0 in 25 of 28)
+held_windows  S against best D: median -0.0017 (min -0.0084, max -0.0002; below 0 in 28 of 28)
+held_windows  S against R: median -0.0019 (min -0.0084, max -0.0007; below 0 in 28 of 28) | P against R: median -0.0014 (min -0.0062, max -0.0005; below 0 in 28 of 28)
+held_recipe   S   against A: median -0.0004 (min -0.0042, max -0.0000; below 0 in 28 of 28); mean -0.0009
+held_recipe   D1  against A: median +0.0012 (min -0.0018, max +0.0061; below 0 in 1 of 28); mean +0.0015
+held_recipe   D10 against A: median +0.0031 (min -0.0007, max +0.0140; below 0 in 1 of 28); mean +0.0037
+held_recipe   P   against A: median -0.0000 (min -0.0027, max +0.0002; below 0 in 17 of 28); mean -0.0002
+held_recipe   R   against A: median +0.0014 (min +0.0005, max +0.0053; below 0 in 0 of 28); mean +0.0018
+held_recipe   Sr  against A: median -0.0002 (min -0.0042, max +0.0024; below 0 in 24 of 28); mean -0.0006
+held_recipe   S against P: median -0.0003 (min -0.0037, max +0.0019; below 0 in 27 of 28)
+held_recipe   S against best D: median -0.0018 (min -0.0069, max -0.0004; below 0 in 28 of 28)
+held_recipe   S against R: median -0.0020 (min -0.0069, max -0.0008; below 0 in 28 of 28) | P against R: median -0.0014 (min -0.0080, max -0.0006; below 0 in 28 of 28)
+cal_recipe    S   against A: median -0.0011 (min -0.0417, max -0.0006; below 0 in 28 of 28); mean -0.0037
+cal_recipe    D1  against A: median +0.0016 (min -0.0388, max +0.0076; below 0 in 1 of 28); mean +0.0005
+cal_recipe    D10 against A: median +0.0042 (min -0.0374, max +0.0127; below 0 in 2 of 28); mean +0.0023
+cal_recipe    P   against A: median +0.0000 (min -0.0401, max +0.0002; below 0 in 14 of 28); mean -0.0014
+cal_recipe    R   against A: median +0.0021 (min +0.0010, max +0.0061; below 0 in 0 of 28); mean +0.0022
+cal_recipe    Sr  against A: median -0.0009 (min -0.0415, max -0.0005; below 0 in 28 of 28); mean -0.0033
+cal_recipe    S against P: median -0.0011 (min -0.0097, max -0.0006; below 0 in 28 of 28)
+cal_recipe    S against best D: median -0.0031 (min -0.0171, max +0.0217; below 0 in 27 of 28)
+cal_recipe    S against R: median -0.0034 (min -0.0434, max -0.0016; below 0 in 28 of 28) | P against R: median -0.0022 (min -0.0419, max -0.0010; below 0 in 28 of 28)
+held_before   S   against A: median +0.0051 (min -0.0000, max +0.0396; below 0 in 1 of 28); mean +0.0075
+held_before   D1  against A: median +0.0129 (min +0.0019, max +0.0669; below 0 in 0 of 28); mean +0.0161
+held_before   D10 against A: median +0.0217 (min +0.0032, max +0.1029; below 0 in 0 of 28); mean +0.0271
+held_before   P   against A: median +0.0003 (min -0.0020, max +0.0031; below 0 in 4 of 28); mean +0.0005
+held_before   R   against A: median +0.0119 (min +0.0015, max +0.0560; below 0 in 0 of 28); mean +0.0141
+held_before   Sr  against A: median +0.0053 (min +0.0000, max +0.0402; below 0 in 0 of 28); mean +0.0078
+held_before   S against P: median +0.0048 (min -0.0006, max +0.0389; below 0 in 2 of 28)
+held_before   S against best D: median -0.0078 (min -0.0256, max -0.0018; below 0 in 28 of 28)
+held_before   S against R: median -0.0063 (min -0.0156, max -0.0015; below 0 in 28 of 28) | P against R: median -0.0116 (min -0.0524, max -0.0009; below 0 in 28 of 28)
+cal_before    S   against A: median +0.0072 (min +0.0001, max +0.0741; below 0 in 0 of 28); mean +0.0102
+cal_before    D1  against A: median +0.0180 (min +0.0024, max +0.1318; below 0 in 0 of 28); mean +0.0234
+cal_before    D10 against A: median +0.0306 (min +0.0062, max +0.1948; below 0 in 0 of 28); mean +0.0385
+cal_before    P   against A: median +0.0004 (min -0.0003, max +0.0045; below 0 in 2 of 28); mean +0.0008
+cal_before    R   against A: median +0.0171 (min +0.0029, max +0.1101; below 0 in 0 of 28); mean +0.0204
+cal_before    Sr  against A: median +0.0065 (min +0.0006, max +0.0699; below 0 in 0 of 28); mean +0.0104
+cal_before    S against P: median +0.0067 (min +0.0001, max +0.0729; below 0 in 0 of 28)
+cal_before    S against best D: median -0.0113 (min -0.0510, max -0.0017; below 0 in 28 of 28)
+cal_before    S against R: median -0.0091 (min -0.0324, max -0.0027; below 0 in 28 of 28) | P against R: median -0.0164 (min -0.0982, max -0.0028; below 0 in 28 of 28)
+S3 pooled 10226/18052 = 0.5665 [0.5592, 0.5737]; by block median 0.543 min 0.492 max 0.670
+Spearman advantage of S over P against damage SignificanceResult(statistic=np.float64(0.2326217843459223), pvalue=np.float64(0.2335649802451655)) against stream drift SignificanceResult(statistic=np.float64(-0.7914614121510672), pvalue=np.float64(5.29828638850876e-07))
+overfit held/cal after plain refit {'A': 1.2828, 'S': 1.2835, 'D1': 1.2824, 'D10': 1.2818, 'P': 1.2828, 'R': 1.2823, 'Sr': 1.2833} blocks 2+: {'A': 1.2918, 'S': 1.2925, 'D1': 1.2914, 'D10': 1.2907, 'P': 1.2918, 'R': 1.2912, 'Sr': 1.2923}
+paired over windows S - A: beyond 2 se below 0 in 20, above in 0 of 28
+paired over windows S - P: beyond 2 se below 0 in 19, above in 0 of 28
+paired over windows P - A: beyond 2 se below 0 in 3, above in 0 of 28
+paired over windows D1 - A: beyond 2 se below 0 in 0, above in 25 of 28
+
+| block | differ | S picks .01 / 1 / 10 | A | S | D1 | D10 | P | R | S vs A | S vs P | S3 rate (n) | before: A, S | fit loss: A, S |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0.54 | 689 / 430 / 363 | 0.3499 | 0.3499 | 0.3517 | 0.3546 | 0.3499 | 0.3517 | -0.03 % | -0.02 % | 0.51 (793) | 0.3499, 0.3638 | 0.2032, 0.2010 |
+| 1 | 0.49 | 761 / 380 / 341 | 0.2329 | 0.2329 | 0.2346 | 0.2364 | 0.2324 | 0.2342 | -0.01 % | +0.23 % | 0.49 (721) | 0.3798, 0.3826 | 0.1582, 0.1566 |
+| 2 | 0.54 | 679 / 455 / 348 | 0.1438 | 0.1433 | 0.1441 | 0.1445 | 0.1437 | 0.1441 | -0.34 % | -0.32 % | 0.66 (803) | 0.1490, 0.1531 | 0.1327, 0.1321 |
+| 3 | 0.49 | 762 / 445 / 275 | 0.1523 | 0.1515 | 0.1524 | 0.1531 | 0.1522 | 0.1527 | -0.48 % | -0.41 % | 0.66 (720) | 0.1564, 0.1593 | 0.1356, 0.1346 |
+| 4 | 0.52 | 717 / 465 / 300 | 0.1458 | 0.1454 | 0.1461 | 0.1466 | 0.1457 | 0.1462 | -0.30 % | -0.24 % | 0.65 (765) | 0.1504, 0.1527 | 0.1254, 0.1249 |
+| 5 | 0.47 | 788 / 445 / 249 | 0.1552 | 0.1550 | 0.1554 | 0.1558 | 0.1552 | 0.1555 | -0.14 % | -0.15 % | 0.62 (694) | 0.1859, 0.1862 | 0.1316, 0.1313 |
+| 6 | 0.52 | 710 / 466 / 306 | 0.1755 | 0.1751 | 0.1757 | 0.1761 | 0.1755 | 0.1757 | -0.22 % | -0.22 % | 0.66 (772) | 0.1796, 0.1819 | 0.1493, 0.1488 |
+| 7 | 0.49 | 757 / 472 / 253 | 0.1872 | 0.1869 | 0.1874 | 0.1878 | 0.1872 | 0.1875 | -0.15 % | -0.15 % | 0.67 (725) | 0.1907, 0.1924 | 0.1571, 0.1568 |
+| 8 | 0.50 | 734 / 489 / 259 | 0.1894 | 0.1892 | 0.1896 | 0.1899 | 0.1894 | 0.1896 | -0.12 % | -0.12 % | 0.61 (748) | 0.1922, 0.1938 | 0.1557, 0.1554 |
+| 9 | 0.45 | 818 / 425 / 239 | 0.1786 | 0.1784 | 0.1787 | 0.1791 | 0.1786 | 0.1788 | -0.10 % | -0.10 % | 0.63 (664) | 0.1813, 0.1826 | 0.1432, 0.1430 |
+| 10 | 0.40 | 892 / 415 / 175 | 0.1656 | 0.1655 | 0.1658 | 0.1661 | 0.1656 | 0.1659 | -0.05 % | -0.05 % | 0.58 (590) | 0.1677, 0.1688 | 0.1307, 0.1306 |
+| 11 | 0.44 | 834 / 425 / 223 | 0.1573 | 0.1572 | 0.1574 | 0.1576 | 0.1573 | 0.1574 | -0.05 % | -0.04 % | 0.56 (648) | 0.1590, 0.1603 | 0.1245, 0.1243 |
+| 12 | 0.43 | 840 / 467 / 175 | 0.1605 | 0.1604 | 0.1605 | 0.1607 | 0.1605 | 0.1606 | -0.03 % | -0.03 % | 0.54 (642) | 0.1619, 0.1630 | 0.1258, 0.1257 |
+| 13 | 0.42 | 865 / 430 / 187 | 0.1634 | 0.1634 | 0.1635 | 0.1637 | 0.1634 | 0.1635 | -0.02 % | -0.02 % | 0.53 (617) | 0.1646, 0.1654 | 0.1280, 0.1279 |
+| 14 | 0.44 | 828 / 473 / 181 | 0.1618 | 0.1618 | 0.1619 | 0.1620 | 0.1618 | 0.1619 | -0.02 % | -0.02 % | 0.56 (654) | 0.1629, 0.1638 | 0.1256, 0.1255 |
+| 15 | 0.36 | 953 / 385 / 144 | 0.1742 | 0.1742 | 0.1744 | 0.1746 | 0.1742 | 0.1744 | -0.01 % | -0.01 % | 0.54 (529) | 0.1785, 0.1790 | 0.1342, 0.1341 |
+| 16 | 0.37 | 940 / 413 / 129 | 0.1703 | 0.1703 | 0.1705 | 0.1708 | 0.1703 | 0.1705 | -0.03 % | -0.03 % | 0.54 (542) | 0.1766, 0.1777 | 0.1316, 0.1314 |
+| 17 | 0.32 | 1012 / 355 / 115 | 0.1717 | 0.1716 | 0.1719 | 0.1722 | 0.1717 | 0.1719 | -0.04 % | -0.04 % | 0.56 (470) | 0.1775, 0.1779 | 0.1314, 0.1313 |
+| 18 | 0.32 | 1012 / 352 / 118 | 0.1670 | 0.1669 | 0.1673 | 0.1677 | 0.1670 | 0.1673 | -0.02 % | -0.02 % | 0.56 (470) | 0.1729, 0.1735 | 0.1263, 0.1262 |
+| 19 | 0.34 | 973 / 401 / 108 | 0.1743 | 0.1743 | 0.1746 | 0.1751 | 0.1743 | 0.1747 | -0.01 % | -0.01 % | 0.52 (509) | 0.1814, 0.1822 | 0.1315, 0.1313 |
+| 20 | 0.32 | 1001 / 373 / 108 | 0.1729 | 0.1728 | 0.1733 | 0.1736 | 0.1729 | 0.1733 | -0.02 % | -0.01 % | 0.54 (481) | 0.1789, 0.1794 | 0.1273, 0.1272 |
+| 21 | 0.37 | 931 / 409 / 142 | 0.1726 | 0.1725 | 0.1730 | 0.1733 | 0.1726 | 0.1731 | -0.03 % | -0.02 % | 0.52 (551) | 0.1776, 0.1781 | 0.1230, 0.1229 |
+| 22 | 0.37 | 929 / 403 / 150 | 0.1609 | 0.1609 | 0.1612 | 0.1614 | 0.1609 | 0.1611 | -0.02 % | -0.01 % | 0.52 (553) | 0.1644, 0.1646 | 0.1132, 0.1131 |
+| 23 | 0.40 | 895 / 432 / 155 | 0.1626 | 0.1626 | 0.1628 | 0.1632 | 0.1626 | 0.1629 | -0.04 % | -0.03 % | 0.50 (587) | 0.1650, 0.1652 | 0.1140, 0.1138 |
+| 24 | 0.42 | 854 / 408 / 220 | 0.1475 | 0.1476 | 0.1478 | 0.1480 | 0.1475 | 0.1477 | +0.04 % | +0.04 % | 0.50 (628) | 0.1498, 0.1499 | 0.1026, 0.1024 |
+| 25 | 0.44 | 834 / 418 / 230 | 0.1380 | 0.1379 | 0.1380 | 0.1381 | 0.1380 | 0.1381 | -0.06 % | -0.07 % | 0.52 (648) | 0.1425, 0.1425 | 0.0970, 0.0969 |
+| 26 | 0.48 | 776 / 434 / 272 | 0.1277 | 0.1277 | 0.1278 | 0.1279 | 0.1277 | 0.1279 | +0.00 % | +0.01 % | 0.49 (706) | 0.1299, 0.1303 | 0.0900, 0.0899 |
+| 27 | 0.55 | 660 / 454 / 368 | 0.1681 | 0.1682 | 0.1683 | 0.1683 | 0.1681 | 0.1683 | +0.05 % | +0.04 % | 0.51 (822) | 0.1755, 0.1755 | 0.1135, 0.1132 |

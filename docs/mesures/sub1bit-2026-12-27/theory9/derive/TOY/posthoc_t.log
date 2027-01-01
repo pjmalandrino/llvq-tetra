@@ -1,0 +1,30 @@
+T rtn2 attn n 135 c=(1+t)^-p: p 2.37 rms 0.067 | 1/(1+t) rms 0.199 | lam curve rms 0.125 | own: t 1.789 c 0.055 interaction/source 1+r2-2c 1.195 | isotropic p  | s<=.5: med lam 0.497
+T rtn2 MLP n 135 c=(1+t)^-p: p 2.311 rms 0.092 | 1/(1+t) rms 0.196 | lam curve rms 0.137 | own: t 2.254 c 0.045 interaction/source 1+r2-2c 1.305 | isotropic p  | s<=.5: med lam 1.125
+T rtn3 attn n 135 c=(1+t)^-p: p 3.25 rms 0.059 | 1/(1+t) rms 0.248 | lam curve rms 0.085 | own: t 0.484 c 0.226 interaction/source 1+r2-2c 1.494 | isotropic p  | s<=.5: med lam 0.886
+T rtn3 MLP n 135 c=(1+t)^-p: p 3.406 rms 0.105 | 1/(1+t) rms 0.256 | lam curve rms 0.12 | own: t 0.503 c 0.178 interaction/source 1+r2-2c 1.233 | isotropic p  | s<=.5: med lam 1.405
+T rtn4 attn n 216 c=(1+t)^-p: p 2.78 rms 0.091 | 1/(1+t) rms 0.245 | lam curve rms 0.089 | own: t 0.096 c 0.769 interaction/source 1+r2-2c 0.619 | isotropic p 2.018 | s<=.5: med lam 0.914
+T rtn4 MLP n 216 c=(1+t)^-p: p 2.233 rms 0.128 | 1/(1+t) rms 0.221 | lam curve rms 0.147 | own: t 0.098 c 0.78 interaction/source 1+r2-2c 0.478 | isotropic p 1.116 | s<=.5: med lam 1.18
+T gptqh8 attn n 216 c=(1+t)^-p: p 2.683 rms 0.079 | 1/(1+t) rms 0.238 | lam curve rms 0.089 | own: t 0.368 c 0.396 interaction/source 1+r2-2c 1.489 | isotropic p 2.051 | s<=.5: med lam 0.796
+T gptqh8 MLP n 216 c=(1+t)^-p: p 2.468 rms 0.134 | 1/(1+t) rms 0.246 | lam curve rms 0.151 | own: t 0.38 c 0.327 interaction/source 1+r2-2c 1.556 | isotropic p 1.085 | s<=.5: med lam 1.187
+T neurons attn n 216 c=(1+t)^-p: p 3.875 rms 0.142 | 1/(1+t) rms 0.335 | lam curve rms 0.124 | own: t 0.17 c 0.453 interaction/source 1+r2-2c 0.877 | isotropic p 1.463 | s<=.5: med lam 3.135
+T neurons MLP n 216 c=(1+t)^-p: p 3.484 rms 0.173 | 1/(1+t) rms 0.327 | lam curve rms 0.164 | own: t 0.165 c 0.403 interaction/source 1+r2-2c 0.815 | isotropic p 1.069 | s<=.5: med lam 2.747
+T product attn n 216 c=(1+t)^-p: p 4.344 rms 0.158 | 1/(1+t) rms 0.367 | lam curve rms 0.147 | own: t 0.228 c 0.269 interaction/source 1+r2-2c 1.026 | isotropic p 1.463 | s<=.5: med lam 3.301
+T product MLP n 216 c=(1+t)^-p: p 3.758 rms 0.19 | 1/(1+t) rms 0.349 | lam curve rms 0.182 | own: t 0.216 c 0.267 interaction/source 1+r2-2c 0.996 | isotropic p 1.056 | s<=.5: med lam 2.701
+T mirror attn n 216 c=(1+t)^-p: p 3.367 rms 0.137 | 1/(1+t) rms 0.306 | lam curve rms 0.118 | own: t 0.39 c 0.282 interaction/source 1+r2-2c 2.044 | isotropic p 1.463 | s<=.5: med lam 2.125
+T mirror MLP n 216 c=(1+t)^-p: p 2.976 rms 0.162 | 1/(1+t) rms 0.29 | lam curve rms 0.15 | own: t 0.355 c 0.251 interaction/source 1+r2-2c 1.699 | isotropic p 1.069 | s<=.5: med lam 1.752
+T gaus attn n 216 c=(1+t)^-p: p 3.465 rms 0.138 | 1/(1+t) rms 0.313 | lam curve rms 0.115 | own: t 0.322 c 0.331 interaction/source 1+r2-2c 1.461 | isotropic p 1.463 | s<=.5: med lam 2.234
+T gaus MLP n 216 c=(1+t)^-p: p 2.937 rms 0.148 | 1/(1+t) rms 0.286 | lam curve rms 0.151 | own: t 0.305 c 0.32 interaction/source 1+r2-2c 1.052 | isotropic p 1.124 | s<=.5: med lam 1.908
+R rtn3 attn n 135 c=(1+t)^-p: p 5.83 rms 0.047 | 1/(1+t) rms 0.345 | lam curve rms 0.148 | own: t 1.696 c 0.025 interaction/source 1+r2-2c 2.002 | isotropic p  | s<=.5: med lam 2.014
+R rtn3 MLP n 135 c=(1+t)^-p: p 1.901 rms 0.083 | 1/(1+t) rms 0.169 | lam curve rms 0.151 | own: t 1.678 c 0.033 interaction/source 1+r2-2c 1.982 | isotropic p  | s<=.5: med lam 0.713
+G rtn2 attn n 135 c=(1+t)^-p: p 1.08 rms 0.104 | 1/(1+t) rms 0.106 | lam curve rms 0.179 | own: t 0.897 c 0.599 interaction/source 1+r2-2c 1.051 | isotropic p  | s<=.5: med lam 0.674
+G rtn2 MLP n 135 c=(1+t)^-p: p 1.549 rms 0.098 | 1/(1+t) rms 0.134 | lam curve rms 0.113 | own: t 0.89 c 0.302 interaction/source 1+r2-2c 1.711 | isotropic p  | s<=.5: med lam 0.61
+  Q3 rtn2 n 48 lam 0.61  Q2 energy: attn 1.225 MLP 1.293
+p a group, own displacement scale 1 only, medians attention, MLP
+   rtn2 [[2.366, 2.732, 3.21], [2.501, 2.889, 3.091]]
+   rtn3 [[2.91, 3.188, 3.78], [2.772, 3.319, 4.124]]
+   rtn4 [[1.993, 2.556, 3.151], [1.934, 2.226, 2.648]]
+   gptqh8 [[2.235, 2.578, 3.164], [2.241, 2.756, 3.415]]
+   neurons [[4.674, 4.962, 5.881], [5.206, 5.551, 6.331]]
+   product [[5.13, 5.602, 6.52], [5.671, 5.857, 6.96]]
+   mirror [[3.36, 3.76, 4.28], [3.542, 4.234, 4.854]]
+   gaus [[3.565, 3.959, 4.659], [3.527, 3.958, 4.817]]

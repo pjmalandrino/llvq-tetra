@@ -1,0 +1,4 @@
+original weights: 23.549545288085938
+assembled mix: 0.0
+one matrix with the wrong option (14, 'v') 1.5402393341064453
+MUTANT KILLED Wed Dec 30 10:13:34 CET 2026

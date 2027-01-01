@@ -1,0 +1,5 @@
+# stage 2, hashed before its first measurement, Mon Dec 28 23:25:51 CET 2026; stage 1 read: MC +1.2 (q 1.0), +6.4 (s 1.0), +4.8 (s .75): within 15 % on the three, so stage 2 is launched by the coordinator's rule
+8a672d0498d11a6cfbc8fc6522d312f297517296988c4ee60a421073291d0574  main2.sh
+08f22efb8ab98a3370e9edb1f703dc10c8cc99bd14ec42159d96a8fec6a4e247  mc.py
+a5ca58e7db01f00465fb67b41f684acca31dd51623401242c51ec5803a087ba7  judge2.py
+dd39e81e78f0eae05220616902ac4f16ade8e6414db76ac9db30cc9144d3ec1f  LINES-MC.md

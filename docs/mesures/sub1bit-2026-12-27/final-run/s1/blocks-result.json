@@ -1,0 +1,9902 @@
+{
+ "spec": "*=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons,v=value-channels,o=value-channels",
+ "spec_blocks": null,
+ "model": "Qwen/Qwen3-0.6B-Base",
+ "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "args": {
+  "model": "Qwen/Qwen3-0.6B-Base",
+  "spec": "*=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons,v=value-channels,o=value-channels",
+  "spec_blocks": null,
+  "out": "/scratch/runs/sub1bit-nine-channels-a100-large-c128-s1/blocks",
+  "cache": "/scratch/runs/sub1bit-nine-channels-a100-large-c128-s1/cache",
+  "calib": 128,
+  "seq_len": 2048,
+  "seed": 1,
+  "intra": "seq",
+  "blocks": null,
+  "eval_ctx": 2048,
+  "eval_windows": "20",
+  "eval_split": "validation",
+  "fp_ppl": true,
+  "save_recon": true,
+  "load_recon": null,
+  "train": "comp",
+  "steps0": 1152,
+  "steps": 1728,
+  "lr_w": 0.0001,
+  "lr_s": 0.001,
+  "loss": "mean",
+  "firsts": 2048,
+  "firsts_batch": 64,
+  "firsts_vocab": false,
+  "firsts_weight": 1.0,
+  "holdout": 4,
+  "loss_windows": 2,
+  "threads": 12,
+  "device": "cuda",
+  "revision": null,
+  "fetch": false,
+  "selftest": false
+ },
+ "calib_window_indices": [
+  469,
+  1132,
+  865,
+  694,
+  778,
+  522,
+  878,
+  1210,
+  863,
+  687,
+  615,
+  183,
+  726,
+  1159,
+  166,
+  284,
+  473,
+  485,
+  697,
+  928,
+  705,
+  442,
+  768,
+  3,
+  231,
+  837,
+  950,
+  605,
+  1077,
+  271,
+  420,
+  1133,
+  629,
+  956,
+  454,
+  233,
+  389,
+  968,
+  198,
+  313,
+  427,
+  1124,
+  1062,
+  693,
+  1121,
+  210,
+  676,
+  1098,
+  991,
+  319,
+  150,
+  1049,
+  623,
+  35,
+  132,
+  943,
+  450,
+  579,
+  1018,
+  9,
+  297,
+  665,
+  1015,
+  783,
+  632,
+  902,
+  1225,
+  23,
+  374,
+  823,
+  443,
+  1172,
+  791,
+  65,
+  754,
+  424,
+  248,
+  1178,
+  834,
+  937,
+  340,
+  371,
+  588,
+  406,
+  559,
+  490,
+  306,
+  1203,
+  109,
+  476,
+  886,
+  945,
+  291,
+  15,
+  434,
+  315,
+  1118,
+  1131,
+  372,
+  84,
+  1023,
+  860,
+  584,
+  97,
+  1013,
+  702,
+  637,
+  154,
+  795,
+  10,
+  679,
+  181,
+  1147,
+  418,
+  488,
+  846,
+  532,
+  256,
+  1044,
+  931,
+  1166,
+  1211,
+  400,
+  914,
+  1174,
+  998,
+  790,
+  1041
+ ],
+ "fp": {
+  "ppl": 11.817644151202204,
+  "windows": 20,
+  "tokens": 40960,
+  "predicted_tokens": 40940,
+  "seconds": 3.9
+ },
+ "matquant_sha256": "4734984bbb8e050f249f28ba5a2b07e06e316c192a2179842d2721ad4d1ff1a6",
+ "compressed_blocks": 28,
+ "matrices": 222,
+ "bpw_compressed": 0.9700189499627976,
+ "bpw_compressed_code_only": 0.957177734375,
+ "bpw_all_projections": 0.9700189499627976,
+ "bpw_all_projections_code_only": 0.957177734375,
+ "whole_model_bpp_embed16": 4.895789170803773,
+ "whole_model_bpp_embed4.5": 1.8942877879511448,
+ "projection_weights": 440401920,
+ "embedding_weights": 155582464,
+ "total_params": 596101120,
+ "by_type": {
+  "q": {
+   "E_fit": 0.008516535092316648,
+   "bpw_total": 1.005157470703125
+  },
+  "k": {
+   "E_fit": 0.022858796986399782,
+   "bpw_total": 0.96051025390625
+  },
+  "v": {
+   "E_fit": 0.14202751120198123,
+   "bpw_total": 0.953155517578125
+  },
+  "o": {
+   "E_fit": 0.03819112797525027,
+   "bpw_total": 0.9526519775390625
+  },
+  "gate": {
+   "E_fit": 0.5668777547547237,
+   "bpw_total": 0.9680277506510419
+  },
+  "up": {
+   "E_fit": 0.4670794935526055,
+   "bpw_total": 0.9680277506510419
+  },
+  "down": {
+   "E_fit": 0.04336453764676518,
+   "bpw_total": 0.96392822265625
+  }
+ },
+ "drift": [
+  0.1140648619809668,
+  0.09427835432754643,
+  0.0063319967230232345,
+  0.006664307869853233,
+  0.006882491378076218,
+  0.007416536527451443,
+  0.007851862306992719,
+  0.008197228734604453,
+  0.00867966327956354,
+  0.0090637834760008,
+  0.009947420382335932,
+  0.011058036732511252,
+  0.011555173952481826,
+  0.012582831279215568,
+  0.013182179107189529,
+  0.015189437028919145,
+  0.01991785126049107,
+  0.025153307324590285,
+  0.02999109683687778,
+  0.03864328404892491,
+  0.04423192763887403,
+  0.04769731419476122,
+  0.046489595701767084,
+  0.04809140111332403,
+  0.04458116823227713,
+  0.04495169430272928,
+  0.04183051404961521,
+  0.05796843313374536
+ ],
+ "train_phases": [
+  [
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.158372,
+     0.158433
+    ],
+    "held_before": [
+     0.169067,
+     0.16909
+    ],
+    "firsts_before": [
+     0.176874,
+     0.165792
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.06013,
+     0.060165
+    ],
+    "held_after": [
+     0.076413,
+     0.076438
+    ],
+    "firsts_after": [
+     0.00185,
+     0.071872
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12656178325414658,
+    "held_after": 0.10033054649829865,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.096524,
+     0.096553
+    ],
+    "held_before": [
+     0.112961,
+     0.112971
+    ],
+    "firsts_before": [
+     0.093087,
+     0.152889
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.054027,
+     0.054059
+    ],
+    "held_after": [
+     0.073548,
+     0.07357
+    ],
+    "firsts_after": [
+     0.001046,
+     0.076706
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.139648,
+     0.139694
+    ],
+    "held_before": [
+     0.154002,
+     0.154027
+    ],
+    "firsts_before": [
+     0.113129,
+     0.161231
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.107051,
+     0.107113
+    ],
+    "held_after": [
+     0.124577,
+     0.12462
+    ],
+    "firsts_after": [
+     0.027273,
+     0.108301
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.21619277626510158,
+    "held_after": 0.21599063348530265,
+    "ridge": 1.0
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.116289,
+     0.116314
+    ],
+    "held_before": [
+     0.133667,
+     0.133691
+    ],
+    "firsts_before": [
+     0.062192,
+     0.137387
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.116091,
+     0.116124
+    ],
+    "held_after": [
+     0.133265,
+     0.133293
+    ],
+    "firsts_after": [
+     0.058316,
+     0.131748
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.1317484974861145
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.089704,
+     0.089746
+    ],
+    "held_before": [
+     0.104505,
+     0.104524
+    ],
+    "firsts_before": [
+     0.05011,
+     0.098287
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.061159,
+     0.061219
+    ],
+    "held_after": [
+     0.082785,
+     0.082857
+    ],
+    "firsts_after": [
+     0.003538,
+     0.062688
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.070857,
+     0.070893
+    ],
+    "held_before": [
+     0.091585,
+     0.091623
+    ],
+    "firsts_before": [
+     0.042641,
+     0.093411
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.05849,
+     0.058548
+    ],
+    "held_after": [
+     0.083049,
+     0.083121
+    ],
+    "firsts_after": [
+     0.001594,
+     0.065871
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11625125259160995,
+    "held_after": 0.11223657801747322,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.06581,
+     0.065822
+    ],
+    "held_before": [
+     0.089584,
+     0.089636
+    ],
+    "firsts_before": [
+     0.031594,
+     0.09374
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.055867,
+     0.055922
+    ],
+    "held_after": [
+     0.082356,
+     0.082427
+    ],
+    "firsts_after": [
+     0.001017,
+     0.065193
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.110597,
+     0.110648
+    ],
+    "held_before": [
+     0.131037,
+     0.131116
+    ],
+    "firsts_before": [
+     0.049676,
+     0.105659
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.087492,
+     0.087578
+    ],
+    "held_after": [
+     0.109689,
+     0.109787
+    ],
+    "firsts_after": [
+     0.012301,
+     0.074406
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.1712607610696036,
+    "held_after": 0.17111765167802145,
+    "ridge": 1.0
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.093641,
+     0.093657
+    ],
+    "held_before": [
+     0.115149,
+     0.115185
+    ],
+    "firsts_before": [
+     0.080226,
+     0.142305
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.095315,
+     0.095349
+    ],
+    "held_after": [
+     0.116422,
+     0.116475
+    ],
+    "firsts_after": [
+     0.063794,
+     0.122511
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.1317484974861145,
+    "leaving": 0.12251148372888565
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.000618,
+     0.084082
+    ],
+    "held_before": [
+     0.000775,
+     0.104375
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.000445,
+     0.060491
+    ],
+    "held_after": [
+     0.000658,
+     0.08859
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.000504,
+     0.068527
+    ],
+    "held_before": [
+     0.000713,
+     0.096014
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.000407,
+     0.055305
+    ],
+    "held_after": [
+     0.000652,
+     0.087764
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.1078374907374382,
+    "held_after": 0.09822617284953594,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.000459,
+     0.062341
+    ],
+    "held_before": [
+     0.000702,
+     0.094596
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.000393,
+     0.053436
+    ],
+    "held_after": [
+     0.000654,
+     0.088108
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.000818,
+     0.111147
+    ],
+    "held_before": [
+     0.001013,
+     0.136429
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.000641,
+     0.087175
+    ],
+    "held_after": [
+     0.000859,
+     0.115673
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.10215546272997164,
+    "held_after": 0.1015679825790696,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.000676,
+     0.091934
+    ],
+    "held_before": [
+     0.000896,
+     0.120727
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.000675,
+     0.091713
+    ],
+    "held_after": [
+     0.000892,
+     0.120108
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.12251148372888565,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.000893,
+     0.077567
+    ],
+    "held_before": [
+     0.001205,
+     0.102711
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.000638,
+     0.055453
+    ],
+    "held_after": [
+     0.001027,
+     0.087577
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.00076,
+     0.065963
+    ],
+    "held_before": [
+     0.001136,
+     0.096821
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.000627,
+     0.054438
+    ],
+    "held_after": [
+     0.001064,
+     0.090681
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11772284656763077,
+    "held_after": 0.11198108829557896,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.00069,
+     0.059938
+    ],
+    "held_before": [
+     0.00112,
+     0.095527
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.000608,
+     0.052812
+    ],
+    "held_after": [
+     0.001076,
+     0.091719
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.001231,
+     0.106912
+    ],
+    "held_before": [
+     0.001596,
+     0.136043
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.00097,
+     0.084219
+    ],
+    "held_after": [
+     0.001359,
+     0.115837
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.10971888368398781,
+    "held_after": 0.10949807663224764,
+    "ridge": 1.0
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.001047,
+     0.090895
+    ],
+    "held_before": [
+     0.001437,
+     0.122517
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.001044,
+     0.090708
+    ],
+    "held_after": [
+     0.001431,
+     0.122015
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.001083,
+     0.07162
+    ],
+    "held_before": [
+     0.001583,
+     0.103039
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.000786,
+     0.051995
+    ],
+    "held_after": [
+     0.001356,
+     0.088268
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.00101,
+     0.066799
+    ],
+    "held_before": [
+     0.001545,
+     0.100506
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.000786,
+     0.051995
+    ],
+    "held_after": [
+     0.001412,
+     0.091867
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12065027467906475,
+    "held_after": 0.1136355772614479,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.0009,
+     0.059508
+    ],
+    "held_before": [
+     0.001522,
+     0.099021
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.000769,
+     0.050819
+    ],
+    "held_after": [
+     0.001428,
+     0.092904
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.001539,
+     0.101727
+    ],
+    "held_before": [
+     0.002111,
+     0.137377
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.001178,
+     0.07788
+    ],
+    "held_after": [
+     0.001784,
+     0.116108
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.10743135304117879,
+    "held_after": 0.10684160680728944,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.001277,
+     0.084415
+    ],
+    "held_before": [
+     0.001881,
+     0.122399
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.001273,
+     0.084163
+    ],
+    "held_after": [
+     0.001875,
+     0.122002
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.001539,
+     0.075962
+    ],
+    "held_before": [
+     0.00244,
+     0.118297
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.001173,
+     0.057871
+    ],
+    "held_after": [
+     0.002132,
+     0.103359
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.001411,
+     0.069625
+    ],
+    "held_before": [
+     0.002353,
+     0.114082
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.001183,
+     0.058394
+    ],
+    "held_after": [
+     0.002197,
+     0.106513
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11594582721590996,
+    "held_after": 0.11086377687752247,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.001313,
+     0.064812
+    ],
+    "held_before": [
+     0.002313,
+     0.112137
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.001179,
+     0.058174
+    ],
+    "held_after": [
+     0.002214,
+     0.107346
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.002137,
+     0.105471
+    ],
+    "held_before": [
+     0.003044,
+     0.147543
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.001736,
+     0.085666
+    ],
+    "held_after": [
+     0.002681,
+     0.129947
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11677202225663222,
+    "held_after": 0.11601072832265014,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.001843,
+     0.090931
+    ],
+    "held_before": [
+     0.002775,
+     0.134524
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.00184,
+     0.090785
+    ],
+    "held_after": [
+     0.002769,
+     0.134222
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.002055,
+     0.083873
+    ],
+    "held_before": [
+     0.003178,
+     0.129165
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.00159,
+     0.064888
+    ],
+    "held_after": [
+     0.002838,
+     0.115331
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.001887,
+     0.077019
+    ],
+    "held_before": [
+     0.003085,
+     0.12537
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.001592,
+     0.064964
+    ],
+    "held_after": [
+     0.002899,
+     0.117816
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12522202916443348,
+    "held_after": 0.12070109695196152,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.001719,
+     0.070146
+    ],
+    "held_before": [
+     0.003006,
+     0.122173
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.001564,
+     0.063804
+    ],
+    "held_after": [
+     0.002907,
+     0.118137
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.00267,
+     0.108939
+    ],
+    "held_before": [
+     0.003826,
+     0.15549
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.002201,
+     0.089829
+    ],
+    "held_after": [
+     0.003413,
+     0.138713
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.1249286947916587,
+    "held_after": 0.1241197907522823,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.00234,
+     0.095498
+    ],
+    "held_before": [
+     0.003521,
+     0.143095
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.002337,
+     0.095357
+    ],
+    "held_after": [
+     0.003514,
+     0.142808
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.002413,
+     0.089321
+    ],
+    "held_before": [
+     0.003769,
+     0.139202
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.00192,
+     0.071081
+    ],
+    "held_after": [
+     0.0034,
+     0.125562
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.002338,
+     0.086543
+    ],
+    "held_before": [
+     0.00373,
+     0.137752
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.001965,
+     0.072728
+    ],
+    "held_after": [
+     0.003486,
+     0.128749
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.13237204775214195,
+    "held_after": 0.12676704674959183,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.002121,
+     0.078502
+    ],
+    "held_before": [
+     0.003607,
+     0.133188
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.001941,
+     0.071863
+    ],
+    "held_after": [
+     0.003492,
+     0.128955
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.003147,
+     0.116471
+    ],
+    "held_before": [
+     0.004456,
+     0.164564
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.002648,
+     0.098018
+    ],
+    "held_after": [
+     0.004017,
+     0.14835
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.13465605168792172,
+    "held_after": 0.13360302379554112,
+    "ridge": 0.01
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.002757,
+     0.102045
+    ],
+    "held_before": [
+     0.004111,
+     0.151815
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.002748,
+     0.101729
+    ],
+    "held_after": [
+     0.004096,
+     0.151273
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.003018,
+     0.093655
+    ],
+    "held_before": [
+     0.004745,
+     0.146381
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.002469,
+     0.076623
+    ],
+    "held_after": [
+     0.004325,
+     0.133428
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.002795,
+     0.086716
+    ],
+    "held_before": [
+     0.004604,
+     0.142033
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.002456,
+     0.076197
+    ],
+    "held_after": [
+     0.004392,
+     0.135482
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.13397916592657566,
+    "held_after": 0.12982975877821445,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.002613,
+     0.081081
+    ],
+    "held_before": [
+     0.004519,
+     0.139414
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.002423,
+     0.075182
+    ],
+    "held_after": [
+     0.004407,
+     0.135941
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.003657,
+     0.113479
+    ],
+    "held_before": [
+     0.005356,
+     0.16523
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.003188,
+     0.09892
+    ],
+    "held_after": [
+     0.004927,
+     0.152001
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.1375902266285742,
+    "held_after": 0.1368125818622479,
+    "ridge": 0.01
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.003304,
+     0.10251
+    ],
+    "held_before": [
+     0.005029,
+     0.155146
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.0033,
+     0.102382
+    ],
+    "held_after": [
+     0.005019,
+     0.154848
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.003426,
+     0.083222
+    ],
+    "held_before": [
+     0.005506,
+     0.13299
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.002872,
+     0.069766
+    ],
+    "held_after": [
+     0.005077,
+     0.122623
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.003368,
+     0.081813
+    ],
+    "held_before": [
+     0.005472,
+     0.13216
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.002917,
+     0.070858
+    ],
+    "held_after": [
+     0.005172,
+     0.124932
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12655030190944672,
+    "held_after": 0.12193446978926659,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.003143,
+     0.076337
+    ],
+    "held_before": [
+     0.005356,
+     0.129358
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.002869,
+     0.069688
+    ],
+    "held_after": [
+     0.005191,
+     0.125373
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.004249,
+     0.103208
+    ],
+    "held_before": [
+     0.006246,
+     0.15086
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.003642,
+     0.088454
+    ],
+    "held_after": [
+     0.005726,
+     0.138316
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.1267989493604398,
+    "held_after": 0.1260240943360806,
+    "ridge": 0.01
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.003783,
+     0.091894
+    ],
+    "held_before": [
+     0.005841,
+     0.141089
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.003779,
+     0.091774
+    ],
+    "held_after": [
+     0.005828,
+     0.140761
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.004308,
+     0.073575
+    ],
+    "held_before": [
+     0.007072,
+     0.12053
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.003663,
+     0.062567
+    ],
+    "held_after": [
+     0.006595,
+     0.112398
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.004319,
+     0.073764
+    ],
+    "held_before": [
+     0.007113,
+     0.121222
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.003739,
+     0.063864
+    ],
+    "held_after": [
+     0.006739,
+     0.114845
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12228597700595856,
+    "held_after": 0.11708378419280052,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.004008,
+     0.068458
+    ],
+    "held_before": [
+     0.00697,
+     0.118785
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.00368,
+     0.062854
+    ],
+    "held_after": [
+     0.006759,
+     0.115193
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.005336,
+     0.091142
+    ],
+    "held_before": [
+     0.008019,
+     0.136658
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.004573,
+     0.078099
+    ],
+    "held_after": [
+     0.007353,
+     0.125319
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.1186492539756637,
+    "held_after": 0.11818588473008328,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.004751,
+     0.081153
+    ],
+    "held_before": [
+     0.007511,
+     0.128005
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.004746,
+     0.081063
+    ],
+    "held_after": [
+     0.007495,
+     0.127731
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.005508,
+     0.068613
+    ],
+    "held_before": [
+     0.009226,
+     0.115585
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.004767,
+     0.059381
+    ],
+    "held_after": [
+     0.008682,
+     0.108773
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.005569,
+     0.069368
+    ],
+    "held_before": [
+     0.00929,
+     0.116392
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.004897,
+     0.060994
+    ],
+    "held_after": [
+     0.008865,
+     0.111061
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11168385669589043,
+    "held_after": 0.10755936056375504,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.005307,
+     0.066112
+    ],
+    "held_before": [
+     0.009203,
+     0.115295
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.004857,
+     0.060504
+    ],
+    "held_after": [
+     0.008907,
+     0.111595
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.006643,
+     0.082752
+    ],
+    "held_before": [
+     0.010197,
+     0.127746
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.005898,
+     0.073469
+    ],
+    "held_after": [
+     0.009562,
+     0.11979
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11235154659269377,
+    "held_after": 0.11185211010193556,
+    "ridge": 0.01
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.006054,
+     0.075408
+    ],
+    "held_before": [
+     0.009702,
+     0.121553
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.006045,
+     0.075303
+    ],
+    "held_after": [
+     0.009681,
+     0.12129
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.0062,
+     0.071635
+    ],
+    "held_before": [
+     0.010279,
+     0.119749
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.005409,
+     0.062502
+    ],
+    "held_after": [
+     0.009678,
+     0.112755
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.006024,
+     0.069609
+    ],
+    "held_before": [
+     0.010157,
+     0.118334
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.00549,
+     0.063434
+    ],
+    "held_after": [
+     0.009802,
+     0.114192
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11159995570778847,
+    "held_after": 0.10752634890377522,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.005692,
+     0.065772
+    ],
+    "held_before": [
+     0.009937,
+     0.115772
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.005397,
+     0.062359
+    ],
+    "held_after": [
+     0.009807,
+     0.114255
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.007134,
+     0.082435
+    ],
+    "held_before": [
+     0.011006,
+     0.128219
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.006448,
+     0.074511
+    ],
+    "held_after": [
+     0.010427,
+     0.121473
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11538215305494225,
+    "held_after": 0.11501807588801828,
+    "ridge": 0.01
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.006609,
+     0.076372
+    ],
+    "held_before": [
+     0.01057,
+     0.12314
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.006605,
+     0.076319
+    ],
+    "held_after": [
+     0.010554,
+     0.122952
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.007283,
+     0.074019
+    ],
+    "held_before": [
+     0.012022,
+     0.122138
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.006387,
+     0.064913
+    ],
+    "held_after": [
+     0.011414,
+     0.115965
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.007136,
+     0.072521
+    ],
+    "held_before": [
+     0.011998,
+     0.121898
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.006452,
+     0.065571
+    ],
+    "held_after": [
+     0.011595,
+     0.117802
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.1153573989868164,
+    "held_after": 0.11146706342697144,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.006789,
+     0.068998
+    ],
+    "held_before": [
+     0.011819,
+     0.120075
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.006366,
+     0.064699
+    ],
+    "held_after": [
+     0.011624,
+     0.118101
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.008158,
+     0.082915
+    ],
+    "held_before": [
+     0.012853,
+     0.130581
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.007495,
+     0.076171
+    ],
+    "held_after": [
+     0.012282,
+     0.124785
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11918747663847341,
+    "held_after": 0.11893985489256859,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.007676,
+     0.078014
+    ],
+    "held_before": [
+     0.012438,
+     0.126372
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.007671,
+     0.077959
+    ],
+    "held_after": [
+     0.012415,
+     0.12613
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.007928,
+     0.072736
+    ],
+    "held_before": [
+     0.01306,
+     0.120149
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.006967,
+     0.063921
+    ],
+    "held_after": [
+     0.012506,
+     0.115049
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.007689,
+     0.070547
+    ],
+    "held_before": [
+     0.013009,
+     0.119676
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.00704,
+     0.064588
+    ],
+    "held_after": [
+     0.012661,
+     0.116474
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11540531925857067,
+    "held_after": 0.1120009534060955,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.007366,
+     0.067578
+    ],
+    "held_before": [
+     0.012877,
+     0.11846
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.006963,
+     0.06388
+    ],
+    "held_after": [
+     0.012707,
+     0.116896
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.008863,
+     0.081318
+    ],
+    "held_before": [
+     0.013959,
+     0.128415
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.008193,
+     0.075172
+    ],
+    "held_after": [
+     0.01339,
+     0.123182
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.1171864526820404,
+    "held_after": 0.11700356338568065,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.008406,
+     0.07712
+    ],
+    "held_before": [
+     0.013565,
+     0.124792
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.0084,
+     0.07707
+    ],
+    "held_after": [
+     0.013541,
+     0.124575
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.009812,
+     0.075729
+    ],
+    "held_before": [
+     0.016428,
+     0.127459
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.008683,
+     0.067013
+    ],
+    "held_after": [
+     0.015717,
+     0.121946
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.009672,
+     0.074648
+    ],
+    "held_before": [
+     0.016395,
+     0.127204
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.008829,
+     0.068139
+    ],
+    "held_after": [
+     0.015974,
+     0.123936
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12147962860763073,
+    "held_after": 0.11741438508033752,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.009241,
+     0.071321
+    ],
+    "held_before": [
+     0.016244,
+     0.126035
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.008725,
+     0.067341
+    ],
+    "held_after": [
+     0.016016,
+     0.124263
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.01127,
+     0.086985
+    ],
+    "held_before": [
+     0.017742,
+     0.137656
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.010306,
+     0.079544
+    ],
+    "held_after": [
+     0.016903,
+     0.131148
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.12700736563439827,
+    "held_after": 0.12682108094066774,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.010597,
+     0.081789
+    ],
+    "held_before": [
+     0.017144,
+     0.133016
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.010589,
+     0.081726
+    ],
+    "held_after": [
+     0.017115,
+     0.132787
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.014092,
+     0.070789
+    ],
+    "held_before": [
+     0.024508,
+     0.123466
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.012456,
+     0.062571
+    ],
+    "held_after": [
+     0.023456,
+     0.118168
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.014034,
+     0.070499
+    ],
+    "held_before": [
+     0.024554,
+     0.123697
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.012748,
+     0.064035
+    ],
+    "held_after": [
+     0.023859,
+     0.120197
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.1266008485108614,
+    "held_after": 0.12126942537724972,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.01352,
+     0.067914
+    ],
+    "held_before": [
+     0.024457,
+     0.123209
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.012627,
+     0.06343
+    ],
+    "held_after": [
+     0.023937,
+     0.120588
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.017032,
+     0.085557
+    ],
+    "held_before": [
+     0.02702,
+     0.136122
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.015186,
+     0.076281
+    ],
+    "held_after": [
+     0.025472,
+     0.128323
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.1237334720553802,
+    "held_after": 0.12349126952767198,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.015844,
+     0.079588
+    ],
+    "held_before": [
+     0.026023,
+     0.131097
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.015824,
+     0.079488
+    ],
+    "held_after": [
+     0.025978,
+     0.130869
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.019677,
+     0.070079
+    ],
+    "held_before": [
+     0.033356,
+     0.119751
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.016923,
+     0.060272
+    ],
+    "held_after": [
+     0.031906,
+     0.114549
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.019678,
+     0.070083
+    ],
+    "held_before": [
+     0.033794,
+     0.121327
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.017553,
+     0.062515
+    ],
+    "held_after": [
+     0.03262,
+     0.117111
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12757709249854088,
+    "held_after": 0.12371436879038811,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.018848,
+     0.067128
+    ],
+    "held_before": [
+     0.033784,
+     0.121289
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.017481,
+     0.06226
+    ],
+    "held_after": [
+     0.032784,
+     0.117699
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.023294,
+     0.082964
+    ],
+    "held_before": [
+     0.03675,
+     0.131937
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.020869,
+     0.074325
+    ],
+    "held_after": [
+     0.034757,
+     0.124784
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.12245171513857932,
+    "held_after": 0.12227590921510995,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.021772,
+     0.077542
+    ],
+    "held_before": [
+     0.035515,
+     0.127503
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.021752,
+     0.077471
+    ],
+    "held_after": [
+     0.035444,
+     0.127248
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.024556,
+     0.065312
+    ],
+    "held_before": [
+     0.042607,
+     0.11494
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.021282,
+     0.056606
+    ],
+    "held_after": [
+     0.040807,
+     0.110084
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.02381,
+     0.06333
+    ],
+    "held_before": [
+     0.042479,
+     0.114594
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.021598,
+     0.057446
+    ],
+    "held_after": [
+     0.041488,
+     0.111922
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12331215105950832,
+    "held_after": 0.12005686573684216,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.022921,
+     0.060964
+    ],
+    "held_before": [
+     0.042672,
+     0.115115
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.021419,
+     0.05697
+    ],
+    "held_after": [
+     0.041603,
+     0.112231
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.029321,
+     0.077987
+    ],
+    "held_before": [
+     0.046989,
+     0.126762
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.026003,
+     0.069163
+    ],
+    "held_after": [
+     0.044297,
+     0.119499
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11903020936102184,
+    "held_after": 0.11888071310828822,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.027246,
+     0.072469
+    ],
+    "held_before": [
+     0.045375,
+     0.122407
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.02721,
+     0.072373
+    ],
+    "held_after": [
+     0.045274,
+     0.122134
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.031481,
+     0.064649
+    ],
+    "held_before": [
+     0.056496,
+     0.116697
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.026987,
+     0.055421
+    ],
+    "held_after": [
+     0.053939,
+     0.111416
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.031019,
+     0.063701
+    ],
+    "held_before": [
+     0.056679,
+     0.117077
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.027944,
+     0.057385
+    ],
+    "held_after": [
+     0.055159,
+     0.113937
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12360930070281029,
+    "held_after": 0.12055701576173306,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.029818,
+     0.061235
+    ],
+    "held_before": [
+     0.05693,
+     0.117594
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.027765,
+     0.057018
+    ],
+    "held_after": [
+     0.055424,
+     0.114485
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.039779,
+     0.081691
+    ],
+    "held_before": [
+     0.063768,
+     0.131719
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.034764,
+     0.071392
+    ],
+    "held_after": [
+     0.059796,
+     0.123515
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.12368200625450831,
+    "held_after": 0.12347294146337914,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.036913,
+     0.075803
+    ],
+    "held_before": [
+     0.061609,
+     0.12726
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.036867,
+     0.07571
+    ],
+    "held_after": [
+     0.061483,
+     0.126998
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.038384,
+     0.06295
+    ],
+    "held_before": [
+     0.070489,
+     0.115693
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.032736,
+     0.053687
+    ],
+    "held_after": [
+     0.067125,
+     0.110172
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.03687,
+     0.060466
+    ],
+    "held_before": [
+     0.070172,
+     0.115173
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.033353,
+     0.054698
+    ],
+    "held_after": [
+     0.068383,
+     0.112236
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12410851940512657,
+    "held_after": 0.12178449146449566,
+    "lam": 0.01
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.035678,
+     0.058511
+    ],
+    "held_before": [
+     0.070876,
+     0.116327
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.033001,
+     0.054121
+    ],
+    "held_after": [
+     0.068785,
+     0.112896
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.04549,
+     0.074603
+    ],
+    "held_before": [
+     0.076838,
+     0.126114
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.040965,
+     0.067183
+    ],
+    "held_after": [
+     0.073684,
+     0.120936
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.12044098951435694,
+    "held_after": 0.12027312606267365,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.043305,
+     0.07102
+    ],
+    "held_before": [
+     0.075768,
+     0.124357
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.043241,
+     0.070915
+    ],
+    "held_after": [
+     0.075585,
+     0.124057
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.04241,
+     0.059162
+    ],
+    "held_before": [
+     0.080884,
+     0.112759
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.036531,
+     0.050961
+    ],
+    "held_after": [
+     0.077444,
+     0.107963
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.041146,
+     0.057399
+    ],
+    "held_before": [
+     0.080168,
+     0.11176
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.037074,
+     0.051717
+    ],
+    "held_after": [
+     0.078835,
+     0.109902
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.12232278287410736,
+    "held_after": 0.12089752219617367,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.03911,
+     0.054558
+    ],
+    "held_before": [
+     0.081476,
+     0.113584
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.036582,
+     0.051032
+    ],
+    "held_after": [
+     0.07919,
+     0.110397
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.048748,
+     0.068004
+    ],
+    "held_before": [
+     0.086653,
+     0.1208
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.044974,
+     0.062738
+    ],
+    "held_after": [
+     0.084211,
+     0.117397
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11775721301669077,
+    "held_after": 0.11765748300258858,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.047735,
+     0.06659
+    ],
+    "held_before": [
+     0.086563,
+     0.120675
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.047676,
+     0.066508
+    ],
+    "held_after": [
+     0.08643,
+     0.12049
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.042897,
+     0.053672
+    ],
+    "held_before": [
+     0.0848,
+     0.105722
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.037389,
+     0.046779
+    ],
+    "held_after": [
+     0.081466,
+     0.101565
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.041648,
+     0.052108
+    ],
+    "held_before": [
+     0.084237,
+     0.10502
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.037644,
+     0.047098
+    ],
+    "held_after": [
+     0.082669,
+     0.103065
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11564860492944717,
+    "held_after": 0.11474542878568172,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.039535,
+     0.049464
+    ],
+    "held_before": [
+     0.085101,
+     0.106097
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.037206,
+     0.046551
+    ],
+    "held_after": [
+     0.083044,
+     0.103532
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.046905,
+     0.058686
+    ],
+    "held_before": [
+     0.089973,
+     0.112172
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.044245,
+     0.055357
+    ],
+    "held_after": [
+     0.088493,
+     0.110326
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11190458408611019,
+    "held_after": 0.11183910621452983,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.046528,
+     0.058214
+    ],
+    "held_before": [
+     0.090558,
+     0.1129
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.046462,
+     0.058132
+    ],
+    "held_after": [
+     0.090356,
+     0.112649
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.044508,
+     0.052113
+    ],
+    "held_before": [
+     0.091684,
+     0.107262
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.039373,
+     0.046101
+    ],
+    "held_after": [
+     0.088731,
+     0.103807
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.04267,
+     0.049961
+    ],
+    "held_before": [
+     0.090767,
+     0.106189
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.039519,
+     0.046272
+    ],
+    "held_after": [
+     0.089694,
+     0.104934
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.11442591995000839,
+    "held_after": 0.1141656581312418,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.04083,
+     0.047806
+    ],
+    "held_before": [
+     0.091382,
+     0.106909
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.038997,
+     0.04566
+    ],
+    "held_after": [
+     0.089983,
+     0.105272
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.048124,
+     0.056346
+    ],
+    "held_before": [
+     0.096212,
+     0.112559
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.045963,
+     0.053816
+    ],
+    "held_after": [
+     0.09525,
+     0.111434
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.11464091097370963,
+    "held_after": 0.11458389736934003,
+    "ridge": 1.0
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.047978,
+     0.056175
+    ],
+    "held_before": [
+     0.09685,
+     0.113306
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.04793,
+     0.056119
+    ],
+    "held_after": [
+     0.096728,
+     0.113163
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.041181,
+     0.045743
+    ],
+    "held_before": [
+     0.086683,
+     0.096301
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.036913,
+     0.041003
+    ],
+    "held_after": [
+     0.084188,
+     0.09353
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.040332,
+     0.044801
+    ],
+    "held_before": [
+     0.086625,
+     0.096238
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.037238,
+     0.041364
+    ],
+    "held_after": [
+     0.085765,
+     0.095282
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.10942799970507622,
+    "held_after": 0.10942799970507622,
+    "lam": null
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.037689,
+     0.041865
+    ],
+    "held_before": [
+     0.086087,
+     0.09564
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.036706,
+     0.040773
+    ],
+    "held_after": [
+     0.086065,
+     0.095615
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.044865,
+     0.049836
+    ],
+    "held_before": [
+     0.091065,
+     0.10117
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.042965,
+     0.047726
+    ],
+    "held_after": [
+     0.090188,
+     0.100196
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.10771842811185671,
+    "held_after": 0.10764263173575278,
+    "ridge": 1.0
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.044425,
+     0.049348
+    ],
+    "held_before": [
+     0.091368,
+     0.101506
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.044382,
+     0.0493
+    ],
+    "held_after": [
+     0.091248,
+     0.101374
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.041281,
+     0.044555
+    ],
+    "held_before": [
+     0.087037,
+     0.094046
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.036817,
+     0.039736
+    ],
+    "held_after": [
+     0.084571,
+     0.091382
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.040978,
+     0.044227
+    ],
+    "held_before": [
+     0.087233,
+     0.094259
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.037248,
+     0.040202
+    ],
+    "held_after": [
+     0.086168,
+     0.093107
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.10611333325505257,
+    "held_after": 0.10611333325505257,
+    "lam": null
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.037717,
+     0.040708
+    ],
+    "held_before": [
+     0.08653,
+     0.093499
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.036665,
+     0.039572
+    ],
+    "held_after": [
+     0.08649,
+     0.093456
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.045308,
+     0.048901
+    ],
+    "held_before": [
+     0.091421,
+     0.098784
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.043161,
+     0.046584
+    ],
+    "held_after": [
+     0.090321,
+     0.097595
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.10362309622193874,
+    "held_after": 0.1035539061486226,
+    "ridge": 1.0
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.04443,
+     0.047953
+    ],
+    "held_before": [
+     0.091466,
+     0.098832
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.044394,
+     0.047914
+    ],
+    "held_after": [
+     0.091322,
+     0.098677
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.038708,
+     0.040779
+    ],
+    "held_before": [
+     0.080862,
+     0.085231
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.034305,
+     0.036141
+    ],
+    "held_after": [
+     0.078167,
+     0.082391
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.038403,
+     0.040458
+    ],
+    "held_before": [
+     0.08163,
+     0.086041
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.034404,
+     0.036245
+    ],
+    "held_after": [
+     0.079873,
+     0.084189
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.1018711719661951,
+    "held_after": 0.10101250000298023,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.035848,
+     0.037766
+    ],
+    "held_before": [
+     0.082063,
+     0.086497
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.033924,
+     0.035739
+    ],
+    "held_after": [
+     0.080582,
+     0.084936
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.042545,
+     0.044821
+    ],
+    "held_before": [
+     0.085246,
+     0.089852
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.040017,
+     0.042158
+    ],
+    "held_after": [
+     0.083881,
+     0.088413
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.09902414602364455,
+    "held_after": 0.09890901931740333,
+    "ridge": 1.0
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.041269,
+     0.043478
+    ],
+    "held_before": [
+     0.085065,
+     0.089661
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.041241,
+     0.043447
+    ],
+    "held_after": [
+     0.084946,
+     0.089536
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ],
+  [
+   {
+    "phase": "0 float",
+    "steps": 1152,
+    "float_matrices": 7,
+    "train_before": [
+     0.057873,
+     0.057916
+    ],
+    "held_before": [
+     0.124143,
+     0.124236
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.019,
+    "train_after": [
+     0.051402,
+     0.05144
+    ],
+    "held_after": [
+     0.116774,
+     0.116862
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "q+k+v",
+    "steps": 1728,
+    "float_matrices": 4,
+    "train_before": [
+     0.056487,
+     0.056529
+    ],
+    "held_before": [
+     0.121058,
+     0.121149
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.018,
+    "train_after": [
+     0.050853,
+     0.050891
+    ],
+    "held_after": [
+     0.118091,
+     0.11818
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "refit o",
+    "held_before": 0.10072655603289604,
+    "held_after": 0.09998882748186588,
+    "lam": 0.1
+   },
+   {
+    "phase": "o",
+    "steps": 1728,
+    "float_matrices": 3,
+    "train_before": [
+     0.053386,
+     0.053426
+    ],
+    "held_before": [
+     0.123457,
+     0.12355
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.017,
+    "train_after": [
+     0.049462,
+     0.049499
+    ],
+    "held_after": [
+     0.118473,
+     0.118563
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "gate+up",
+    "steps": 1728,
+    "float_matrices": 1,
+    "train_before": [
+     0.059866,
+     0.059911
+    ],
+    "held_before": [
+     0.123061,
+     0.123154
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.016,
+    "train_after": [
+     0.055323,
+     0.055364
+    ],
+    "held_after": [
+     0.120995,
+     0.121086
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "solve down",
+    "held_before": 0.12422524188050538,
+    "held_after": 0.12416634608549668,
+    "ridge": 0.1
+   },
+   {
+    "phase": "down",
+    "steps": 1728,
+    "float_matrices": 0,
+    "train_before": [
+     0.0582,
+     0.058244
+    ],
+    "held_before": [
+     0.123743,
+     0.123836
+    ],
+    "firsts_before": [
+     0.0,
+     0.0
+    ],
+    "seconds_per_step": 0.015,
+    "train_after": [
+     0.05695,
+     0.056992
+    ],
+    "held_after": [
+     0.122423,
+     0.122516
+    ],
+    "firsts_after": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "phase": "firsts stream, held out",
+    "entering": 0.0,
+    "leaving": 0.0
+   }
+  ]
+ ],
+ "train_bits_convention": "s1: 0 where the compressor already charges a row scale or stores 16-bit entries, else 16 bits an output row; s2 of o: 16 bits an input column, 0 under bin, which charges it, and where the entries are 16-bit; s2 of q,k,v and of gate,up: 0, folded into the norm weight; s2 of down: 0, folded into the rows of up; norms: 16 bits, already in the whole-model count",
+ "compressed": {
+  "ppl": 21.79878628896139,
+  "windows": 20,
+  "tokens": 40960,
+  "predicted_tokens": 40940,
+  "seconds": 3.7
+ },
+ "seconds": {
+  "teacher": 20.8,
+  "capture": 176.7,
+  "metric": 204.0,
+  "compress products": 133.0,
+  "compress value-channels": 111.5,
+  "losses": 12.7,
+  "train": 3822.1,
+  "refit": 69.4,
+  "compress whole-neurons": 633.8,
+  "solve down": 197.2,
+  "dose": 34.0,
+  "evaluation": 3.7,
+  "total": 5708.3
+ },
+ "peak_rss_gb": 3.27,
+ "matrices_detail": [
+  {
+   "block": 0,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.04943824789613718,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.04982777045360015,
+   "proxy_rel_B": 0.04854459247044059,
+   "proxy_rel_A": 0.015066043458772634,
+   "E_plain": 0.04718545087739593
+  },
+  {
+   "block": 0,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.03197780098854025,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.03225606703735659,
+   "proxy_rel_B": 0.043303763041264605,
+   "proxy_rel_A": 0.008727439205888081,
+   "E_plain": 0.037517543386946704
+  },
+  {
+   "block": 0,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.18752928816998726,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.1953159853019772
+  },
+  {
+   "block": 0,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.02050199142825708,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 0,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5777423923794259,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 0,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.43879792441672893,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 0,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.03810997050600058,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.0,
+   "dose_kl": {
+    "0.0": 0.13817444222656317,
+    "0.5": 0.1415521601032106,
+    "1.0": 0.14046969405703047
+   }
+  },
+  {
+   "block": 1,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.029642265816978833,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.029791245003459886,
+   "proxy_rel_B": 0.036518311278461627,
+   "proxy_rel_A": 0.013225360758533703,
+   "E_plain": 0.045014936073506005
+  },
+  {
+   "block": 1,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.011715954673893105,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.012119977432983662,
+   "proxy_rel_B": 0.026093306264893635,
+   "proxy_rel_A": 0.005535440153099617,
+   "E_plain": 0.040324691788637804
+  },
+  {
+   "block": 1,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.10076328133336247,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.13161543022113564
+  },
+  {
+   "block": 1,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.025049538173289296,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 1,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.606920284445184,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 1,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.40254755780898854,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 1,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.035354434904130164,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.0,
+   "dose_kl": {
+    "0.0": 0.15041637048990109,
+    "0.5": 0.15261538306022404,
+    "1.0": 0.1513443539502226
+   }
+  },
+  {
+   "block": 2,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.02364460094613517,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.024037640873134133,
+   "proxy_rel_B": 0.03715538178426333,
+   "proxy_rel_A": 0.011435967582389475,
+   "E_plain": 0.045960792001675625
+  },
+  {
+   "block": 2,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.014496316460141205,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.014731853378158653,
+   "proxy_rel_B": 0.028173570355466592,
+   "proxy_rel_A": 0.006653880878368222,
+   "E_plain": 0.036344653250202974
+  },
+  {
+   "block": 2,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.06206432201586884,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.0991126339108907
+  },
+  {
+   "block": 2,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.0349494218951212,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 2,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5875824898755072,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 2,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4251237581843826,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 2,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.04442171720244648,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.18991286883802738,
+    "0.5": 0.1902432100901752,
+    "1.0": 0.18962663986898753
+   }
+  },
+  {
+   "block": 2,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 0,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 0
+   }
+  },
+  {
+   "block": 3,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.004211987172444329,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.004447477564443607,
+   "proxy_rel_B": 0.031232249166215358,
+   "proxy_rel_A": 0.0022060967307270677,
+   "E_plain": 0.04456006681087451
+  },
+  {
+   "block": 3,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.033863561920146605,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.0341362436187964,
+   "proxy_rel_B": 0.03406093351529262,
+   "proxy_rel_A": 0.013622217862466413,
+   "E_plain": 0.07365064504848626
+  },
+  {
+   "block": 3,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.14049391459759647,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.2268248092293181
+  },
+  {
+   "block": 3,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.033730669469822935,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 3,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5971609429051292,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 3,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4399213498456613,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 3,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.04420486206337528,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.20120851228880743,
+    "0.5": 0.20037278149335802,
+    "1.0": 0.20231936828692598
+   }
+  },
+  {
+   "block": 3,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 4,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.005776141589075841,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.006104233761563852,
+   "proxy_rel_B": 0.03589898261845158,
+   "proxy_rel_A": 0.0029639422603654217,
+   "E_plain": 0.045518748084881384
+  },
+  {
+   "block": 4,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.02939707441777801,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.029818861862495813,
+   "proxy_rel_B": 0.032159856482319595,
+   "proxy_rel_A": 0.011397923922893067,
+   "E_plain": 0.04519095488175663
+  },
+  {
+   "block": 4,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.1228463505686656,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.16126331646560127
+  },
+  {
+   "block": 4,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.0608520206867721,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 4,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5907277769437114,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 4,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4388568470161673,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 4,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.047869202916527034,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.22339722496566627,
+    "0.5": 0.22039688377812205,
+    "1.0": 0.22047440411542807
+   }
+  },
+  {
+   "block": 4,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 5,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.0063503130779757,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.006448973234092484,
+   "proxy_rel_B": 0.03659089990337955,
+   "proxy_rel_A": 0.0028338449709116205,
+   "E_plain": 0.04776029799900802
+  },
+  {
+   "block": 5,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.029673436465228006,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.02990654280087817,
+   "proxy_rel_B": 0.03378605967466491,
+   "proxy_rel_A": 0.011800609509343899,
+   "E_plain": 0.05406873720078758
+  },
+  {
+   "block": 5,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.1469285958143941,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.1792894801869072
+  },
+  {
+   "block": 5,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.054848763267737986,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 5,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5679542627296724,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 5,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.43880720247306476,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 5,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.052770825583489694,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.0,
+   "dose_kl": {
+    "0.0": 0.2484558551867353,
+    "0.5": 0.2487833373145567,
+    "1.0": 0.24995633484522894
+   }
+  },
+  {
+   "block": 5,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 6,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.005523610879247755,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.005602538316466982,
+   "proxy_rel_B": 0.03513591449257536,
+   "proxy_rel_A": 0.002867871189723735,
+   "E_plain": 0.04301453308737421
+  },
+  {
+   "block": 6,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.020755555076741265,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.02095997524941707,
+   "proxy_rel_B": 0.03130149148122189,
+   "proxy_rel_A": 0.009585950712717924,
+   "E_plain": 0.05840879618379338
+  },
+  {
+   "block": 6,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.14155821934372126,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.19194412092230062
+  },
+  {
+   "block": 6,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.040176577299121496,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 6,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.6124737801690676,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 6,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.45278182640983705,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 6,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.05567334037183007,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.0,
+   "dose_kl": {
+    "0.0": 0.2524177364853162,
+    "0.5": 0.25254194179232514,
+    "1.0": 0.25289803509238434
+   }
+  },
+  {
+   "block": 6,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 7,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.010326769145594201,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.010885633551910467,
+   "proxy_rel_B": 0.04076682373449633,
+   "proxy_rel_A": 0.005026669789444453,
+   "E_plain": 0.048354902152168866
+  },
+  {
+   "block": 7,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.02397644763737265,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.024715642046617563,
+   "proxy_rel_B": 0.03412180427191428,
+   "proxy_rel_A": 0.010321678211611472,
+   "E_plain": 0.05610183000492825
+  },
+  {
+   "block": 7,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.19491807615109233,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.24828249459372148
+  },
+  {
+   "block": 7,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.05041960906153781,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 7,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5688417632439615,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 7,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.426369361820047,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 7,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.05686054132123659,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.2691602322658697,
+    "0.5": 0.2689465267754094,
+    "1.0": 0.26848219483000535
+   }
+  },
+  {
+   "block": 7,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 8,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.0060387080604851415,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.006164987732951819,
+   "proxy_rel_B": 0.03543008317577574,
+   "proxy_rel_A": 0.003075307718895758,
+   "E_plain": 0.05959364386487732
+  },
+  {
+   "block": 8,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.031229214807205502,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.03153080199275714,
+   "proxy_rel_B": 0.03290078135882973,
+   "proxy_rel_A": 0.013616586001909832,
+   "E_plain": 0.06454307239099243
+  },
+  {
+   "block": 8,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.1039535867952995,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.11938541900776214
+  },
+  {
+   "block": 8,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.0518091922988078,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 8,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5999431984173972,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 8,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4352639511716446,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 8,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.05463064642663069,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.27361375379969344,
+    "0.5": 0.2733811193101524,
+    "1.0": 0.27372042476129055
+   }
+  },
+  {
+   "block": 8,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 9,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.00613353535238281,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.006353471043559544,
+   "proxy_rel_B": 0.03645705648641964,
+   "proxy_rel_A": 0.003274189073924738,
+   "E_plain": 0.04405745488597007
+  },
+  {
+   "block": 9,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.01716161858880044,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.01754835026579829,
+   "proxy_rel_B": 0.03283623557712713,
+   "proxy_rel_A": 0.007829318608386766,
+   "E_plain": 0.05946661549891452
+  },
+  {
+   "block": 9,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.1625625739485605,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.20551439913230643
+  },
+  {
+   "block": 9,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.04731866934313722,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 9,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.6046579765647496,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 9,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4336092353448397,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 9,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.052219870170372835,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.29338182582991834,
+    "0.5": 0.2916016881093686,
+    "1.0": 0.2921538712525815
+   }
+  },
+  {
+   "block": 9,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 10,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.007525434656649026,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.008053948137565011,
+   "proxy_rel_B": 0.037799502445357396,
+   "proxy_rel_A": 0.004145754615834072,
+   "E_plain": 0.03903475798215058
+  },
+  {
+   "block": 10,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.026149418596949237,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.027006612740085728,
+   "proxy_rel_B": 0.03449176919335328,
+   "proxy_rel_A": 0.012566464995307024,
+   "E_plain": 0.05388328479582263
+  },
+  {
+   "block": 10,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.14773020513389806,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.19792466958507754
+  },
+  {
+   "block": 10,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.03858486660620739,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 10,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5973335707240295,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 10,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4120221192201218,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 10,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.040184009563811934,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.31126404465247504,
+    "0.5": 0.3112275288806883,
+    "1.0": 0.3113540332358209
+   }
+  },
+  {
+   "block": 10,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 11,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.004923866311910242,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.0051119255721397425,
+   "proxy_rel_B": 0.0352502518672096,
+   "proxy_rel_A": 0.0029310154144635892,
+   "E_plain": 0.030658005097246876
+  },
+  {
+   "block": 11,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.023942123574434704,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.024370481543039273,
+   "proxy_rel_B": 0.029541830151752924,
+   "proxy_rel_A": 0.012403389106893353,
+   "E_plain": 0.04396611582150354
+  },
+  {
+   "block": 11,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.10598503351722807,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.1187197236414878
+  },
+  {
+   "block": 11,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.041133203931975025,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 11,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5585828268307962,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 11,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.45974732750499697,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 11,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.05417438988146627,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.33389762697599235,
+    "0.5": 0.3340476684158453,
+    "1.0": 0.3316479360224198
+   }
+  },
+  {
+   "block": 11,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 12,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.007906762316996569,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.007996492345077705,
+   "proxy_rel_B": 0.035923063367156255,
+   "proxy_rel_A": 0.004116284976415554,
+   "E_plain": 0.04373948745568616
+  },
+  {
+   "block": 12,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.027377057471487685,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.027646558121778964,
+   "proxy_rel_B": 0.03005487074860654,
+   "proxy_rel_A": 0.013403556143285216,
+   "E_plain": 0.04265250186104109
+  },
+  {
+   "block": 12,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.09592140276257628,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.0927093028729933
+  },
+  {
+   "block": 12,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.031791555185019124,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 12,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5245718819612205,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 12,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5010073061489566,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 12,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.047531171807218164,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.3492704271500875,
+    "0.5": 0.3476792124393233,
+    "1.0": 0.34815155708473844
+   }
+  },
+  {
+   "block": 12,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 13,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.006111840673466108,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.006294907593373054,
+   "proxy_rel_B": 0.0344809018266787,
+   "proxy_rel_A": 0.0036856431680413683,
+   "E_plain": 0.03631126083936673
+  },
+  {
+   "block": 13,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.020288037852864715,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.02059344193882045,
+   "proxy_rel_B": 0.029906207591196925,
+   "proxy_rel_A": 0.010919446287628486,
+   "E_plain": 0.03827374534311026
+  },
+  {
+   "block": 13,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.09148386633331951,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.0917357138536188
+  },
+  {
+   "block": 13,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.04298010786382105,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 13,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5121647148320316,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 13,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5016939880262618,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 13,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.05554157772072548,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.3630992619331055,
+    "0.5": 0.3626496124231391,
+    "1.0": 0.3620702932601041
+   }
+  },
+  {
+   "block": 13,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 14,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.00585095144148556,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.006356065632810138,
+   "proxy_rel_B": 0.03909373851836444,
+   "proxy_rel_A": 0.003627995929531489,
+   "E_plain": 0.0427127991256884
+  },
+  {
+   "block": 14,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.017058075148807115,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.017780456599588136,
+   "proxy_rel_B": 0.03182009645649289,
+   "proxy_rel_A": 0.009156036146879308,
+   "E_plain": 0.038171219595513145
+  },
+  {
+   "block": 14,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.10807977819840082,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.09462126657362147
+  },
+  {
+   "block": 14,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.04762109141384664,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 14,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.474871824300173,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 14,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.47220295023982445,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 14,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.05041592165437584,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.37038294688200235,
+    "0.5": 0.36944767759740316,
+    "1.0": 0.37042222573336314
+   }
+  },
+  {
+   "block": 14,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 15,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.004086578808903385,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.004695868783778948,
+   "proxy_rel_B": 0.039398262180029155,
+   "proxy_rel_A": 0.0027648002459723766,
+   "E_plain": 0.03943524689630801
+  },
+  {
+   "block": 15,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.009817884124801403,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.010208399399446287,
+   "proxy_rel_B": 0.03243236777613937,
+   "proxy_rel_A": 0.005107646150002481,
+   "E_plain": 0.048518815754316914
+  },
+  {
+   "block": 15,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.16563227981668505,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.21092356282161184
+  },
+  {
+   "block": 15,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.027710374018705977,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 15,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.49556504662424566,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 15,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.47474208437405147,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 15,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.04634320641224635,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.38777893768680727,
+    "0.5": 0.3857550111499588,
+    "1.0": 0.3862799218983888
+   }
+  },
+  {
+   "block": 15,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 16,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.004756860350060191,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.005099748141147795,
+   "proxy_rel_B": 0.03844459214693495,
+   "proxy_rel_A": 0.003124051527398773,
+   "E_plain": 0.04311801706973016
+  },
+  {
+   "block": 16,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.018994446510984673,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.01919459144164036,
+   "proxy_rel_B": 0.035200664953477304,
+   "proxy_rel_A": 0.0106161811759758,
+   "E_plain": 0.046775306149786325
+  },
+  {
+   "block": 16,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.10173485378674926,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.16877711506638593
+  },
+  {
+   "block": 16,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.03087300569686516,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 16,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.41193707164752325,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 16,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.45539998681279187,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 16,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.03425959707959211,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.40126071914673034,
+    "0.5": 0.39917398625675915,
+    "1.0": 0.4018046350919402
+   }
+  },
+  {
+   "block": 16,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 17,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.004890096784186541,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.005091700184860403,
+   "proxy_rel_B": 0.046153522025328235,
+   "proxy_rel_A": 0.0028429487796741183,
+   "E_plain": 0.039662389391110026
+  },
+  {
+   "block": 17,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.020962947296629512,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.021159634808379596,
+   "proxy_rel_B": 0.03484570621725871,
+   "proxy_rel_A": 0.0109707592025045,
+   "E_plain": 0.036759810346224456
+  },
+  {
+   "block": 17,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.11152724013849005,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.18778253281239074
+  },
+  {
+   "block": 17,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.04308163371995791,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 17,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5010604599518227,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 17,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.40528270501351005,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 17,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.04000808885497373,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.5,
+   "dose_kl": {
+    "0.0": 0.4235176517262609,
+    "0.5": 0.4219253383447974,
+    "1.0": 0.42204616268544193
+   }
+  },
+  {
+   "block": 17,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 18,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.0037983675734136286,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.003937793294593426,
+   "proxy_rel_B": 0.04149856604405207,
+   "proxy_rel_A": 0.0022403943634699327,
+   "E_plain": 0.03799398452278069
+  },
+  {
+   "block": 18,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.01987420435887285,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.020259481789899274,
+   "proxy_rel_B": 0.03647340577022401,
+   "proxy_rel_A": 0.010668481255120878,
+   "E_plain": 0.048866524157798866
+  },
+  {
+   "block": 18,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.13964492183115135,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.20667625156365702
+  },
+  {
+   "block": 18,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.021651958820418166,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 18,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5188504044467255,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 18,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.44148429232491776,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 18,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.043301894943103325,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.44320056557256926,
+    "0.5": 0.4436762430406809,
+    "1.0": 0.4426160284321021
+   }
+  },
+  {
+   "block": 18,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 19,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.004078536839074931,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.004145610626634011,
+   "proxy_rel_B": 0.041842303840425775,
+   "proxy_rel_A": 0.0022516247564651174,
+   "E_plain": 0.04560992903823785
+  },
+  {
+   "block": 19,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.02202126329079697,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.022239777405432214,
+   "proxy_rel_B": 0.0348659160454501,
+   "proxy_rel_A": 0.011006744549278403,
+   "E_plain": 0.04750576381020165
+  },
+  {
+   "block": 19,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.16265220125709376,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.19427510863189912
+  },
+  {
+   "block": 19,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.040578589653190264,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 19,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4989381024906772,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 19,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.49000312280899605,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 19,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.041607966402168545,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.0,
+   "dose_kl": {
+    "0.0": 0.47328894887956174,
+    "0.5": 0.47344499867087464,
+    "1.0": 0.4735162952318266
+   }
+  },
+  {
+   "block": 19,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 20,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.0033284828748116405,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.0033652345012168392,
+   "proxy_rel_B": 0.0434826447791726,
+   "proxy_rel_A": 0.0018757217663598602,
+   "E_plain": 0.05310190966173755
+  },
+  {
+   "block": 20,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.012064569379909035,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.012534564576919049,
+   "proxy_rel_B": 0.034962967784444535,
+   "proxy_rel_A": 0.006378300743077263,
+   "E_plain": 0.06321530103833015
+  },
+  {
+   "block": 20,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.14289054599888712,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.2040043142821983
+  },
+  {
+   "block": 20,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.041922303952568594,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 20,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5225514901267623,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 20,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.43293213598378255,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 20,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.041703171369192917,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.4976330374080824,
+    "0.5": 0.49822180910859615,
+    "1.0": 0.49627421448513687
+   }
+  },
+  {
+   "block": 20,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 21,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.0050439264327708675,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.005395415214981546,
+   "proxy_rel_B": 0.04684634836265073,
+   "proxy_rel_A": 0.0030002216449648744,
+   "E_plain": 0.07400907645877385
+  },
+  {
+   "block": 21,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.02910812679772756,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.029906276514784717,
+   "proxy_rel_B": 0.03984485102991882,
+   "proxy_rel_A": 0.015054111986690783,
+   "E_plain": 0.07851011821017734
+  },
+  {
+   "block": 21,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.1658405595017052,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.2283196998133399
+  },
+  {
+   "block": 21,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.03359952333232445,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 21,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5543945631121506,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 21,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.45483853967310206,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 21,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.038634637301121745,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 0.0,
+   "dose_kl": {
+    "0.0": 0.5182636915982783,
+    "0.5": 0.5209077914248006,
+    "1.0": 0.5196559452844376
+   }
+  },
+  {
+   "block": 21,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 22,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.00676347510341165,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.007121254098120723,
+   "proxy_rel_B": 0.047683457902115596,
+   "proxy_rel_A": 0.0036814413090639035,
+   "E_plain": 0.06667333797957468
+  },
+  {
+   "block": 22,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.024415743782682513,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.0247327784584974,
+   "proxy_rel_B": 0.0366781641691167,
+   "proxy_rel_A": 0.011586223587314171,
+   "E_plain": 0.07514781134850088
+  },
+  {
+   "block": 22,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.1502081424785522,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.22302500825492658
+  },
+  {
+   "block": 22,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.03327928487398371,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 22,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.576061022491701,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 22,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.4656400087221893,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 22,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.03758819482481678,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.5474153127034214,
+    "0.5": 0.548428662781193,
+    "1.0": 0.5460179785201476
+   }
+  },
+  {
+   "block": 22,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 23,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.003212074194838847,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.003378711815386286,
+   "proxy_rel_B": 0.03944612949504604,
+   "proxy_rel_A": 0.0017993138717308664,
+   "E_plain": 0.04873569786987346
+  },
+  {
+   "block": 23,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.029644488162283104,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.029856339371724036,
+   "proxy_rel_B": 0.033987486900784146,
+   "proxy_rel_A": 0.013256806596163764,
+   "E_plain": 0.06593856237555748
+  },
+  {
+   "block": 23,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.20535340100472277,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.28911168250728614
+  },
+  {
+   "block": 23,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.0425379499102121,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 23,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5903965294219843,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 23,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.46681180484023943,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 23,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.04013498331892662,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.5721641176742303,
+    "0.5": 0.571806468401185,
+    "1.0": 0.5711237013233763
+   }
+  },
+  {
+   "block": 23,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 24,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.0045924913948200505,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.005473292849639807,
+   "proxy_rel_B": 0.04364153053548599,
+   "proxy_rel_A": 0.003363053135625482,
+   "E_plain": 0.04478769288474786
+  },
+  {
+   "block": 24,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.02158212275984347,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.022028851124202685,
+   "proxy_rel_B": 0.030164178211189288,
+   "proxy_rel_A": 0.011886832204421688,
+   "E_plain": 0.05739049728399852
+  },
+  {
+   "block": 24,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.1715707573207431,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.25650601609226914
+  },
+  {
+   "block": 24,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.024551625529530805,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 24,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.6112726201939271,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 24,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5439951510244041,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 24,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.036399908769306086,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.6036351359197312,
+    "0.5": 0.603088230524536,
+    "1.0": 0.6010089209820517
+   }
+  },
+  {
+   "block": 24,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 25,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.00458113551114096,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.005405709643836231,
+   "proxy_rel_B": 0.04813779232449617,
+   "proxy_rel_A": 0.003310189793049153,
+   "E_plain": 0.045198443206924746
+  },
+  {
+   "block": 25,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.022312497100795674,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.022686781923873123,
+   "proxy_rel_B": 0.02970960616850386,
+   "proxy_rel_A": 0.01264488312549409,
+   "E_plain": 0.05769247112138369
+  },
+  {
+   "block": 25,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.2041671258828141,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.26507902234183417
+  },
+  {
+   "block": 25,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.030065356398202035,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 25,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5860883677117843,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 25,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5285215112519712,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 25,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.04034348591891761,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.638100563039723,
+    "0.5": 0.638683823299484,
+    "1.0": 0.6377532174766891
+   }
+  },
+  {
+   "block": 25,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 26,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.006051442844049499,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.006234393474443225,
+   "proxy_rel_B": 0.05067026194152933,
+   "proxy_rel_A": 0.00316651794785918,
+   "E_plain": 0.08011581338796275
+  },
+  {
+   "block": 26,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.027592869604405088,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.02798496029563787,
+   "proxy_rel_B": 0.03331151237008165,
+   "proxy_rel_A": 0.015725566451490473,
+   "E_plain": 0.06216038463657622
+  },
+  {
+   "block": 26,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.15180921839349157,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.21340535487270318
+  },
+  {
+   "block": 26,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.029952509495394592,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 26,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.6371517637510236,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 26,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.5955547320302842,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 26,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.036633237627082225,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.6913933683907221,
+    "0.5": 0.6920863081858926,
+    "1.0": 0.6902288599844866
+   }
+  },
+  {
+   "block": 26,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 24064,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 24064
+   }
+  },
+  {
+   "block": 27,
+   "type": "q",
+   "compressor": "products",
+   "n": 2048,
+   "m": 1024,
+   "E_fit": 0.0038744785364194984,
+   "bits": {
+    "code": 2069760,
+    "coded_weights": 2097152,
+    "row_scales": 38144,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 2107968
+   },
+   "bpw_total": 1.005157470703125,
+   "bpw_code": 0.9869384765625,
+   "rank": 336,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.0041981868227285776,
+   "proxy_rel_B": 0.03862127043139848,
+   "proxy_rel_A": 0.0019318578487702253,
+   "E_plain": 0.046330910810443
+  },
+  {
+   "block": 27,
+   "type": "k",
+   "compressor": "products",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.022593458769071456,
+   "bits": {
+    "code": 986880,
+    "coded_weights": 1048576,
+    "row_scales": 20224,
+    "centroids": 64,
+    "tail": 0,
+    "scales": 0,
+    "total": 1007168
+   },
+   "bpw_total": 0.96051025390625,
+   "bpw_code": 0.941162109375,
+   "rank": 240,
+   "padded_cols": 8,
+   "E_fit_before_row_refit": 0.02279016347576704,
+   "proxy_rel_B": 0.04130969789977905,
+   "proxy_rel_A": 0.007737097700146703,
+   "E_plain": 0.035331642383158605
+  },
+  {
+   "block": 27,
+   "type": "v",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 1024,
+   "E_fit": 0.19092057156041764,
+   "bits": {
+    "code": 990720,
+    "coded_weights": 1048576,
+    "row_scales": 7680,
+    "centroids": 32,
+    "tail": 1024,
+    "scales": 0,
+    "total": 999456
+   },
+   "bpw_total": 0.953155517578125,
+   "bpw_code": 0.94482421875,
+   "kept_channels": 480,
+   "E_plain": 0.24475382232294324
+  },
+  {
+   "block": 27,
+   "type": "o",
+   "compressor": "value-channels",
+   "n": 1024,
+   "m": 2048,
+   "E_fit": 0.047780189981179576,
+   "bits": {
+    "code": 1966080,
+    "coded_weights": 2097152,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 15360,
+    "total": 1997856
+   },
+   "bpw_total": 0.9526519775390625,
+   "bpw_code": 0.9375,
+   "kept_channels": 480
+  },
+  {
+   "block": 27,
+   "type": "gate",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.7867800048398802,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 27,
+   "type": "up",
+   "compressor": "whole-neurons",
+   "n": 3072,
+   "m": 1024,
+   "E_fit": 0.6442670389811914,
+   "bits": {
+    "code": 3021696,
+    "coded_weights": 3145728,
+    "row_scales": 23424,
+    "centroids": 32,
+    "tail": 0,
+    "scales": 0,
+    "total": 3045152
+   },
+   "bpw_total": 0.9680277506510416,
+   "bpw_code": 0.9605712890625,
+   "rank": 0,
+   "kept_neurons": 1464
+  },
+  {
+   "block": 27,
+   "type": "down",
+   "compressor": "whole-neurons",
+   "n": 1024,
+   "m": 3072,
+   "E_fit": 0.007286199194339742,
+   "bits": {
+    "code": 2998272,
+    "coded_weights": 3145728,
+    "row_scales": 16384,
+    "centroids": 32,
+    "tail": 17568,
+    "scales": 0,
+    "total": 3032256
+   },
+   "bpw_total": 0.96392822265625,
+   "bpw_code": 0.953125,
+   "rank": 0,
+   "kept_neurons": 1464,
+   "dose": 1.0,
+   "dose_kl": {
+    "0.0": 0.7813619938208589,
+    "0.5": 0.7829610026729963,
+    "1.0": 0.7757454102861967
+   }
+  },
+  {
+   "block": 27,
+   "type": "first",
+   "compressor": "stored vectors",
+   "n": 0,
+   "m": 0,
+   "first_position_bits": 40448,
+   "bits": {
+    "code": 0,
+    "coded_weights": 0,
+    "row_scales": 0,
+    "centroids": 0,
+    "tail": 0,
+    "scales": 0,
+    "total": 40448
+   }
+  }
+ ]
+}

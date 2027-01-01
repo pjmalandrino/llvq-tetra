@@ -1,0 +1,10 @@
+1d0ed6019fdc5f2b39f75b82a1ebf4a49a53a6b3b7f1eef9f0ded934f5751264  LINES-MENU.md
+60e2841b529c8bcc9e5d8b6b74cc1bfa9e1821d701addc4a833e24fcfc4bb3a1  S3MENU.json
+c0ab3b38352945ebddcff8db77da81b89cc36e52ce463fd12bdeafa3cacbe1d5  menu-launch.out
+92c7f7635d4eab7ad5254a43078bb22a594811e39ff8070367a097be0129ad11  read_arm.py
+d2a3bcefed6aa98f9b0e140d2d639d302edf60d59af59d654d1d0ba744aacafa  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/SEAL.sha256
+cff4895fb33ee83e11947ac3bfbc080e62b6e9793f0deae622c1c5f817fa39ae  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/run_arm.sh
+8fd35295520480b6fb84d40f54ead350f5c94b0e4abb0aca70c93cdf3534061b  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/lock.sh
+483f7102fa66de12a5ba2bce58b72e59b6da524ff68b2d2cda07fd95f687b769  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/recipe_alloc.py
+271312dccf948b675995eb42fc78d77af9c5302c132d53cdb9ddca82d67493ad  /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval_lots.py
+sealed 2027-01-01 02:54:57

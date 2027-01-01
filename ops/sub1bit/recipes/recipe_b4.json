@@ -1,0 +1,45 @@
+{
+ "name": "recipe_b4",
+ "note": "recipe_small with 224 steps a block, the block budget of B4 and MG4. The float argv follows global_float_new.py as of 17:15, run on 2 blocks only; it wants block.script recode_dump.py.",
+ "model": "Qwen/Qwen3-0.6B-Base",
+ "seed": 0,
+ "device": "mps",
+ "threads": 4,
+ "spec": "*=lr:1.0:mq:tetrak10:44",
+ "spec_blocks": null,
+ "eval_windows": 20,
+ "block": {
+  "script": "metric_ls.py",
+  "switches": ["--metric", "--ls-down", "--dose"],
+  "calib": 64,
+  "holdout": 4,
+  "steps0": 32,
+  "steps": 48,
+  "firsts": 2048,
+  "firsts_batch": 64,
+  "firsts_weight": 1.0,
+  "loss_windows": 2
+ },
+ "global": {
+  "switches": [],
+  "windows": 512,
+  "holdout": 16,
+  "steps": 512,
+  "log_every": 64
+ },
+ "float": {
+  "enabled": false,
+  "train": ["global_float_new.py", "--mode", "train", "--arm", "floatA", "--steps", "512", "--factors", "{block}/factors", "--recon", "{prev}", "--save-recon", "--cache", "{cache}", "--device", "{device}", "--seed", "{seed}", "--threads", "{threads}", "--eval-windows", "{eval_windows}", "--eval-split", "validation", "--windows", "512", "--holdout", "16"],
+  "recode": ["global_float_new.py", "--mode", "recode", "--prepared", "{float_train}", "--hess-windows", "16", "--factors", "{block}/factors", "--recon", "{prev}", "--save-recon", "--cache", "{cache}", "--device", "{device}", "--seed", "{seed}", "--threads", "{threads}", "--eval-windows", "{eval_windows}", "--eval-split", "validation", "--windows", "512", "--holdout", "16"],
+  "check_train": [],
+  "check_recode": ["--hess-windows", "2"]
+ },
+ "global2": {
+  "enabled": false,
+  "switches": [],
+  "windows": 2048,
+  "holdout": 16,
+  "steps": 2048,
+  "log_every": 128
+ }
+}

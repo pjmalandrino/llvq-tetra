@@ -1,0 +1,29 @@
+Thu Dec 31 07:51:42 CET 2026
+ 7:51  up 42 days,  1:13, 1 user, load averages: 2.49 2.51 2.28
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 944.31it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3521.17it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   38] one node x 4 windows, 7 columns: 10.5 s, again 10.9 s
+[   38] noise quadruplet q17s, node 1, FIT windows (1e-3 nat) ['E', 'RR', 'PR', 'RP', 'PP', 'SS', 'MM'] [[-9.829, -0.113, -4.063, 2.945, -1.061, -4.479, -1.457], [-2.525, -3.448, -3.008, -11.058, -5.139, -10.91, -11.247], [-9.449, -3.883, 1.873, -2.255, 2.115, -1.042, -1.038], [5.265, 1.015, -6.879, -4.452, -6.468, -8.727, -1.611]]
+[   80] bilinear identity PP - PR - RP + RR = <r_P - r_R, A J_F (d_P - d_R)>
+[   95] q17h, MM by pairs, mean of 4 nodes (1e-3) [0.392, -7.297, 8.418, 4.379] frozen.py's stencil h = .2 [0.487, -7.5, 8.4, 4.51]
+[  105] gate ok   E, RR, PP against P/log/swap-gate.log, nat (limit 1e-5) 4.49e-07
+[  105] gate FAIL halving eta, any column over rms E (limit .10) 1.44e-01
+[  105] gate ok   backward against forward transport, real (limit .02) 1.58e-03
+[  105] gate ok   backward against forward transport, predicted (limit .02) 8.30e-05
+[  105] gate ok   backward against forward transport, map (limit .02) 5.84e-03
+[  105] gate ok   bilinear identity, over rms RR (limit .001) 1.83e-07
+[  105] gate ok   MM against the map's DIRECT of q17h, over rms (limit .15, two different steps) 3.35e-02
+[  105] gate ok   E and RR of q15s, node 0, 4 pairs x 4 windows, against P/one.npz, over rms (limit 0.001) 0.00e+00
+[  105] gate ok   E and RR of q11s, node 3, 4 pairs x 4 windows, against P/one.npz, over rms (limit 0.001) 0.00e+00
+[  105] GATE FAIL ['halving eta, any column over rms E (limit .10)'] peak GB 10.3
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/S4/swap4.py", line 129, in <module>
+    if __name__ == "__main__": main(sys.argv[1])
+                               ^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/S4/swap4.py", line 124, in main
+    bad = gate(A, windows("FIT", 4), XN, one=one); say("GATE", "FAIL" if bad else "PASS", bad, "peak GB", round(torch.mps.driver_allocated_memory() / 2 ** 30, 1)); assert not bad; (OUT / "swap4.pass").write_text(sha(S4 / "swap4.py")); return
+                                                                                                                                                                    ^^^^^^^^^^^^^^
+AssertionError
+rc=1 Thu Dec 31 07:53:31 CET 2026

@@ -1,0 +1,4 @@
+20 random nets. relative distance to the direct term R E'(x) x_other (computed apart):
+  Z - Z_T: max 6.9e-16
+  Z - Z_P: median 0.33, min 0.17, max 1.31
+  |direct| / |Z|: median 0.73

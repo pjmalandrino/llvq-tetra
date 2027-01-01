@@ -1,0 +1,3 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 810.60it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   224] 0 KL {'LL': 2.084, 'LH': 0.957, 'O2': 11.049, 'FF': 5.937, 'FL': 10.378, 'FR': 2.197} quad {'LL': 1.707, 'LH': 0.701, 'O2': 47.111, 'FF': 4.921, 'FL': 12.291, 'FR': 1.696} gram joint 106.489 diag 63.185 diag KL 1.145

@@ -1,0 +1,25 @@
+J 1.026 C 0.519 Var 0.961 entropy 4.380
+all N {'m': 300, 'r': 64, 'ra': 64} S 0.004 S-/S 1.29 PR 0.60 sumL/S 0.001 max s 0.002
+    raw: Z 0.004 k 0.984 lam 0.004 Z/lam 0.90 L/Z 0.00 | neg: Z 0.006 k 1.495 lam 0.013 Z/lam 0.45 L/Z 0.01 | rep: Z 0.003 k 0.882 lam 0.003 Z/lam 0.99 L/Z 0.00 | sat 0.005(0.000) sat/Seven 1.072 F/S 0.998 Z/lam 0.52
+all N {'m': 230, 'r': 48, 'ra': 48} S 0.014 S-/S 1.53 PR 0.60 sumL/S 0.005 max s 0.008
+    raw: Z 0.014 k 0.998 lam 0.017 Z/lam 0.79 L/Z 0.01 | neg: Z 0.031 k 2.266 lam 0.064 Z/lam 0.49 L/Z 0.06 | rep: Z 0.011 k 0.792 lam 0.015 Z/lam 0.73 L/Z 0.01 | sat 0.022(0.002) sat/Seven 1.245 F/S 0.992 Z/lam 0.48
+all N {'m': 170, 'r': 36, 'ra': 40} S 0.024 S-/S 1.78 PR 0.62 sumL/S 0.010 max s 0.013
+    raw: Z 0.024 k 1.003 lam 0.035 Z/lam 0.69 L/Z 0.02 | neg: Z 0.080 k 3.332 lam 0.156 Z/lam 0.51 L/Z 0.14 | rep: Z 0.020 k 0.823 lam 0.030 Z/lam 0.67 L/Z 0.02 | sat 0.041(0.005) sat/Seven 1.215 F/S 0.984 Z/lam 0.54
+all N {'m': 110, 'r': 26, 'ra': 32} S 0.044 S-/S 1.75 PR 0.64 sumL/S 0.013 max s 0.021
+    raw: Z 0.045 k 1.023 lam 0.064 Z/lam 0.70 L/Z 0.04 | neg: Z 0.177 k 4.050 lam 0.300 Z/lam 0.59 L/Z 0.24 | rep: Z 0.036 k 0.823 lam 0.051 Z/lam 0.70 L/Z 0.03 | sat 0.074(0.011) sat/Seven 1.243 F/S 0.971 Z/lam 0.60
+all P {'m': 300, 'r': 64, 'ra': 64} S 0.006 S-/S 1.44 PR 0.58 sumL/S 0.002 max s 0.003
+    raw: Z 0.006 k 0.967 lam 0.008 Z/lam 0.80 L/Z 0.00 | neg: Z 0.016 k 2.539 lam 0.048 Z/lam 0.33 L/Z 0.07 | rep: Z 0.005 k 0.817 lam 0.006 Z/lam 0.87 L/Z 0.00 | sat 0.009(0.001) sat/Seven 1.136 F/S 0.996 Z/lam 0.43
+all P {'m': 230, 'r': 48, 'ra': 48} S 0.019 S-/S 1.74 PR 0.62 sumL/S 0.005 max s 0.008
+    raw: Z 0.018 k 0.947 lam 0.023 Z/lam 0.76 L/Z 0.01 | neg: Z 0.092 k 4.980 lam 0.229 Z/lam 0.40 L/Z 0.27 | rep: Z 0.013 k 0.719 lam 0.018 Z/lam 0.73 L/Z 0.01 | sat 0.027(0.002) sat/Seven 1.079 F/S 0.988 Z/lam 0.46
+all P {'m': 170, 'r': 36, 'ra': 40} S 0.033 S-/S 2.04 PR 0.64 sumL/S 0.012 max s 0.014
+    raw: Z 0.031 k 0.951 lam 0.044 Z/lam 0.70 L/Z 0.03 | neg: Z 0.199 k 6.106 lam 0.427 Z/lam 0.47 L/Z 0.44 | rep: Z 0.023 k 0.708 lam 0.034 Z/lam 0.68 L/Z 0.02 | sat 0.085(0.018) sat/Seven 1.708 F/S 0.976 Z/lam 0.46
+all P {'m': 110, 'r': 26, 'ra': 32} S 0.057 S-/S 2.07 PR 0.66 sumL/S 0.020 max s 0.028
+    raw: Z 0.056 k 0.982 lam 0.073 Z/lam 0.77 L/Z 0.04 | neg: Z 0.306 k 5.335 lam 0.583 Z/lam 0.52 L/Z 0.54 | rep: Z 0.039 k 0.687 lam 0.055 Z/lam 0.71 L/Z 0.04 | sat 0.166(0.023) sat/Seven 1.883 F/S 0.958 Z/lam 0.52
+mlp N {'m': 300, 'r': 64, 'ra': 64} S 0.002 S-/S 0.99 PR 0.56 sumL/S 0.001 max s 0.001
+    raw: Z 0.002 k 0.998 lam 0.003 Z/lam 0.60 L/Z 0.00 | neg: Z 0.002 k 1.030 lam 0.003 Z/lam 0.63 L/Z 0.00 | rep: Z 0.002 k 0.895 lam 0.003 Z/lam 0.53 L/Z 0.00 | sat 0.002(0.000) sat/Seven 1.008 F/S 0.999 Z/lam 0.62
+mlp N {'m': 230, 'r': 48, 'ra': 48} S 0.005 S-/S 0.96 PR 0.57 sumL/S 0.004 max s 0.004
+    raw: Z 0.005 k 1.012 lam 0.009 Z/lam 0.54 L/Z 0.01 | neg: Z 0.005 k 1.042 lam 0.006 Z/lam 0.76 L/Z 0.00 | rep: Z 0.004 k 0.891 lam 0.008 Z/lam 0.51 L/Z 0.01 | sat 0.005(0.000) sat/Seven 1.019 F/S 0.998 Z/lam 0.69
+mlp N {'m': 170, 'r': 36, 'ra': 40} S 0.009 S-/S 0.94 PR 0.59 sumL/S 0.008 max s 0.007
+    raw: Z 0.009 k 1.021 lam 0.018 Z/lam 0.53 L/Z 0.02 | neg: Z 0.010 k 1.064 lam 0.013 Z/lam 0.75 L/Z 0.01 | rep: Z 0.008 k 0.902 lam 0.017 Z/lam 0.48 L/Z 0.02 | sat 0.009(0.000) sat/Seven 1.036 F/S 0.996 Z/lam 0.58
+mlp N {'m': 110, 'r': 26, 'ra': 32} S 0.020 S-/S 0.87 PR 0.60 sumL/S 0.015 max s 0.016
+    raw: Z 0.021 k 1.045 lam 0.040 Z/lam 0.54 L/Z 0.03 | neg: Z 0.022 k 1.056 lam 0.023 Z/lam 0.94 L/Z 0.01 | rep: Z 0.019 k 0.912 lam 0.039 Z/lam 0.48 L/Z 0.04 | sat 0.019(0.000) sat/Seven 1.011 F/S 0.991 Z/lam 0.69

@@ -1,0 +1,38 @@
+V0 windows 16. REAL against L/solo.npz, worst window 2.3e-07 nat; REAL - solo.npz L1: 2.3e-07; group 1 fixed, rest live - REAL: 0.0e+00; group 5 alone, fixed - solo.npz Ls: 8.4e-09; group 36 alone, fixed - solo.npz Ls: 2.7e-09: HOLDS
+window |      REAL        FS  FS_early   FS_late   FS_attn    FS_mlp | sum solo  gap REAL    gap FS  FS - REAL
+     0 |    2.1536    6.6029    2.8899    5.1864    4.0067    4.4102 |   1.7409   +0.4126   +4.8619    +4.4493
+     1 |    2.1687    5.5929    2.8192    4.5826    3.5407    4.3641 |   2.1375   +0.0311   +3.4554    +3.4243
+     2 |    2.4507    7.5186    3.4825    5.9455    4.4179    5.0103 |   2.0768   +0.3739   +5.4418    +5.0679
+     3 |    2.5838    8.2059    3.7785    6.2936    5.3572    5.1851 |   1.4562   +1.1276   +6.7497    +5.6221
+     4 |    2.3198    6.1892    3.1018    5.0712    3.9509    4.5844 |   1.6445   +0.6753   +4.5447    +3.8694
+     5 |    3.0323    8.7401    3.9880    7.1072    5.0989    7.0013 |   2.7899   +0.2425   +5.9502    +5.7078
+     6 |    2.9790    8.7407    3.9792    7.1786    5.4388    6.1206 |   2.3019   +0.6772   +6.4388    +5.7617
+     7 |    2.1989    5.9797    3.0312    4.9546    3.9678    4.4109 |   1.6955   +0.5034   +4.2842    +3.7808
+     8 |    2.9915    8.7200    4.1268    7.1471    5.0293    6.6699 |   2.0590   +0.9324   +6.6610    +5.7285
+     9 |    2.8420    7.8451    3.7201    6.5147    4.9029    5.6708 |   2.2858   +0.5561   +5.5592    +5.0031
+    10 |    2.7274    7.1649    3.7173    5.7630    4.5871    5.5365 |   2.7180   +0.0094   +4.4469    +4.4376
+    11 |    2.5787    6.3869    3.2790    5.4049    4.3013    4.7269 |   2.0156   +0.5631   +4.3713    +3.8082
+    12 |    2.7182    7.3423    3.6035    6.0898    4.6533    5.4664 |   2.0602   +0.6580   +5.2821    +4.6241
+    13 |    2.2817    6.9077    3.2723    5.6356    4.3019    4.8297 |   2.1957   +0.0860   +4.7120    +4.6260
+    14 |    2.4164    6.8035    3.1810    5.3396    4.0623    4.6808 |   2.7624   -0.3460   +4.0412    +4.3872
+    15 |    2.4485    7.2419    3.2320    5.8846    4.1924    5.2945 |   2.1142   +0.3344   +5.1277    +4.7934
+means over windows, nat
+  sum of the solo losses +2.1284 [+1.9460, +2.3215]
+  L_REAL     +2.5557 [+2.4170, +2.7003]   gap to the solo sum +0.4273 [+0.2532, +0.5982]   top-1 agreement 0.3035   cross-entropy 5.3194
+  L_FS       +7.2489 [+6.7884, +7.7336]   gap to the solo sum +5.1205 [+4.6847, +5.5878]   top-1 agreement 0.1155   cross-entropy 9.9784
+  L_FS_early +3.4501 [+3.2586, +3.6464]   gap to the solo sum +1.3218 [+1.1021, +1.5437]   top-1 agreement 0.2234   cross-entropy 6.1975
+  L_FS_late  +5.8812 [+5.5126, +6.2774]   gap to the solo sum +3.7528 [+3.3915, +4.1260]   top-1 agreement 0.1631   cross-entropy 8.6140
+  L_FS_attn  +4.4881 [+4.2347, +4.7563]   gap to the solo sum +2.3597 [+2.0785, +2.6686]   top-1 agreement 0.1912   cross-entropy 7.2112
+  L_FS_mlp   +5.2476 [+4.8933, +5.6456]   gap to the solo sum +3.1193 [+2.7932, +3.4610]   top-1 agreement 0.1816   cross-entropy 7.9886
+F1 L_FS - L_REAL +4.6932 [+4.3421, +5.0618] nat, positive on 16 of 16 windows, leaving one window out +4.6220 to +4.7778; L_FS / L_REAL +2.8364 [+2.7468, +2.9292]: HOLDS
+   where it sits by position: positive at 0.993 of 4096 positions; the 40 largest and 40 smallest differences carry +0.1973 and -0.0043 nat of the mean
+F2 gap of the fixed-source model +5.1205 [+4.6847, +5.5878] nat, of the real one +0.4273 [+0.2532, +0.5982]: HOLDS
+   gap FS / gap REAL +11.9832 [+9.0556, +19.3442]
+   role of the response in the real gap: COUNTERBALANCES
+F3 where it sits (reported, no verdict): L of the variant minus L_REAL, nat
+   FS_early +0.8945 [+0.8236, +0.9724], positive on 16 of 16
+   FS_late  +3.3255 [+3.0764, +3.5910], positive on 16 of 16
+   FS_attn  +1.9324 [+1.7907, +2.1005], positive on 16 of 16
+   FS_mlp   +2.6919 [+2.4590, +2.9575], positive on 16 of 16
+   FS_early minus FS_late -2.4310 [-2.6442, -2.2309];  FS minus the sum of the two +0.4733 [+0.3942, +0.5543]
+   FS_attn minus FS_mlp -0.7596 [-0.9994, -0.5378];  FS minus the sum of the two +0.0689 [-0.0468, +0.1892]

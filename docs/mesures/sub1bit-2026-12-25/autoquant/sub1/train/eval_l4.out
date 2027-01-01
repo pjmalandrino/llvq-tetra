@@ -1,0 +1,8 @@
+2026-12-31 09:53:42 load 1.96
+2026-12-31 09:53:42 waiting on PID 77384
+2026-12-31 10:19:05 waiting on PID 78595
+2026-12-31 10:20:27 waiting on PID 82038
+2026-12-31 10:30:50 lock taken by 78989
+2026-12-31 10:30:50 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval_lots.py --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval-l4 HANDL4_s0=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0/blocks@/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0/blocks/log.txt HANDL4_s0_g2048=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0/global@/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0/global.gate.log S2L4_s0=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0-alloc-s2/blocks@/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0-alloc-s2/blocks/log.txt S2L4_s0_g2048=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0-alloc-s2/global@/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/card/sub1bit-stacked-channels-l4x1-c128-s0-alloc-s2/global.gate.log
+2026-12-31 10:37:36 END rc=0 wall 406 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/train/eval-l4/eval-103050.log
+2026-12-31 10:37:36 lock released after 406 s

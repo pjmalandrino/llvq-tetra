@@ -1,0 +1,96 @@
+[    2] losses 2 s
+[    9] node checks 9 s
+[   10] norms 10 s
+[   13] solo paths 13 s
+[   13] gate ok   explicit group against the lab's forward, relative, worst of 111 5.61e-07 (tolerance 1e-04)
+[   13] gate ok   L(1) against curv.stream, over the gap 4.61e-07 (tolerance 1e-03)
+[   13] gate ok   L(0), 55 times, over the gap 0.00e+00 (tolerance 5e-03)
+[   13] gate ok   forward recursion against adjoint, D and K types, over the gap 8.44e-08 (tolerance 5e-03)
+[   13] gate ok   fast pass against the channel pass, all terms and sites, over the gap 1.84e-06 (tolerance 5e-03)
+[   13] gate ok   dL/dt from the tangent against the first difference of L, relative 2.71e-06 (tolerance 2e-02)
+[   13] gate ok   K_head formula against the second difference of the last norm alone, over the gap 5.24e-04 (tolerance 5e-02)
+[   13] gate ok   K against FIXED of frozen.py (variant T on 55 gates), over the gap 1.06e-02 (tolerance 1e-01)
+[   13] gate ok   D against DIRECT of frozen.py, over the gap 1.06e-02 (tolerance 1e-01)
+[   13] gate ok   K_norm against FULL minus norms linearised, over the gap 2.42e-02 (tolerance 1e-01)
+[   13] gate ok   solo path of group 5: closure against its true loss, 5 points, over the gap 1.34e-07 (tolerance 1e-02)
+[   13] gate ok   solo path of group 21: closure against its true loss, 5 points, over the gap 1.89e-07 (tolerance 1e-02)
+[   14] diag node 0.987 s
+[   14] path loss 0.107 s
+[   15] solo path from 1, a node 0.510 s
+[   15] solo path from 1, a node, lite 0.320 s
+[   15] solo path from 28, a node 0.261 s
+[   15] solo path from 28, a node, lite 0.156 s
+[   15] solo path from 50, a node 0.043 s
+[   15] solo path from 50, a node, lite 0.027 s
+[   15] MPS memory, GB n/a
+[   17] solo window 0 2 s, points  error estimate 
+[   19] solo window 1 4 s, points  error estimate 
+[   21] solo window 2 6 s, points  error estimate 
+[   21] DONE solo
+[   37] diag window 0 15 s, points 17 error estimate 2.2040059851173577e-06
+[   52] diag window 1 31 s, points 17 error estimate 4.98354230179382e-06
+[   67] diag window 2 46 s, points 17 error estimate 7.461446026946553e-07
+[   67] DONE diag
+[   83] step window 0 16 s, points 33 error estimate 
+[   99] step window 1 31 s, points 33 error estimate 
+[   99] DONE step
+[  151] axes window 0 52 s, points 275 error estimate 1.1510894461341566e-05
+[  203] axes window 1 104 s, points 275 error estimate 1.3411198619159015e-05
+[  255] axes window 2 156 s, points 275 error estimate 2.922020901664068e-06
+[  255] DONE axes
+[  290] axlite window 0 36 s, points 275 error estimate 9.705900022941855e-06
+[  326] axlite window 1 71 s, points 275 error estimate 1.3227180534871472e-05
+[  360] axlite window 2 105 s, points 275 error estimate 1.938112563428637e-06
+[  360] DONE axlite
+[  367] axstep window 0 7 s, points 27 error estimate 6.293003902774295e-08
+[  373] axstep window 1 13 s, points 27 error estimate 7.696210557630971e-09
+[  373] DONE axstep
+[  373] solo {'L1': (3,), 'Ls': (3, 56), 'Lg': (3, 3)}
+[  373] diag {'I': (3, 7), 'J': (3, 56, 5), 't': (3, 41), 'w': (3, 41), 'X': (3, 41, 7), 'P': (3, 41, 2)}
+[  373] step {'I': (2, 7)}
+[  373] axes {'I': (3, 55, 7), 'J': (3, 55, 56, 5), 'n': (3, 55), 'err': (3, 55)}
+[  373] axlite {'I': (3, 55, 7), 'J': (3, 55, 56, 5), 'n': (3, 55), 'err': (3, 55)}
+[  373] axstep {'I': (2, 3, 7), 'J': (2, 3, 56, 5), 'n': (2, 3), 'err': (2, 3)}
+[  388] diag window 0 15 s, points 17 error estimate 2.2040059851173577e-06
+[  389] resumed at window 1
+[  404] diag window 1 15 s, points 17 error estimate 4.98354230179382e-06
+[  419] diag window 2 31 s, points 17 error estimate 7.461446026946553e-07
+[  419] DONE diag
+[  419] resume gives the same array: True
+[  419] closure of the level (nat) 4.233119006991082e-07 | solo closure, summed 1.2915061597396083e-06 | lite against full, G and K_head 0.0 | axstep against axes 5.758271370836726e-08 | step against diag 2.080978552185253e-07
+[  419] reader on these arrays:
+windows 3, coded groups 55, L(0) largest 0.0e+00 nat
+window     L(1)  sum solo      gap  |        G         D    K_head    K_norm      K_qk     K_att     K_act |  closure  |gap|  |gap-I_D|
+   0     0.1833   0.1510   +0.0323 |  +0.1785   -0.0441   +0.0191   +0.0319   -0.0011   +0.0017   -0.0027 | +0.0000  0.0323 0.0764
+   1     0.2902   0.2105   +0.0798 |  +0.2544   -0.0586   +0.0380   +0.0616   -0.0030   +0.0015   -0.0036 | +0.0000  0.0798 0.1384
+   2     0.0693   0.0975   -0.0283 |  +0.0677   -0.0153   +0.0056   +0.0127   -0.0007   +0.0002   -0.0010 | -0.0000  0.0283 0.0130 *
+means: L(1) +0.1809 [+0.0693, +0.2902], sum of solo +0.1530 [+0.0975, +0.2105], GAP +0.0279 [-0.0283, +0.0798]
+  I_G(1) +0.1669 [+0.0677, +0.2544] nat, over the level +0.9222 [+0.8764, +0.9780]
+  I_D(1) -0.0393 [-0.0586, -0.0153] nat, over the level -0.2174 [-0.2404, -0.2021]
+  I_K_head(1) +0.0209 [+0.0056, +0.0380] nat, over the level +0.1155 [+0.0803, +0.1310]
+  I_K_norm(1) +0.0354 [+0.0127, +0.0616] nat, over the level +0.1957 [+0.1740, +0.2124]
+  I_K_qk(1) -0.0016 [-0.0030, -0.0007] nat, over the level -0.0088 [-0.0102, -0.0061]
+  I_K_att(1) +0.0011 [+0.0002, +0.0017] nat, over the level +0.0061 [+0.0025, +0.0091]
+  I_K_act(1) -0.0024 [-0.0036, -0.0010] nat, over the level -0.0134 [-0.0147, -0.0125]
+integral of (1 - t)|D(t)|: 0.0393, |I_D| over it 1.00 (1 = one sign along the path); sum over groups of |I_D,k| 0.0466
+points a window 17 to 17, error estimate a window, largest 5.0e-06 nat
+C0 closure: mean +1.65e-07, rms a window 2.56e-07, over |gap| 0.000 and 0.000
+  partial closures, integral of (T - t) L'' to T against L(T), mean over |gap|: T 0.25: 0.000, T 0.5: 0.000, T 0.75: 0.000
+  every panel halved, 2 windows, points [np.int64(17), np.int64(17)] to [np.int64(33), np.int64(33)]: change of the mean over |gap| G 0.000, D 0.000, K_head 0.000, K_norm 0.000, K_qk 0.000, K_att 0.000, K_act 0.000
+C0 HOLDS
+D1 sign of I_D: -0.0393 [-0.0586, -0.0153] nat, negative on 3 of 3 windows: HOLDS (negative)
+   size against the LEVEL 0.217 (at least .05: practical size only, kills nothing)
+D2 NOT READ (the gap is not separated from 0)
+D3 windows where |gap - I_D| < |gap|: 1 of 3; mean of |gap| - |gap - I_D| -0.0291 [-0.0586, +0.0153]: MIXED
+depth profile of I_D (nat): blocks 0-3 -0.0017, 4-13 -0.0275, 14-27 -0.0101; attention -0.0330, MLP -0.0064; five largest groups 8: -0.0037, 18: -0.0035, 26: -0.0030, 20: -0.0027, 32: -0.0019
+solo paths: closure against the true L(e_i), sum over groups, mean +6.90e-08 (0.000 of |gap|), worst group mean 2.7e-07; largest solo I_D 0.0e+00
+  resolution raised on 3 solo paths, summed change over |gap| G 0.000, D 0.000, K_head 0.000, K_norm 0.000, K_qk 0.000, K_att 0.000, K_act 0.000
+  gap_G +0.0157 [-0.0286, +0.0467] nat
+  gap_D -0.0393 [-0.0586, -0.0153] nat
+  gap_K_head +0.0204 [+0.0053, +0.0370] nat
+  gap_K_norm +0.0339 [+0.0116, +0.0598] nat
+  gap_K_qk -0.0015 [-0.0028, -0.0006] nat
+  gap_K_att +0.0011 [+0.0001, +0.0017] nat
+  gap_K_act -0.0023 [-0.0036, -0.0008] nat
+H2 |gap_K_head| - |gap of all internal curvatures| -0.0108 [-0.0177, -0.0051], sum of the absolute values by type 0.0388: KILLED
+  gap_K_norm by site, five largest: 22: +0.0035, 30: +0.0031, 32: +0.0024, 46: +0.0021, 48: +0.0021

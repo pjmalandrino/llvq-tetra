@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1096.50it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+p all  sum of vectors: E 3.005 (no cross terms 0.628) KL 10.110 lamF 0.631 Q 6.173 (sum of singles' Q 1.224) | real: E 0.388 KL 1.657 Q 1.121; Q(sum)/Q 5.50, sumQ/Q 1.09, cosine 0.63 | src: E 1.277 KL 5.941 Q 4.239; Q(sum)/Q 1.46, sumQ/Q 0.29, cosine 0.54
+p mlp  sum of vectors: E 1.691 (no cross terms 0.465) KL 5.617 lamF 0.345 Q 3.270 (sum of singles' Q 0.869) | real: E 0.302 KL 1.064 Q 0.727; Q(sum)/Q 4.50, sumQ/Q 1.20, cosine 0.66 | src: E 0.869 KL 3.536 Q 2.231; Q(sum)/Q 1.47, sumQ/Q 0.39, cosine 0.57
+p attn sum of vectors: E 0.393 (no cross terms 0.163) KL 1.267 lamF 0.286 Q 0.966 (sum of singles' Q 0.354) | real: E 0.181 KL 0.580 Q 0.491; Q(sum)/Q 1.97, sumQ/Q 0.72, cosine 0.79 | src: E 0.368 KL 1.311 Q 1.163; Q(sum)/Q 0.83, sumQ/Q 0.30, cosine 0.79
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory8toy/real/vecs.py", line 4, in <module>
+    z=np.load(HERE/f"joint_{w}.npz"); v=np.load(HERE/f"vec_{w}_0.npz"); f=torch.from_numpy(z["f"]).float(); E=head(w).float(); lu=unigram(w,len(E)); D=torch.from_numpy(v["v0"]).float(); s=np.load(HERE/f"split_{w}_0.npy"); s=s[s[:,1]==0]
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py", line 454, in load
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/pjmalandrino/llvq-sub1bit-runs/theory8toy/real/joint_l.npz'

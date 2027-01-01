@@ -1,0 +1,19 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1042.06it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3529.57it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   12] start
+[   42] p del_d0         S' 1.1759 joint 2.3933 joint/S' 2.0353 | c1 -0.406 mean|c1| 0.406 (before match -0.188) |e|2/|f|2 0.240 rho 0.519 | amp med 0.69 match err 0.009 
+[   98] p del_d0.5       S' 1.1740 joint 2.1034 joint/S' 1.7916 | c1 -0.335 mean|c1| 0.335 (before match -0.255) |e|2/|f|2 0.217 rho 0.591 | amp med 0.82 match err 0.005 
+[  156] p del_d1.0       S' 1.1755 joint 1.9119 joint/S' 1.6265 | c1 -0.001 mean|c1| 0.058 (before match +0.063) |e|2/|f|2 0.199 rho 0.807 | amp med 0.84 match err 0.009 
+[  206] p del_d1.5       S' 1.1735 joint 1.8426 joint/S' 1.5702 | c1 +0.344 mean|c1| 0.344 (before match +0.455) |e|2/|f|2 0.210 rho 1.082 | amp med 0.75 match err 0.010 
+[  237] p del_group      S' 1.1743 joint 2.1758 joint/S' 1.8529 | c1 -0.226 mean|c1| 0.226 (before match -0.003) |e|2/|f|2 0.228 rho 0.625 | amp med 0.69 match err 0.009 beta 1.06
+[  276] p del_row        S' 1.1748 joint 2.6106 joint/S' 2.2221 | c1 -0.208 mean|c1| 0.209 (before match -0.003) |e|2/|f|2 0.219 rho 0.648 | amp med 0.69 match err 0.009 beta 1.02
+[  335] p noise_d0       S' 1.1736 joint 2.2328 joint/S' 1.9025 | c1 +0.446 mean|c1| 0.446 (before match +0.618) |e|2/|f|2 0.260 rho 1.266 | amp med 0.60 match err 0.006 
+[  400] p noise_d0.5     S' 1.1754 joint 1.9309 joint/S' 1.6428 | c1 +0.351 mean|c1| 0.351 (before match +0.365) |e|2/|f|2 0.248 rho 1.130 | amp med 0.93 match err 0.009 
+[  451] p noise_d1.0     S' 1.1749 joint 1.7088 joint/S' 1.4544 | c1 +0.145 mean|c1| 0.145 (before match +0.065) |e|2/|f|2 0.221 rho 0.917 | amp med 1.18 match err 0.007 
+[  510] p noise_d1.5     S' 1.1734 joint 1.8732 joint/S' 1.5964 | c1 +0.140 mean|c1| 0.154 (before match +0.247) |e|2/|f|2 0.227 rho 0.912 | amp med 0.80 match err 0.009 
+[  564] p noise_group    S' 1.1749 joint 2.2258 joint/S' 1.8945 | c1 -0.169 mean|c1| 0.169 (before match -0.002) |e|2/|f|2 0.240 rho 0.644 | amp med 0.77 match err 0.009 beta 0.55
+[  633] p noise_row      S' 1.1745 joint 2.6920 joint/S' 2.2921 | c1 -0.156 mean|c1| 0.156 (before match -0.002) |e|2/|f|2 0.227 rho 0.667 | amp med 0.76 match err 0.004 beta 0.53
+[  685] p neu_x0.8       S' 1.1754 joint 1.8473 joint/S' 1.5716 | c1 -0.393 mean|c1| 0.393 (before match -0.369) |e|2/|f|2 0.215 rho 0.553 | amp med 0.96 match err 0.008 
+[  727] p neu_x1.2       S' 1.1772 joint 1.4955 joint/S' 1.2704 | c1 +0.437 mean|c1| 0.437 (before match +0.460) |e|2/|f|2 0.224 rho 1.176 | amp med 0.94 match err 0.009 

@@ -1,0 +1,19 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1091.21it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3587.94it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   12] start
+[   45] s del_d0         S' 1.7642 joint 3.5981 joint/S' 2.0395 | c1 -0.314 mean|c1| 0.314 (before match -0.169) |e|2/|f|2 0.323 rho 0.473 | amp med 0.84 match err 0.007 
+[  125] s del_d0.5       S' 1.7663 joint 2.6768 joint/S' 1.5154 | c1 -0.265 mean|c1| 0.265 (before match -0.241) |e|2/|f|2 0.276 rho 0.560 | amp med 0.94 match err 0.009 
+[  176] s del_d1.0       S' 1.7655 joint 2.4871 joint/S' 1.4087 | c1 +0.045 mean|c1| 0.062 (before match +0.066) |e|2/|f|2 0.251 rho 0.799 | amp med 0.97 match err 0.009 
+[  245] s del_d1.5       S' 1.7647 joint 2.4816 joint/S' 1.4062 | c1 +0.386 mean|c1| 0.386 (before match +0.454) |e|2/|f|2 0.276 rho 1.110 | amp med 0.86 match err 0.008 
+[  281] s del_group      S' 1.7648 joint 3.4748 joint/S' 1.9690 | c1 -0.143 mean|c1| 0.162 (before match +0.003) |e|2/|f|2 0.310 rho 0.592 | amp med 0.84 match err 0.008 beta 1.05
+[  337] s del_row        S' 1.7638 joint 3.4077 joint/S' 1.9321 | c1 -0.118 mean|c1| 0.133 (before match +0.006) |e|2/|f|2 0.293 rho 0.628 | amp med 0.85 match err 0.010 beta 1.02
+[  409] s noise_d0       S' 1.7632 joint 4.3930 joint/S' 2.4915 | c1 +0.481 mean|c1| 0.481 (before match +0.628) |e|2/|f|2 0.387 rho 1.369 | amp med 0.73 match err 0.010 
+[  485] s noise_d0.5     S' 1.7652 joint 3.8504 joint/S' 2.1813 | c1 +0.391 mean|c1| 0.391 (before match +0.358) |e|2/|f|2 0.346 rho 1.183 | amp med 1.11 match err 0.008 
+[  561] s noise_d1.0     S' 1.7642 joint 2.3805 joint/S' 1.3493 | c1 +0.199 mean|c1| 0.199 (before match +0.058) |e|2/|f|2 0.282 rho 0.938 | amp med 1.33 match err 0.009 
+[  635] s noise_d1.5     S' 1.7634 joint 2.8095 joint/S' 1.5932 | c1 +0.246 mean|c1| 0.246 (before match +0.291) |e|2/|f|2 0.304 rho 0.959 | amp med 0.95 match err 0.010 
+[  711] s noise_group    S' 1.7652 joint 4.3617 joint/S' 2.4710 | c1 -0.071 mean|c1| 0.144 (before match +0.020) |e|2/|f|2 0.349 rho 0.626 | amp med 0.94 match err 0.006 beta 0.57
+[  787] s noise_row      S' 1.7640 joint 3.9969 joint/S' 2.2659 | c1 -0.042 mean|c1| 0.118 (before match +0.014) |e|2/|f|2 0.328 rho 0.663 | amp med 0.96 match err 0.010 beta 0.54
+[  859] s neu_x0.8       S' 1.7660 joint 2.0589 joint/S' 1.1658 | c1 -0.326 mean|c1| 0.326 (before match -0.320) |e|2/|f|2 0.265 rho 0.541 | amp med 0.99 match err 0.008 
+[  919] s neu_x1.2       S' 1.7665 joint 1.9443 joint/S' 1.1007 | c1 +0.449 mean|c1| 0.449 (before match +0.471) |e|2/|f|2 0.274 rho 1.173 | amp med 0.94 match err 0.010 

@@ -1,0 +1,8 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 613.07it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3678.68it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   36] start
+[  453] ref singles S_A 1.4263449357822537 S_B 1.415921793319285 A0 0.26676252484321594 0.2627142667770386
+[  663] minus sweep 0 S 646.4408 worst ratio [13.768, 2834.371]
+[  858] minus sweep 1 S 512.4261 worst ratio [0.178, 2195.523]

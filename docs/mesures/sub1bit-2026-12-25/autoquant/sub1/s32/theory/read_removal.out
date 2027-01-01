@@ -1,0 +1,50 @@
+windows 1
+-- road REAL, raw
+ att: P7a |M(h)|2/|M*|2 0.656 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median 0.28 [0.15, 0.81] | P8 cos(d,DC) +0.077 cos(d,DM) +0.085 cos(d,DF) +0.115 cos(d,DQ) +0.065 cos(d,e) +0.085
+      energy per |d|^2, pooled: dF2 +0.084 dQ2 +0.039 dC2 +0.042 dM2 +0.042 e2 +0.047 d_dF +0.066 d_dQ +0.025 d_dM +0.035 d_e +0.037 e_dF +0.060 e_dQ -0.006 e_dM +0.050
+      net growth of |d|^2: original answer F(h)-F* +0.150, FS e+DF +0.294, REAL e+DQ +0.143, e+DC +0.167, silence only e +0.084
+ mlp: P7a |M(h)|2/|M*|2 0.313 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median 0.35 [0.19, 0.77] | P8 cos(d,DC) -0.029 cos(d,DM) +0.004 cos(d,DF) -0.022 cos(d,DQ) -0.022 cos(d,e) -0.001
+      energy per |d|^2, pooled: dF2 +0.163 dQ2 +0.120 dC2 +0.111 dM2 +0.050 e2 +0.066 d_dF -0.018 d_dQ -0.015 d_dM +0.002 d_e -0.001 e_dF +0.091 e_dQ -0.012 e_dM +0.078
+      net growth of |d|^2: original answer F(h)-F* +0.145, FS e+DF +0.301, REAL e+DQ +0.158, e+DC +0.169, silence only e +0.065
+-- road REAL, token-normalised
+ att: P7a |M(h)|2/|M*|2 0.880 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median 0.28 [0.15, 0.81] | P8 cos(d,DC) +0.033 cos(d,DM) -0.004 cos(d,DF) +0.020 cos(d,DQ) +0.029 cos(d,e) +0.024
+      energy per |d|^2, pooled: dF2 +0.167 dQ2 +0.081 dC2 +0.083 dM2 +0.087 e2 +0.089 d_dF +0.017 d_dQ +0.017 d_dM -0.003 d_e +0.014 e_dF +0.102 e_dQ -0.010 e_dM +0.087
+      net growth of |d|^2: original answer F(h)-F* +0.184, FS e+DF +0.389, REAL e+DQ +0.191, e+DC +0.221, silence only e +0.103
+ mlp: P7a |M(h)|2/|M*|2 0.697 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median 0.35 [0.20, 0.79] | P8 cos(d,DC) -0.081 cos(d,DM) -0.087 cos(d,DF) -0.118 cos(d,DQ) -0.069 cos(d,e) -0.041
+      energy per |d|^2, pooled: dF2 +0.273 dQ2 +0.161 dC2 +0.138 dM2 +0.133 e2 +0.146 d_dF -0.123 d_dQ -0.055 d_dM -0.063 d_e -0.031 e_dF +0.180 e_dQ -0.022 e_dM +0.162
+      net growth of |d|^2: original answer F(h)-F* +0.150, FS e+DF +0.445, REAL e+DQ +0.199, e+DC +0.211, silence only e +0.115
+-- road FS, raw
+ att: P7a |M(h)|2/|M*|2 1.351 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median -0.06 [-0.22, 0.81] | P8 cos(d,DC) +0.062 cos(d,DM) +0.082 cos(d,DF) +0.105 cos(d,DQ) +0.044 cos(d,e) +0.090
+      energy per |d|^2, pooled: dF2 +0.052 dQ2 +0.023 dC2 +0.024 dM2 +0.031 e2 +0.015 d_dF +0.048 d_dQ +0.013 d_dM +0.029 d_e +0.022 e_dF +0.030 e_dQ -0.002 e_dM +0.024
+      net growth of |d|^2: original answer F(h)-F* +0.100, FS e+DF +0.166, REAL e+DQ +0.071, e+DC +0.085, silence only e +0.036
+ mlp: P7a |M(h)|2/|M*|2 0.652 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median 0.09 [0.02, 0.77] | P8 cos(d,DC) -0.036 cos(d,DM) +0.025 cos(d,DF) -0.019 cos(d,DQ) -0.029 cos(d,e) +0.007
+      energy per |d|^2, pooled: dF2 +0.126 dQ2 +0.102 dC2 +0.096 dM2 +0.029 e2 +0.020 d_dF -0.013 d_dQ -0.018 d_dM +0.009 d_e +0.002 e_dF +0.032 e_dQ -0.008 e_dM +0.028
+      net growth of |d|^2: original answer F(h)-F* +0.112, FS e+DF +0.166, REAL e+DQ +0.098, e+DC +0.099, silence only e +0.022
+-- road FS, token-normalised
+ att: P7a |M(h)|2/|M*|2 1.336 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median -0.05 [-0.22, 0.81] | P8 cos(d,DC) +0.039 cos(d,DM) -0.001 cos(d,DF) +0.026 cos(d,DQ) +0.030 cos(d,e) +0.023
+      energy per |d|^2, pooled: dF2 +0.102 dQ2 +0.045 dC2 +0.047 dM2 +0.058 e2 +0.032 d_dF +0.017 d_dQ +0.013 d_dM -0.001 d_e +0.008 e_dF +0.056 e_dQ -0.003 e_dM +0.045
+      net growth of |d|^2: original answer F(h)-F* +0.119, FS e+DF +0.215, REAL e+DQ +0.095, e+DC +0.116, silence only e +0.040
+ mlp: P7a |M(h)|2/|M*|2 0.946 | P7b <-M*,DM> > 0 27/27 ; <e,DM> > 0 27/27 | P7c rho median 0.09 [0.02, 0.78] | P8 cos(d,DC) -0.087 cos(d,DM) -0.088 cos(d,DF) -0.124 cos(d,DQ) -0.071 cos(d,e) -0.037
+      energy per |d|^2, pooled: dF2 +0.191 dQ2 +0.117 dC2 +0.101 dM2 +0.090 e2 +0.052 d_dF -0.108 d_dQ -0.049 d_dM -0.053 d_e -0.017 e_dF +0.083 e_dQ -0.010 e_dM +0.074
+      net growth of |d|^2: original answer F(h)-F* +0.083, FS e+DF +0.200, REAL e+DQ +0.093, e+DC +0.090, silence only e +0.035
+P2 again with the builder's token weight (post hoc): <r,M*>/|r|^2 0.934 raw 0.845
+NOISE road, weight 0, att: |DN|2/|DF|2 1.315 projection of DN on DF 0.990 cos(d,DN) +0.070 cos(d,DF) +0.088 <e,DE> cos -0.344 |e|2/|F*|2 0.317
+NOISE road, weight 0, mlp: |DN|2/|DF|2 1.196 projection of DN on DF 1.010 cos(d,DN) -0.008 cos(d,DF) -0.010 <e,DE> cos -0.616 |e|2/|F*|2 0.085
+NOISE road, weight 1, att: |DN|2/|DF|2 1.244 projection of DN on DF 0.979 cos(d,DN) +0.023 cos(d,DF) +0.026 <e,DE> cos -0.399 |e|2/|F*|2 0.354
+NOISE road, weight 1, mlp: |DN|2/|DF|2 1.320 projection of DN on DF 0.993 cos(d,DN) -0.111 cos(d,DF) -0.134 <e,DE> cos -0.542 |e|2/|F*|2 0.308
+REAL        loss 2.1536 by window [2.154] hidden 0.465
+REAL_FS     loss 6.6032 by window [6.603] hidden 0.891
+REAL_none   loss 1.0329 by window [1.033] hidden 0.311
+PRUNE       loss 8.4649 by window [8.465] hidden 0.877
+PRUNE_FS    loss 8.6649 by window [8.665] hidden 1.052
+NOISE       loss 2.6469 by window [2.647] hidden 0.716
+NOISE_FS    loss 3.0638 by window [3.064] hidden 0.704
+NOISE_none  loss 0.4016 by window [0.402] hidden 0.295
+REAL FS / live 3.066
+PRUNE FS / live 1.024
+NOISE FS / live 1.158
+== exact split of |DF + e|^2 - |DQ + e|^2 (FS minus live, same h), per |d|^2: -2<DF,DE> (odd in E) and |e|^2 - |E(h)|^2 (even in E); then 2<d, DF - DQ>
+ weight 0 att: coder odd +0.099 even +0.011 with d +0.041 | NOISE odd +0.002 even -0.012 with d +0.005
+ weight 0 mlp: coder odd +0.101 even +0.045 with d -0.003 | NOISE odd -0.003 even +0.010 with d -0.001
+ weight 1 att: coder odd +0.194 even +0.004 with d +0.000 | NOISE odd +0.007 even -0.007 with d +0.000
+ weight 1 mlp: coder odd +0.258 even +0.056 with d -0.068 | NOISE odd +0.003 even +0.011 with d -0.006

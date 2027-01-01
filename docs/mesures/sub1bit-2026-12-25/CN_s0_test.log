@@ -1,0 +1,45 @@
+[    0.0] spec *=fp, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; test split: 146 windows of 2048
+[    0.0] evaluation on 146 windows, 299008 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3409.08it/s]
+[   10.4] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 2.99 GB
+[   10.5] FP perplexity 12.660088
+[   11.3] loaded 308 matrices from /Users/pjmalandrino/llvq-sub1bit-runs/CN_s0_g2048/recon; no rate is reported
+[   13.7] compressed window 4/146: running ppl 30.9532, 0.6 s a window
+[   16.0] compressed window 8/146: running ppl 21.4836, 0.6 s a window
+[   18.3] compressed window 12/146: running ppl 22.5883, 0.6 s a window
+[   20.8] compressed window 16/146: running ppl 22.7709, 0.6 s a window
+[   23.3] compressed window 20/146: running ppl 22.7656, 0.6 s a window
+[   27.6] compressed window 24/146: running ppl 23.5349, 0.7 s a window
+[   32.8] compressed window 28/146: running ppl 24.7529, 0.8 s a window
+[   38.9] compressed window 32/146: running ppl 25.0720, 0.9 s a window
+[   42.4] compressed window 36/146: running ppl 25.0916, 0.9 s a window
+[   44.8] compressed window 40/146: running ppl 23.4687, 0.8 s a window
+[   47.7] compressed window 44/146: running ppl 23.9930, 0.8 s a window
+[   50.2] compressed window 48/146: running ppl 25.0145, 0.8 s a window
+[   52.6] compressed window 52/146: running ppl 24.9327, 0.8 s a window
+[   55.5] compressed window 56/146: running ppl 24.1815, 0.8 s a window
+[   58.0] compressed window 60/146: running ppl 23.6087, 0.8 s a window
+[   60.4] compressed window 64/146: running ppl 24.2477, 0.8 s a window
+[   62.7] compressed window 68/146: running ppl 24.4194, 0.8 s a window
+[   65.1] compressed window 72/146: running ppl 24.5145, 0.7 s a window
+[   67.5] compressed window 76/146: running ppl 24.7366, 0.7 s a window
+[   70.2] compressed window 80/146: running ppl 24.7315, 0.7 s a window
+[   72.6] compressed window 84/146: running ppl 24.4890, 0.7 s a window
+[   75.0] compressed window 88/146: running ppl 24.3959, 0.7 s a window
+[   77.7] compressed window 92/146: running ppl 24.9100, 0.7 s a window
+[   80.1] compressed window 96/146: running ppl 25.6200, 0.7 s a window
+[   82.5] compressed window 100/146: running ppl 25.8231, 0.7 s a window
+[   84.8] compressed window 104/146: running ppl 26.0166, 0.7 s a window
+[   87.1] compressed window 108/146: running ppl 26.3312, 0.7 s a window
+[   89.5] compressed window 112/146: running ppl 26.3219, 0.7 s a window
+[   92.2] compressed window 116/146: running ppl 26.4815, 0.7 s a window
+[   94.6] compressed window 120/146: running ppl 26.4428, 0.7 s a window
+[   96.9] compressed window 124/146: running ppl 26.2823, 0.7 s a window
+[   99.1] compressed window 128/146: running ppl 26.3049, 0.7 s a window
+[  104.0] compressed window 132/146: running ppl 26.1135, 0.7 s a window
+[  108.7] compressed window 136/146: running ppl 26.1531, 0.7 s a window
+[  113.8] compressed window 140/146: running ppl 25.8623, 0.7 s a window
+[  118.8] compressed window 144/146: running ppl 26.0862, 0.7 s a window
+[  121.2] compressed window 146/146: running ppl 26.1909, 0.8 s a window
+[  121.2] perplexity 26.190879 on 146 windows (FP 12.660088)
+[  121.2] seconds {"evaluation": 109.9, "total": 121.2}, peak RSS 2.99 GB

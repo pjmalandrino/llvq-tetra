@@ -1,0 +1,7 @@
+q+k 192              gain over HAND against S3ROB's {'S1': '+1.5%', 'S3': '+4.7%', 'REP': '+10.6%'} new cells used 20
+q+k 192 and 144      gain over HAND against S3ROB's {'S1': '+0.5%', 'S3': '+8.1%', 'REP': '+19.6%'} new cells used 19
+v+o 840 to 1020      gain over HAND against S3ROB's {'S1': '+7.6%', 'S3': '+11.7%', 'REP': '+4.3%'} new cells used 1
+q+k 576 (block 0)    gain over HAND against S3ROB's {'S1': '-0.1%', 'S3': '+0.2%', 'REP': '-0.1%'} new cells used 0
+MLP 2664, 3048       gain over HAND against S3ROB's {'S1': '+4.7%', 'S3': '-1.5%', 'REP': '-1.2%'} new cells used 1
+every ceiling        gain over HAND against S3ROB's {'S1': '+10.8%', 'S3': '+10.4%', 'REP': '+3.1%'} new cells used 2
+all planned          gain over HAND against S3ROB's {'S1': '+12.1%', 'S3': '+18.8%', 'REP': '+23.5%'} new cells used 26

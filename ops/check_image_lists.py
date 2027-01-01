@@ -9,7 +9,7 @@ The trap has bitten four times. A binary built by `cargo build --bin` in
 card, and a `COPY --from=build /src/<path>` whose path `ops/run.py` does not
 upload (in `UPLOAD_ALLOW` and not in `UPLOAD_IGNORE`) kills the Space after its
 twelve-minute compile. This script checks, with the standard library only, in
-`ops/Dockerfile.cuda` and in the CPU recipe `ops/Dockerfile`:
+`ops/Dockerfile.cuda`, in the CPU recipe `ops/Dockerfile` and in `ops/Dockerfile.sub1bit`:
 
 1. every `--bin` built by a `cargo build` inside a `RUN` is copied, and every
    binary copied is built. The `cargo build` may stand anywhere on the logical
@@ -182,6 +182,8 @@ def main() -> int:
     if not found:
         found = problems(cuda, run_py, smoke) + problems(
             (ROOT / "ops/Dockerfile").read_text(), run_py, None, name="ops/Dockerfile"
+        ) + problems(
+            (ROOT / "ops/Dockerfile.sub1bit").read_text(), run_py, None, name="ops/Dockerfile.sub1bit"
         )
     for p in found:
         print(f"image lists: {p}", file=sys.stderr)

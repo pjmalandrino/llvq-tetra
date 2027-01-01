@@ -1,0 +1,514 @@
+[    0.0] spec *=lr:1.0:mq:tetrak10:44, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; validation split: 128 windows of 2048
+[    0.0] evaluation on 20 windows, 40960 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2935.13it/s]
+[    8.4] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.17 GB
+[    8.4] FP perplexity 11.817640
+[   26.4] block 0 q: q lr:1.0:mq:tetrak10:44 E 0.0501 b/w 0.988 | 1.6 s
+[   27.3] block 0 k: k lr:1.0:mq:tetrak10:44 E 0.0322 b/w 0.969 | 0.9 s
+[   28.2] block 0 v: v lr:1.0:mq:tetrak10:44 E 0.2105 b/w 0.969 | 0.9 s
+[   28.3] block 0 metric: q first token 0.000 of the weight, 30160 effective tokens, shrinkage 0.000; k first token 0.001 of the weight, 36658 effective tokens, shrinkage 0.000; v output metric condition 44 at most; E under plain H q 0.0478 k 0.0375 v 0.2463; 14 s so far
+[   30.7] block 0 phase q+k+v: train 0.17128 -> 0.15681 / 0.17137 -> 0.15690, held out 0.16992 -> 0.15812 / 0.16991 -> 0.15812 (all positions / without the first), 0.15 s a step; firsts train 0.179439 -> 0.157532, held out 0.176815 -> 0.161756
+[   35.6] block 0 o: o lr:1.0:mq:tetrak10:44 E 0.0642 b/w 0.982 | 2.9 s
+[   36.7] block 0 phase o: train 0.19936 -> 0.19496 / 0.19934 -> 0.19500, held out 0.20044 -> 0.19605 / 0.20040 -> 0.19603 (all positions / without the first), 0.07 s a step; firsts train 0.296476 -> 0.249536, held out 0.29483 -> 0.252707
+[   43.0] block 0 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0158 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0633 b/w 0.994 | 5.0 s
+[   44.1] block 0 phase gate+up: train 0.21419 -> 0.21045 / 0.21421 -> 0.21051, held out 0.21443 -> 0.21094 / 0.21441 -> 0.21093 (all positions / without the first), 0.07 s a step; firsts train 0.274475 -> 0.258688, held out 0.276153 -> 0.262237
+[   55.9] block 0 solve down: held-out loss 0.44388 -> 0.27714, ridge 1e-01 of the mean diagonal, 10.0 s
+[   59.3] block 0 down: down lr:1.0:mq:tetrak10:44 E 0.1576 b/w 0.981 | 3.2 s
+[   68.8] block 0 down: down lr:1.0:mq:tetrak10:44 E 0.1295 b/w 0.981 | 5.1 s
+[   75.5] block 0 down: down lr:1.0:mq:tetrak10:44 E 0.1425 b/w 0.981 | 4.4 s
+[   77.7] block 0 dose 1.0: held-out KL through the original tail beta 0.0 0.37101, beta 0.5 0.29293, beta 1.0 0.25309
+[   78.6] block 0 phase down: train 0.20571 -> 0.20539 / 0.20583 -> 0.20551, held out 0.20980 -> 0.20969 / 0.20982 -> 0.20970 (all positions / without the first), 0.06 s a step; firsts train 0.092179 -> 0.090554, held out 0.18482 -> 0.185637
+[   79.7] block 0 first-position stream, held out: entering 0.00000, leaving 0.18564
+[   79.7] block 0 done: |student - teacher|^2 / |teacher|^2 0.2066, clock {"teacher": 2.2, "capture": 6.1, "metric": 13.6, "compress lr:1.0:mq:tetrak10:44": 23.9, "losses": 1.4, "train": 4.2, "solve down": 10.0, "dose": 8.6}, peak RSS 3.17 GB, GPU 6.44 GB
+[   82.4] block 1 phase 0 float: train 0.16094 -> 0.15649 / 0.16109 -> 0.15663, held out 0.16404 -> 0.15791 / 0.16404 -> 0.15794 (all positions / without the first), 0.14 s a step; firsts train 0.058777 -> 0.052461, held out 0.133947 -> 0.119183
+[   98.9] block 1 q: q lr:1.0:mq:tetrak10:44 E 0.0201 b/w 0.988 | 2.1 s
+[  100.5] block 1 k: k lr:1.0:mq:tetrak10:44 E 0.0084 b/w 0.969 | 1.5 s
+[  102.1] block 1 v: v lr:1.0:mq:tetrak10:44 E 0.0738 b/w 0.969 | 1.6 s
+[  102.2] block 1 metric: q first token 0.000 of the weight, 72158 effective tokens, shrinkage 0.000; k first token 0.002 of the weight, 58802 effective tokens, shrinkage 0.000; v output metric condition 25 at most; E under plain H q 0.0296 k 0.0281 v 0.1349; 28 s so far
+[  103.9] block 1 phase q+k+v: train 0.16288 -> 0.15897 / 0.16301 -> 0.15911, held out 0.16428 -> 0.16024 / 0.16430 -> 0.16029 (all positions / without the first), 0.11 s a step; firsts train 0.077023 -> 0.057578, held out 0.13965 -> 0.124279
+[  107.9] block 1 o: o lr:1.0:mq:tetrak10:44 E 0.0709 b/w 0.982 | 2.4 s
+[  108.9] block 1 phase o: train 0.16302 -> 0.16050 / 0.16314 -> 0.16065, held out 0.16420 -> 0.16157 / 0.16424 -> 0.16162 (all positions / without the first), 0.06 s a step; firsts train 0.089603 -> 0.060804, held out 0.148346 -> 0.128371
+[  114.9] block 1 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0088 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0856 b/w 0.994 | 5.2 s
+[  116.0] block 1 phase gate+up: train 0.18113 -> 0.17989 / 0.18090 -> 0.17977, held out 0.18099 -> 0.17993 / 0.18100 -> 0.17996 (all positions / without the first), 0.06 s a step; firsts train 0.245409 -> 0.164064, held out 0.258853 -> 0.197538
+[  126.0] block 1 solve down: held-out loss 0.35961 -> 0.23196, ridge 1e-02 of the mean diagonal, 8.2 s
+[  131.7] block 1 down: down lr:1.0:mq:tetrak10:44 E 0.1198 b/w 0.981 | 5.5 s
+[  137.9] block 1 down: down lr:1.0:mq:tetrak10:44 E 0.0489 b/w 0.981 | 3.0 s
+[  143.8] block 1 down: down lr:1.0:mq:tetrak10:44 E 0.0602 b/w 0.981 | 3.5 s
+[  146.4] block 1 dose 0.0: held-out KL through the original tail beta 0.0 0.31344, beta 0.5 0.44285, beta 1.0 0.44980
+[  147.4] block 1 phase down: train 0.19463 -> 0.19430 / 0.19440 -> 0.19412, held out 0.19459 -> 0.19434 / 0.19453 -> 0.19428 (all positions / without the first), 0.06 s a step; firsts train 0.297208 -> 0.278382, held out 0.323348 -> 0.313248
+[  148.4] block 1 first-position stream, held out: entering 0.18564, leaving 0.31325
+[  148.5] block 1 done: |student - teacher|^2 / |teacher|^2 0.1931, clock {"teacher": 3.3, "capture": 11.2, "metric": 27.5, "compress lr:1.0:mq:tetrak10:44": 48.6, "losses": 3.2, "train": 8.7, "solve down": 18.2, "dose": 16.5}, peak RSS 3.17 GB, GPU 6.24 GB
+[  150.3] block 2 phase 0 float: train 0.02161 -> 0.01311 / 0.17341 -> 0.16452, held out 0.00183 -> 0.00183 / 0.17746 -> 0.16639 (all positions / without the first), 0.07 s a step; firsts train 0.002876 -> 0.002331, held out 0.003048 -> 0.002774
+[  161.9] block 2 q: q lr:1.0:mq:tetrak10:44 E 0.0082 b/w 0.988 | 1.9 s
+[  163.8] block 2 k: k lr:1.0:mq:tetrak10:44 E 0.0019 b/w 0.969 | 1.8 s
+[  165.8] block 2 v: v lr:1.0:mq:tetrak10:44 E 0.0522 b/w 0.969 | 1.8 s
+[  165.9] block 2 metric: q first token 0.000 of the weight, 2 effective tokens, shrinkage 0.457; k first token 0.246 of the weight, 3 effective tokens, shrinkage 0.438; v output metric condition 28 at most; E under plain H q 0.0376 k 0.0382 v 0.1590; 37 s so far
+[  167.8] block 2 phase q+k+v: train 0.01585 -> 0.00979 / 0.17752 -> 0.17283, held out 0.00233 -> 0.00602 / 0.17420 -> 0.16918 (all positions / without the first), 0.11 s a step; firsts train 0.00276 -> 0.004457, held out 0.002957 -> 0.004807
+[  173.1] block 2 o: o lr:1.0:mq:tetrak10:44 E 0.0741 b/w 0.982 | 3.7 s
+[  174.8] block 2 phase o: train 0.01260 -> 0.01637 / 0.17497 -> 0.17116, held out 0.00684 -> 0.00934 / 0.17280 -> 0.17090 (all positions / without the first), 0.10 s a step; firsts train 0.005391 -> 0.007598, held out 0.005684 -> 0.007873
+[  181.2] block 2 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0146 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0974 b/w 0.994 | 4.9 s
+[  182.2] block 2 phase gate+up: train 0.04756 -> 0.02725 / 0.18938 -> 0.18514, held out 0.03051 -> 0.01573 / 0.18894 -> 0.18692 (all positions / without the first), 0.06 s a step; firsts train 0.028871 -> 0.014247, held out 0.029025 -> 0.014504
+[  192.4] block 2 solve down: held-out loss 0.18273 -> 0.18273, ridge none, matrix kept, 8.5 s
+[  197.6] block 2 down: down lr:1.0:mq:tetrak10:44 E 0.0003 b/w 0.981 | 5.2 s
+[  198.6] block 2 phase down: train 0.02786 -> 0.01997 / 0.21575 -> 0.21547, held out 0.01604 -> 0.01062 / 0.21652 -> 0.21602 (all positions / without the first), 0.06 s a step; firsts train 0.014395 -> 0.009172, held out 0.014638 -> 0.009459
+[  199.6] block 2 first-position stream, held out: entering 0.31325, leaving 0.00946
+[  199.7] block 2 done: |student - teacher|^2 / |teacher|^2 0.0488, clock {"teacher": 4.2, "capture": 16.9, "metric": 36.9, "compress lr:1.0:mq:tetrak10:44": 67.9, "losses": 4.9, "train": 13.3, "solve down": 26.7, "dose": 16.5}, peak RSS 3.17 GB, GPU 7.27 GB
+[  202.0] block 3 phase 0 float: train 0.02051 -> 0.02036 / 0.18992 -> 0.17697, held out 0.01114 -> 0.01103 / 0.18666 -> 0.17684 (all positions / without the first), 0.11 s a step; firsts train 0.009174 -> 0.009174, held out 0.009461 -> 0.009461
+[  215.1] block 3 q: q lr:1.0:mq:tetrak10:44 E 0.0029 b/w 0.988 | 1.2 s
+[  215.9] block 3 k: k lr:1.0:mq:tetrak10:44 E 0.0039 b/w 0.969 | 0.8 s
+[  216.9] block 3 v: v lr:1.0:mq:tetrak10:44 E 0.0765 b/w 0.969 | 0.8 s
+[  216.9] block 3 metric: q first token 0.000 of the weight, 61729 effective tokens, shrinkage 0.000; k first token 0.935 of the weight, 62 effective tokens, shrinkage 0.032; v output metric condition 15 at most; E under plain H q 0.0324 k 0.0577 v 0.1972; 48 s so far
+[  218.0] block 3 phase q+k+v: train 0.02046 -> 0.02039 / 0.18573 -> 0.17983, held out 0.01112 -> 0.01104 / 0.18501 -> 0.17843 (all positions / without the first), 0.07 s a step; firsts train 0.009173 -> 0.009173, held out 0.00946 -> 0.00946
+[  221.1] block 3 o: o lr:1.0:mq:tetrak10:44 E 0.0837 b/w 0.982 | 2.1 s
+[  223.2] block 3 phase o: train 0.02044 -> 0.02039 / 0.18348 -> 0.17910, held out 0.01108 -> 0.01104 / 0.18161 -> 0.17821 (all positions / without the first), 0.13 s a step; firsts train 0.009173 -> 0.009173, held out 0.00946 -> 0.00946
+[  230.9] block 3 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0181 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1131 b/w 0.994 | 5.7 s
+[  232.6] block 3 phase gate+up: train 0.02066 -> 0.02062 / 0.20242 -> 0.19925, held out 0.01129 -> 0.01125 / 0.19948 -> 0.19623 (all positions / without the first), 0.10 s a step; firsts train 0.009173 -> 0.009173, held out 0.00946 -> 0.00946
+[  243.9] block 3 solve down: held-out loss 0.19697 -> 0.15920, ridge 1e-02 of the mean diagonal, 8.8 s
+[  249.5] block 3 down: down lr:1.0:mq:tetrak10:44 E 0.1360 b/w 0.981 | 5.5 s
+[  257.0] block 3 down: down lr:1.0:mq:tetrak10:44 E 0.1520 b/w 0.981 | 5.4 s
+[  264.7] block 3 down: down lr:1.0:mq:tetrak10:44 E 0.1936 b/w 0.981 | 5.6 s
+[  267.7] block 3 dose 1.0: held-out KL through the original tail beta 0.0 0.51062, beta 0.5 0.42557, beta 1.0 0.39356
+[  269.0] block 3 phase down: train 0.02044 -> 0.02043 / 0.17883 -> 0.17837, held out 0.01116 -> 0.01115 / 0.18519 -> 0.18463 (all positions / without the first), 0.09 s a step; firsts train 0.009209 -> 0.009209, held out 0.009496 -> 0.009495
+[  270.0] block 3 first-position stream, held out: entering 0.00946, leaving 0.00950
+[  270.1] block 3 done: |student - teacher|^2 / |teacher|^2 0.0491, clock {"teacher": 5.2, "capture": 23.5, "metric": 48.4, "compress lr:1.0:mq:tetrak10:44": 95.0, "losses": 6.8, "train": 18.9, "solve down": 35.5, "dose": 23.2}, peak RSS 3.18 GB, GPU 6.24 GB
+[  271.9] block 4 phase 0 float: train 0.02058 -> 0.02050 / 0.14932 -> 0.14469, held out 0.01138 -> 0.01128 / 0.15703 -> 0.15085 (all positions / without the first), 0.07 s a step; firsts train 0.00921 -> 0.00921, held out 0.009497 -> 0.009497
+[  282.9] block 4 q: q lr:1.0:mq:tetrak10:44 E 0.0040 b/w 0.988 | 1.6 s
+[  283.8] block 4 k: k lr:1.0:mq:tetrak10:44 E 0.0037 b/w 0.969 | 0.9 s
+[  284.7] block 4 v: v lr:1.0:mq:tetrak10:44 E 0.0908 b/w 0.969 | 0.9 s
+[  284.8] block 4 metric: q first token 0.000 of the weight, 76506 effective tokens, shrinkage 0.000; k first token 0.925 of the weight, 64 effective tokens, shrinkage 0.031; v output metric condition 16 at most; E under plain H q 0.0331 k 0.0364 v 0.1771; 57 s so far
+[  285.9] block 4 phase q+k+v: train 0.02068 -> 0.02061 / 0.15577 -> 0.15173, held out 0.01144 -> 0.01138 / 0.16131 -> 0.15711 (all positions / without the first), 0.07 s a step; firsts train 0.00921 -> 0.009209, held out 0.009497 -> 0.009496
+[  289.9] block 4 o: o lr:1.0:mq:tetrak10:44 E 0.1127 b/w 0.982 | 2.4 s
+[  291.0] block 4 phase o: train 0.02067 -> 0.02061 / 0.15556 -> 0.15162, held out 0.01144 -> 0.01140 / 0.16085 -> 0.15857 (all positions / without the first), 0.06 s a step; firsts train 0.009209 -> 0.00921, held out 0.009496 -> 0.009497
+[  297.4] block 4 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0214 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1182 b/w 0.994 | 5.4 s
+[  299.7] block 4 phase gate+up: train 0.02095 -> 0.02091 / 0.17311 -> 0.17059, held out 0.01172 -> 0.01168 / 0.17931 -> 0.17665 (all positions / without the first), 0.12 s a step; firsts train 0.009209 -> 0.00921, held out 0.009496 -> 0.009497
+[  314.4] block 4 solve down: held-out loss 0.17509 -> 0.14966, ridge 1e-02 of the mean diagonal, 11.7 s
+[  318.8] block 4 down: down lr:1.0:mq:tetrak10:44 E 0.1607 b/w 0.981 | 4.2 s
+[  327.2] block 4 down: down lr:1.0:mq:tetrak10:44 E 0.1704 b/w 0.981 | 6.1 s
+[  336.0] block 4 down: down lr:1.0:mq:tetrak10:44 E 0.2077 b/w 0.981 | 5.7 s
+[  337.9] block 4 dose 1.0: held-out KL through the original tail beta 0.0 0.50677, beta 0.5 0.45246, beta 1.0 0.42406
+[  339.3] block 4 phase down: train 0.02083 -> 0.02083 / 0.16362 -> 0.16350, held out 0.01169 -> 0.01169 / 0.17560 -> 0.17545 (all positions / without the first), 0.08 s a step; firsts train 0.009233 -> 0.009234, held out 0.00952 -> 0.009521
+[  341.2] block 4 first-position stream, held out: entering 0.00950, leaving 0.00952
+[  341.4] block 4 done: |student - teacher|^2 / |teacher|^2 0.0494, clock {"teacher": 6.2, "capture": 30.9, "metric": 57.4, "compress lr:1.0:mq:tetrak10:44": 122.2, "losses": 8.9, "train": 23.4, "solve down": 47.2, "dose": 30.2}, peak RSS 3.21 GB, GPU 7.31 GB
+[  345.1] block 5 phase 0 float: train 0.02143 -> 0.02136 / 0.15517 -> 0.15231, held out 0.01243 -> 0.01234 / 0.16875 -> 0.16473 (all positions / without the first), 0.14 s a step; firsts train 0.009235 -> 0.009233, held out 0.009522 -> 0.009519
+[  358.2] block 5 q: q lr:1.0:mq:tetrak10:44 E 0.0046 b/w 0.988 | 1.5 s
+[  359.3] block 5 k: k lr:1.0:mq:tetrak10:44 E 0.0027 b/w 0.969 | 1.0 s
+[  360.4] block 5 v: v lr:1.0:mq:tetrak10:44 E 0.0969 b/w 0.969 | 1.0 s
+[  360.4] block 5 metric: q first token 0.000 of the weight, 83692 effective tokens, shrinkage 0.000; k first token 0.949 of the weight, 61 effective tokens, shrinkage 0.032; v output metric condition 15 at most; E under plain H q 0.0374 k 0.0472 v 0.1787; 68 s so far
+[  361.6] block 5 phase q+k+v: train 0.02158 -> 0.02151 / 0.16247 -> 0.15943, held out 0.01254 -> 0.01246 / 0.17443 -> 0.17051 (all positions / without the first), 0.07 s a step; firsts train 0.009233 -> 0.009233, held out 0.00952 -> 0.009519
+[  366.4] block 5 o: o lr:1.0:mq:tetrak10:44 E 0.1231 b/w 0.982 | 3.5 s
+[  367.5] block 5 phase o: train 0.02163 -> 0.02159 / 0.16500 -> 0.16297, held out 0.01257 -> 0.01253 / 0.17581 -> 0.17384 (all positions / without the first), 0.07 s a step; firsts train 0.009233 -> 0.009233, held out 0.009519 -> 0.009519
+[  373.2] block 5 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0350 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1295 b/w 0.994 | 4.5 s
+[  374.3] block 5 phase gate+up: train 0.02196 -> 0.02189 / 0.18086 -> 0.17757, held out 0.01288 -> 0.01285 / 0.19078 -> 0.18923 (all positions / without the first), 0.06 s a step; firsts train 0.009233 -> 0.009233, held out 0.009519 -> 0.009519
+[  389.6] block 5 solve down: held-out loss 0.18508 -> 0.16202, ridge 1e-02 of the mean diagonal, 13.1 s
+[  396.6] block 5 down: down lr:1.0:mq:tetrak10:44 E 0.1856 b/w 0.981 | 6.7 s
+[  405.6] block 5 down: down lr:1.0:mq:tetrak10:44 E 0.1986 b/w 0.981 | 4.8 s
+[  414.5] block 5 down: down lr:1.0:mq:tetrak10:44 E 0.2406 b/w 0.981 | 6.4 s
+[  417.2] block 5 dose 1.0: held-out KL through the original tail beta 0.0 0.65377, beta 0.5 0.58975, beta 1.0 0.56264
+[  419.5] block 5 phase down: train 0.02175 -> 0.02175 / 0.17009 -> 0.16994, held out 0.01281 -> 0.01280 / 0.18664 -> 0.18647 (all positions / without the first), 0.13 s a step; firsts train 0.009245 -> 0.009245, held out 0.009531 -> 0.009532
+[  421.6] block 5 first-position stream, held out: entering 0.00952, leaving 0.00953
+[  421.9] block 5 done: |student - teacher|^2 / |teacher|^2 0.0501, clock {"teacher": 8.1, "capture": 37.7, "metric": 68.5, "compress lr:1.0:mq:tetrak10:44": 151.6, "losses": 11.1, "train": 28.5, "solve down": 60.3, "dose": 39.3}, peak RSS 3.23 GB, GPU 7.31 GB
+[  424.8] block 6 phase 0 float: train 0.02241 -> 0.02233 / 0.16949 -> 0.16631, held out 0.01348 -> 0.01339 / 0.18626 -> 0.18258 (all positions / without the first), 0.10 s a step; firsts train 0.009251 -> 0.009251, held out 0.009538 -> 0.009537
+[  440.9] block 6 q: q lr:1.0:mq:tetrak10:44 E 0.0041 b/w 0.988 | 2.4 s
+[  442.8] block 6 k: k lr:1.0:mq:tetrak10:44 E 0.0096 b/w 0.969 | 1.7 s
+[  443.8] block 6 v: v lr:1.0:mq:tetrak10:44 E 0.1081 b/w 0.969 | 1.0 s
+[  443.8] block 6 metric: q first token 0.000 of the weight, 68220 effective tokens, shrinkage 0.000; k first token 0.896 of the weight, 73 effective tokens, shrinkage 0.031; v output metric condition 19 at most; E under plain H q 0.0336 k 0.0522 v 0.1969; 82 s so far
+[  445.0] block 6 phase q+k+v: train 0.02256 -> 0.02249 / 0.17562 -> 0.17278, held out 0.01360 -> 0.01352 / 0.19133 -> 0.18813 (all positions / without the first), 0.07 s a step; firsts train 0.009249 -> 0.009249, held out 0.009536 -> 0.009536
+[  448.9] block 6 o: o lr:1.0:mq:tetrak10:44 E 0.0886 b/w 0.982 | 2.5 s
+[  450.1] block 6 phase o: train 0.02257 -> 0.02252 / 0.17618 -> 0.17398, held out 0.01359 -> 0.01355 / 0.19107 -> 0.18922 (all positions / without the first), 0.07 s a step; firsts train 0.009245 -> 0.009246, held out 0.009532 -> 0.009532
+[  455.9] block 6 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0303 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1387 b/w 0.994 | 4.6 s
+[  457.1] block 6 phase gate+up: train 0.02296 -> 0.02294 / 0.19173 -> 0.19058, held out 0.01393 -> 0.01390 / 0.20488 -> 0.20361 (all positions / without the first), 0.06 s a step; firsts train 0.009246 -> 0.009246, held out 0.009533 -> 0.009533
+[  468.5] block 6 solve down: held-out loss 0.19837 -> 0.17821, ridge 1e-02 of the mean diagonal, 9.3 s
+[  476.9] block 6 down: down lr:1.0:mq:tetrak10:44 E 0.1826 b/w 0.981 | 8.0 s
+[  488.9] block 6 down: down lr:1.0:mq:tetrak10:44 E 0.1965 b/w 0.981 | 6.4 s
+[  496.5] block 6 down: down lr:1.0:mq:tetrak10:44 E 0.2378 b/w 0.981 | 4.5 s
+[  498.5] block 6 dose 1.0: held-out KL through the original tail beta 0.0 0.63865, beta 0.5 0.57244, beta 1.0 0.53174
+[  500.5] block 6 phase down: train 0.02271 -> 0.02271 / 0.18108 -> 0.18104, held out 0.01384 -> 0.01384 / 0.20091 -> 0.20074 (all positions / without the first), 0.12 s a step; firsts train 0.009256 -> 0.009255, held out 0.009543 -> 0.009541
+[  502.5] block 6 first-position stream, held out: entering 0.00953, leaving 0.00954
+[  502.8] block 6 done: |student - teacher|^2 / |teacher|^2 0.0509, clock {"teacher": 9.8, "capture": 44.3, "metric": 81.7, "compress lr:1.0:mq:tetrak10:44": 182.8, "losses": 13.1, "train": 33.2, "solve down": 69.6, "dose": 49.5}, peak RSS 3.24 GB, GPU 7.31 GB
+[  506.1] block 7 phase 0 float: train 0.02319 -> 0.02307 / 0.18282 -> 0.17875, held out 0.01435 -> 0.01425 / 0.20226 -> 0.19817 (all positions / without the first), 0.11 s a step; firsts train 0.00926 -> 0.009259, held out 0.009547 -> 0.009546
+[  520.9] block 7 q: q lr:1.0:mq:tetrak10:44 E 0.0076 b/w 0.988 | 1.6 s
+[  522.0] block 7 k: k lr:1.0:mq:tetrak10:44 E 0.0047 b/w 0.969 | 1.0 s
+[  524.0] block 7 v: v lr:1.0:mq:tetrak10:44 E 0.1332 b/w 0.969 | 1.9 s
+[  524.1] block 7 metric: q first token 0.000 of the weight, 73034 effective tokens, shrinkage 0.000; k first token 0.891 of the weight, 71 effective tokens, shrinkage 0.029; v output metric condition 14 at most; E under plain H q 0.0389 k 0.0491 v 0.2145; 94 s so far
+[  526.3] block 7 phase q+k+v: train 0.02328 -> 0.02320 / 0.18646 -> 0.18330, held out 0.01446 -> 0.01440 / 0.20633 -> 0.20380 (all positions / without the first), 0.13 s a step; firsts train 0.009258 -> 0.009259, held out 0.009545 -> 0.009546
+[  531.9] block 7 o: o lr:1.0:mq:tetrak10:44 E 0.1226 b/w 0.982 | 3.7 s
+[  533.0] block 7 phase o: train 0.02330 -> 0.02322 / 0.18716 -> 0.18403, held out 0.01448 -> 0.01443 / 0.20703 -> 0.20497 (all positions / without the first), 0.07 s a step; firsts train 0.009258 -> 0.009258, held out 0.009545 -> 0.009544
+[  537.8] block 7 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0306 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1349 b/w 0.994 | 3.8 s
+[  539.0] block 7 phase gate+up: train 0.02369 -> 0.02365 / 0.20095 -> 0.19967, held out 0.01483 -> 0.01479 / 0.21990 -> 0.21851 (all positions / without the first), 0.07 s a step; firsts train 0.009258 -> 0.009259, held out 0.009545 -> 0.009546
+[  549.3] block 7 solve down: held-out loss 0.21343 -> 0.19500, ridge 1e-02 of the mean diagonal, 8.3 s
+[  554.3] block 7 down: down lr:1.0:mq:tetrak10:44 E 0.1747 b/w 0.981 | 4.8 s
+[  564.5] block 7 down: down lr:1.0:mq:tetrak10:44 E 0.1908 b/w 0.981 | 7.9 s
+[  575.0] block 7 down: down lr:1.0:mq:tetrak10:44 E 0.2392 b/w 0.981 | 6.6 s
+[  577.8] block 7 dose 1.0: held-out KL through the original tail beta 0.0 0.56800, beta 0.5 0.53821, beta 1.0 0.51808
+[  579.3] block 7 phase down: train 0.02351 -> 0.02351 / 0.19268 -> 0.19265, held out 0.01476 -> 0.01475 / 0.21588 -> 0.21559 (all positions / without the first), 0.09 s a step; firsts train 0.009292 -> 0.009293, held out 0.009579 -> 0.009579
+[  581.0] block 7 first-position stream, held out: entering 0.00954, leaving 0.00958
+[  581.1] block 7 done: |student - teacher|^2 / |teacher|^2 0.0515, clock {"teacher": 11.9, "capture": 51.0, "metric": 94.4, "compress lr:1.0:mq:tetrak10:44": 214.1, "losses": 15.2, "train": 38.4, "solve down": 77.9, "dose": 57.6}, peak RSS 3.24 GB, GPU 7.31 GB
+[  583.6] block 8 phase 0 float: train 0.02426 -> 0.02412 / 0.18654 -> 0.18188, held out 0.01568 -> 0.01550 / 0.21143 -> 0.20564 (all positions / without the first), 0.08 s a step; firsts train 0.009303 -> 0.009309, held out 0.009591 -> 0.009596
+[  598.9] block 8 q: q lr:1.0:mq:tetrak10:44 E 0.0043 b/w 0.988 | 2.2 s
+[  601.2] block 8 k: k lr:1.0:mq:tetrak10:44 E 0.0102 b/w 0.969 | 2.2 s
+[  602.4] block 8 v: v lr:1.0:mq:tetrak10:44 E 0.0701 b/w 0.969 | 1.1 s
+[  602.5] block 8 metric: q first token 0.000 of the weight, 92740 effective tokens, shrinkage 0.000; k first token 0.892 of the weight, 73 effective tokens, shrinkage 0.030; v output metric condition 20 at most; E under plain H q 0.0482 k 0.0612 v 0.1728; 107 s so far
+[  603.6] block 8 phase q+k+v: train 0.02439 -> 0.02429 / 0.19009 -> 0.18735, held out 0.01572 -> 0.01562 / 0.21240 -> 0.20933 (all positions / without the first), 0.07 s a step; firsts train 0.009307 -> 0.009306, held out 0.009594 -> 0.009593
+[  608.1] block 8 o: o lr:1.0:mq:tetrak10:44 E 0.0928 b/w 0.982 | 3.3 s
+[  610.4] block 8 phase o: train 0.02436 -> 0.02432 / 0.18975 -> 0.18847, held out 0.01568 -> 0.01562 / 0.21142 -> 0.20969 (all positions / without the first), 0.13 s a step; firsts train 0.009301 -> 0.009301, held out 0.009588 -> 0.009588
+[  617.1] block 8 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0316 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1317 b/w 0.994 | 5.1 s
+[  618.7] block 8 phase gate+up: train 0.02479 -> 0.02473 / 0.20251 -> 0.20064, held out 0.01600 -> 0.01597 / 0.22146 -> 0.22046 (all positions / without the first), 0.10 s a step; firsts train 0.009302 -> 0.009302, held out 0.009589 -> 0.00959
+[  629.0] block 8 solve down: held-out loss 0.21635 -> 0.19952, ridge 1e-01 of the mean diagonal, 8.1 s
+[  633.3] block 8 down: down lr:1.0:mq:tetrak10:44 E 0.1737 b/w 0.981 | 4.0 s
+[  640.3] block 8 down: down lr:1.0:mq:tetrak10:44 E 0.1761 b/w 0.981 | 4.2 s
+[  651.4] block 8 down: down lr:1.0:mq:tetrak10:44 E 0.1963 b/w 0.981 | 7.5 s
+[  655.9] block 8 dose 1.0: held-out KL through the original tail beta 0.0 0.51700, beta 0.5 0.50106, beta 1.0 0.49369
+[  658.1] block 8 phase down: train 0.02445 -> 0.02445 / 0.19173 -> 0.19164, held out 0.01586 -> 0.01586 / 0.21665 -> 0.21659 (all positions / without the first), 0.13 s a step; firsts train 0.009313 -> 0.009313, held out 0.0096 -> 0.009601
+[  659.8] block 8 first-position stream, held out: entering 0.00958, leaving 0.00960
+[  659.9] block 8 done: |student - teacher|^2 / |teacher|^2 0.0523, clock {"teacher": 13.4, "capture": 57.9, "metric": 106.9, "compress lr:1.0:mq:tetrak10:44": 243.6, "losses": 17.5, "train": 44.1, "solve down": 85.9, "dose": 67.9}, peak RSS 3.24 GB, GPU 6.24 GB
+[  663.1] block 9 phase 0 float: train 0.02509 -> 0.02481 / 0.16859 -> 0.16208, held out 0.01664 -> 0.01646 / 0.19151 -> 0.18715 (all positions / without the first), 0.13 s a step; firsts train 0.00933 -> 0.009326, held out 0.009618 -> 0.009614
+[  676.0] block 9 q: q lr:1.0:mq:tetrak10:44 E 0.0045 b/w 0.988 | 2.7 s
+[  677.4] block 9 k: k lr:1.0:mq:tetrak10:44 E 0.0047 b/w 0.969 | 1.2 s
+[  678.5] block 9 v: v lr:1.0:mq:tetrak10:44 E 0.1038 b/w 0.969 | 1.0 s
+[  678.5] block 9 metric: q first token 0.000 of the weight, 88204 effective tokens, shrinkage 0.000; k first token 0.915 of the weight, 63 effective tokens, shrinkage 0.032; v output metric condition 30 at most; E under plain H q 0.0354 k 0.0513 v 0.2040; 117 s so far
+[  679.8] block 9 phase q+k+v: train 0.02528 -> 0.02522 / 0.17316 -> 0.17180, held out 0.01687 -> 0.01676 / 0.19717 -> 0.19446 (all positions / without the first), 0.07 s a step; firsts train 0.009325 -> 0.009323, held out 0.009613 -> 0.009611
+[  685.6] block 9 o: o lr:1.0:mq:tetrak10:44 E 0.0794 b/w 0.982 | 3.5 s
+[  686.7] block 9 phase o: train 0.02535 -> 0.02526 / 0.17522 -> 0.17317, held out 0.01686 -> 0.01677 / 0.19711 -> 0.19503 (all positions / without the first), 0.07 s a step; firsts train 0.009316 -> 0.009316, held out 0.009604 -> 0.009603
+[  693.2] block 9 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0275 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1057 b/w 0.994 | 5.4 s
+[  694.8] block 9 phase gate+up: train 0.02578 -> 0.02573 / 0.18540 -> 0.18413, held out 0.01719 -> 0.01714 / 0.20535 -> 0.20403 (all positions / without the first), 0.09 s a step; firsts train 0.009315 -> 0.009318, held out 0.009603 -> 0.009605
+[  705.6] block 9 solve down: held-out loss 0.20369 -> 0.18813, ridge 1e-02 of the mean diagonal, 8.2 s
+[  711.9] block 9 down: down lr:1.0:mq:tetrak10:44 E 0.1631 b/w 0.981 | 6.1 s
+[  726.9] block 9 down: down lr:1.0:mq:tetrak10:44 E 0.1775 b/w 0.981 | 8.3 s
+[  733.6] block 9 down: down lr:1.0:mq:tetrak10:44 E 0.2198 b/w 0.981 | 4.4 s
+[  738.1] block 9 dose 1.0: held-out KL through the original tail beta 0.0 0.55355, beta 0.5 0.53909, beta 1.0 0.53358
+[  741.9] block 9 phase down: train 0.02540 -> 0.02540 / 0.17521 -> 0.17516, held out 0.01705 -> 0.01705 / 0.20101 -> 0.20088 (all positions / without the first), 0.20 s a step; firsts train 0.009348 -> 0.009351, held out 0.009635 -> 0.009638
+[  744.0] block 9 first-position stream, held out: entering 0.00960, leaving 0.00964
+[  744.5] block 9 done: |student - teacher|^2 / |teacher|^2 0.0529, clock {"teacher": 15.1, "capture": 66.0, "metric": 116.7, "compress lr:1.0:mq:tetrak10:44": 276.3, "losses": 20.4, "train": 50.3, "solve down": 94.1, "dose": 80.6}, peak RSS 3.24 GB, GPU 7.27 GB
+[  749.3] block 10 phase 0 float: train 0.02668 -> 0.02655 / 0.15004 -> 0.14785, held out 0.01908 -> 0.01888 / 0.17690 -> 0.17348 (all positions / without the first), 0.17 s a step; firsts train 0.009354 -> 0.009351, held out 0.009642 -> 0.009638
+[  769.7] block 10 q: q lr:1.0:mq:tetrak10:44 E 0.0051 b/w 0.988 | 2.7 s
+[  771.7] block 10 k: k lr:1.0:mq:tetrak10:44 E 0.0035 b/w 0.969 | 1.8 s
+[  773.1] block 10 v: v lr:1.0:mq:tetrak10:44 E 0.0969 b/w 0.969 | 1.3 s
+[  773.1] block 10 metric: q first token 0.000 of the weight, 103296 effective tokens, shrinkage 0.000; k first token 0.919 of the weight, 63 effective tokens, shrinkage 0.032; v output metric condition 64 at most; E under plain H q 0.0315 k 0.0470 v 0.1791; 133 s so far
+[  774.3] block 10 phase q+k+v: train 0.02695 -> 0.02684 / 0.15468 -> 0.15285, held out 0.01924 -> 0.01912 / 0.17971 -> 0.17764 (all positions / without the first), 0.07 s a step; firsts train 0.009348 -> 0.009349, held out 0.009636 -> 0.009637
+[  780.7] block 10 o: o lr:1.0:mq:tetrak10:44 E 0.0805 b/w 0.982 | 4.9 s
+[  781.9] block 10 phase o: train 0.02704 -> 0.02682 / 0.15602 -> 0.15243, held out 0.01927 -> 0.01920 / 0.18017 -> 0.17899 (all positions / without the first), 0.07 s a step; firsts train 0.009352 -> 0.009352, held out 0.00964 -> 0.009639
+[  789.4] block 10 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0284 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0796 b/w 0.994 | 6.2 s
+[  791.9] block 10 phase gate+up: train 0.02756 -> 0.02750 / 0.16462 -> 0.16362, held out 0.01978 -> 0.01973 / 0.18889 -> 0.18801 (all positions / without the first), 0.14 s a step; firsts train 0.009352 -> 0.009353, held out 0.00964 -> 0.009641
+[  809.2] block 10 solve down: held-out loss 0.19065 -> 0.17754, ridge 1e-02 of the mean diagonal, 13.8 s
+[  817.0] block 10 down: down lr:1.0:mq:tetrak10:44 E 0.1383 b/w 0.981 | 7.4 s
+[  826.9] block 10 down: down lr:1.0:mq:tetrak10:44 E 0.1511 b/w 0.981 | 7.2 s
+[  836.1] block 10 down: down lr:1.0:mq:tetrak10:44 E 0.1909 b/w 0.981 | 5.9 s
+[  840.2] block 10 dose 1.0: held-out KL through the original tail beta 0.0 0.60232, beta 0.5 0.58698, beta 1.0 0.58175
+[  842.4] block 10 phase down: train 0.02719 -> 0.02718 / 0.15773 -> 0.15766, held out 0.01962 -> 0.01961 / 0.18571 -> 0.18555 (all positions / without the first), 0.12 s a step; firsts train 0.009381 -> 0.009381, held out 0.009669 -> 0.009668
+[  843.7] block 10 first-position stream, held out: entering 0.00964, leaving 0.00967
+[  843.8] block 10 done: |student - teacher|^2 / |teacher|^2 0.0542, clock {"teacher": 17.8, "capture": 73.9, "metric": 133.3, "compress lr:1.0:mq:tetrak10:44": 313.7, "losses": 23.3, "train": 56.5, "solve down": 107.9, "dose": 90.2}, peak RSS 3.24 GB, GPU 6.24 GB
+[  846.1] block 11 phase 0 float: train 0.02913 -> 0.02893 / 0.14355 -> 0.14094, held out 0.02232 -> 0.02200 / 0.17222 -> 0.16813 (all positions / without the first), 0.09 s a step; firsts train 0.009391 -> 0.009402, held out 0.009678 -> 0.009689
+[  870.2] block 11 q: q lr:1.0:mq:tetrak10:44 E 0.0036 b/w 0.988 | 2.7 s
+[  872.2] block 11 k: k lr:1.0:mq:tetrak10:44 E 0.0091 b/w 0.969 | 1.8 s
+[  874.2] block 11 v: v lr:1.0:mq:tetrak10:44 E 0.0946 b/w 0.969 | 1.9 s
+[  874.3] block 11 metric: q first token 0.000 of the weight, 92429 effective tokens, shrinkage 0.000; k first token 0.885 of the weight, 76 effective tokens, shrinkage 0.029; v output metric condition 19 at most; E under plain H q 0.0237 k 0.0380 v 0.1652; 154 s so far
+[  876.4] block 11 phase q+k+v: train 0.02969 -> 0.02958 / 0.15021 -> 0.14882, held out 0.02264 -> 0.02251 / 0.17607 -> 0.17449 (all positions / without the first), 0.11 s a step; firsts train 0.009401 -> 0.009399, held out 0.009688 -> 0.009687
+[  883.3] block 11 o: o lr:1.0:mq:tetrak10:44 E 0.0682 b/w 0.982 | 4.6 s
+[  885.1] block 11 phase o: train 0.02988 -> 0.02980 / 0.15241 -> 0.15148, held out 0.02275 -> 0.02262 / 0.17741 -> 0.17589 (all positions / without the first), 0.10 s a step; firsts train 0.009402 -> 0.009402, held out 0.00969 -> 0.00969
+[  890.6] block 11 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0302 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0955 b/w 0.994 | 4.3 s
+[  894.2] block 11 phase gate+up: train 0.03044 -> 0.03037 / 0.15921 -> 0.15837, held out 0.02317 -> 0.02309 / 0.18275 -> 0.18174 (all positions / without the first), 0.21 s a step; firsts train 0.009403 -> 0.009404, held out 0.009691 -> 0.009692
+[  911.6] block 11 solve down: held-out loss 0.18452 -> 0.17224, ridge 1e-01 of the mean diagonal, 12.5 s
+[  920.5] block 11 down: down lr:1.0:mq:tetrak10:44 E 0.1605 b/w 0.981 | 8.5 s
+[  933.1] block 11 down: down lr:1.0:mq:tetrak10:44 E 0.1666 b/w 0.981 | 7.5 s
+[  942.4] block 11 down: down lr:1.0:mq:tetrak10:44 E 0.1882 b/w 0.981 | 6.7 s
+[  944.1] block 11 dose 1.0: held-out KL through the original tail beta 0.0 0.63180, beta 0.5 0.61472, beta 1.0 0.60860
+[  945.3] block 11 phase down: train 0.02968 -> 0.02967 / 0.14988 -> 0.14975, held out 0.02277 -> 0.02277 / 0.17766 -> 0.17764 (all positions / without the first), 0.06 s a step; firsts train 0.009409 -> 0.009408, held out 0.009697 -> 0.009696
+[  946.4] block 11 first-position stream, held out: entering 0.00967, leaving 0.00970
+[  946.5] block 11 done: |student - teacher|^2 / |teacher|^2 0.0559, clock {"teacher": 18.8, "capture": 83.3, "metric": 154.2, "compress lr:1.0:mq:tetrak10:44": 351.7, "losses": 26.4, "train": 63.0, "solve down": 120.4, "dose": 99.0}, peak RSS 3.24 GB, GPU 7.31 GB
+[  949.5] block 12 phase 0 float: train 0.03049 -> 0.03022 / 0.14940 -> 0.14633, held out 0.02407 -> 0.02366 / 0.17967 -> 0.17489 (all positions / without the first), 0.16 s a step; firsts train 0.009418 -> 0.009417, held out 0.009706 -> 0.009705
+[  969.8] block 12 q: q lr:1.0:mq:tetrak10:44 E 0.0048 b/w 0.988 | 3.3 s
+[  971.9] block 12 k: k lr:1.0:mq:tetrak10:44 E 0.0085 b/w 0.969 | 1.9 s
+[  974.5] block 12 v: v lr:1.0:mq:tetrak10:44 E 0.0526 b/w 0.969 | 2.3 s
+[  975.2] block 12 metric: q first token 0.000 of the weight, 105142 effective tokens, shrinkage 0.000; k first token 0.867 of the weight, 78 effective tokens, shrinkage 0.032; v output metric condition 26 at most; E under plain H q 0.0346 k 0.0411 v 0.1363; 170 s so far
+[  979.5] block 12 phase q+k+v: train 0.03054 -> 0.03045 / 0.14992 -> 0.14890, held out 0.02392 -> 0.02378 / 0.17788 -> 0.17628 (all positions / without the first), 0.23 s a step; firsts train 0.009418 -> 0.009418, held out 0.009705 -> 0.009706
+[  987.9] block 12 o: o lr:1.0:mq:tetrak10:44 E 0.0692 b/w 0.982 | 4.7 s
+[  990.9] block 12 phase o: train 0.03057 -> 0.03049 / 0.15025 -> 0.14933, held out 0.02388 -> 0.02382 / 0.17746 -> 0.17671 (all positions / without the first), 0.17 s a step; firsts train 0.00942 -> 0.00942, held out 0.009708 -> 0.009707
+[ 1000.5] block 12 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0303 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1072 b/w 0.994 | 6.7 s
+[ 1002.1] block 12 phase gate+up: train 0.03122 -> 0.03117 / 0.15760 -> 0.15698, held out 0.02444 -> 0.02438 / 0.18386 -> 0.18315 (all positions / without the first), 0.08 s a step; firsts train 0.00942 -> 0.00942, held out 0.009707 -> 0.009708
+[ 1022.5] block 12 solve down: held-out loss 0.18672 -> 0.17652, ridge 1e-01 of the mean diagonal, 16.9 s
+[ 1029.8] block 12 down: down lr:1.0:mq:tetrak10:44 E 0.1392 b/w 0.981 | 7.1 s
+[ 1040.1] block 12 down: down lr:1.0:mq:tetrak10:44 E 0.1490 b/w 0.981 | 6.2 s
+[ 1051.7] block 12 down: down lr:1.0:mq:tetrak10:44 E 0.1772 b/w 0.981 | 7.3 s
+[ 1053.7] block 12 dose 1.0: held-out KL through the original tail beta 0.0 0.63602, beta 0.5 0.62947, beta 1.0 0.62616
+[ 1055.1] block 12 phase down: train 0.03062 -> 0.03061 / 0.15075 -> 0.15068, held out 0.02412 -> 0.02411 / 0.18008 -> 0.18006 (all positions / without the first), 0.08 s a step; firsts train 0.009424 -> 0.009424, held out 0.009712 -> 0.009712
+[ 1057.3] block 12 first-position stream, held out: entering 0.00970, leaving 0.00971
+[ 1057.5] block 12 done: |student - teacher|^2 / |teacher|^2 0.0566, clock {"teacher": 19.9, "capture": 96.4, "metric": 169.8, "compress lr:1.0:mq:tetrak10:44": 391.2, "losses": 30.4, "train": 71.0, "solve down": 137.3, "dose": 108.8}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 1060.8] block 13 phase 0 float: train 0.03233 -> 0.03198 / 0.15170 -> 0.14820, held out 0.02638 -> 0.02590 / 0.18301 -> 0.17804 (all positions / without the first), 0.13 s a step; firsts train 0.00943 -> 0.009432, held out 0.009718 -> 0.00972
+[ 1077.4] block 13 q: q lr:1.0:mq:tetrak10:44 E 0.0041 b/w 0.988 | 2.6 s
+[ 1079.4] block 13 k: k lr:1.0:mq:tetrak10:44 E 0.0090 b/w 0.969 | 1.8 s
+[ 1080.6] block 13 v: v lr:1.0:mq:tetrak10:44 E 0.0530 b/w 0.969 | 1.2 s
+[ 1080.7] block 13 metric: q first token 0.000 of the weight, 101586 effective tokens, shrinkage 0.000; k first token 0.839 of the weight, 83 effective tokens, shrinkage 0.029; v output metric condition 22 at most; E under plain H q 0.0302 k 0.0370 v 0.1446; 183 s so far
+[ 1082.7] block 13 phase q+k+v: train 0.03237 -> 0.03227 / 0.15210 -> 0.15111, held out 0.02620 -> 0.02612 / 0.18118 -> 0.18035 (all positions / without the first), 0.12 s a step; firsts train 0.009432 -> 0.009432, held out 0.00972 -> 0.00972
+[ 1088.7] block 13 o: o lr:1.0:mq:tetrak10:44 E 0.0664 b/w 0.982 | 2.9 s
+[ 1090.8] block 13 phase o: train 0.03242 -> 0.03235 / 0.15260 -> 0.15189, held out 0.02624 -> 0.02613 / 0.18149 -> 0.18046 (all positions / without the first), 0.09 s a step; firsts train 0.009433 -> 0.009434, held out 0.00972 -> 0.009721
+[ 1099.8] block 13 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0333 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.1067 b/w 0.994 | 7.7 s
+[ 1102.7] block 13 phase gate+up: train 0.03306 -> 0.03297 / 0.15885 -> 0.15802, held out 0.02673 -> 0.02667 / 0.18655 -> 0.18593 (all positions / without the first), 0.15 s a step; firsts train 0.009434 -> 0.009435, held out 0.009722 -> 0.009723
+[ 1123.6] block 13 solve down: held-out loss 0.19007 -> 0.18107, ridge 1e-01 of the mean diagonal, 16.8 s
+[ 1131.5] block 13 down: down lr:1.0:mq:tetrak10:44 E 0.1553 b/w 0.981 | 7.7 s
+[ 1142.7] block 13 down: down lr:1.0:mq:tetrak10:44 E 0.1657 b/w 0.981 | 7.5 s
+[ 1151.9] block 13 down: down lr:1.0:mq:tetrak10:44 E 0.1955 b/w 0.981 | 7.6 s
+[ 1153.4] block 13 dose 1.0: held-out KL through the original tail beta 0.0 0.65585, beta 0.5 0.64778, beta 1.0 0.64373
+[ 1154.6] block 13 phase down: train 0.03238 -> 0.03237 / 0.15209 -> 0.15201, held out 0.02642 -> 0.02642 / 0.18331 -> 0.18327 (all positions / without the first), 0.07 s a step; firsts train 0.00944 -> 0.009439, held out 0.009728 -> 0.009727
+[ 1155.7] block 13 first-position stream, held out: entering 0.00971, leaving 0.00973
+[ 1155.8] block 13 done: |student - teacher|^2 / |teacher|^2 0.0581, clock {"teacher": 21.5, "capture": 105.8, "metric": 183.4, "compress lr:1.0:mq:tetrak10:44": 430.1, "losses": 33.7, "train": 77.1, "solve down": 154.1, "dose": 115.1}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 1158.6] block 14 phase 0 float: train 0.03331 -> 0.03303 / 0.14734 -> 0.14489, held out 0.02770 -> 0.02738 / 0.17983 -> 0.17695 (all positions / without the first), 0.14 s a step; firsts train 0.009452 -> 0.009448, held out 0.00974 -> 0.009736
+[ 1177.7] block 14 q: q lr:1.0:mq:tetrak10:44 E 0.0037 b/w 0.988 | 1.6 s
+[ 1178.9] block 14 k: k lr:1.0:mq:tetrak10:44 E 0.0081 b/w 0.969 | 1.1 s
+[ 1181.0] block 14 v: v lr:1.0:mq:tetrak10:44 E 0.0780 b/w 0.969 | 2.0 s
+[ 1181.2] block 14 metric: q first token 0.000 of the weight, 97736 effective tokens, shrinkage 0.000; k first token 0.892 of the weight, 73 effective tokens, shrinkage 0.038; v output metric condition 22 at most; E under plain H q 0.0330 k 0.0351 v 0.1462; 200 s so far
+[ 1182.7] block 14 phase q+k+v: train 0.03354 -> 0.03339 / 0.14947 -> 0.14810, held out 0.02781 -> 0.02762 / 0.18097 -> 0.17917 (all positions / without the first), 0.07 s a step; firsts train 0.009445 -> 0.009444, held out 0.009733 -> 0.009731
+[ 1188.0] block 14 o: o lr:1.0:mq:tetrak10:44 E 0.0861 b/w 0.982 | 3.9 s
+[ 1190.1] block 14 phase o: train 0.03356 -> 0.03347 / 0.14955 -> 0.14877, held out 0.02774 -> 0.02766 / 0.18026 -> 0.17954 (all positions / without the first), 0.13 s a step; firsts train 0.009448 -> 0.009447, held out 0.009736 -> 0.009734
+[ 1197.0] block 14 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0352 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0969 b/w 0.994 | 5.2 s
+[ 1199.1] block 14 phase gate+up: train 0.03423 -> 0.03413 / 0.15559 -> 0.15470, held out 0.02830 -> 0.02823 / 0.18546 -> 0.18482 (all positions / without the first), 0.12 s a step; firsts train 0.009447 -> 0.009444, held out 0.009734 -> 0.009731
+[ 1216.0] block 14 solve down: held-out loss 0.18894 -> 0.18039, ridge 1e-01 of the mean diagonal, 14.5 s
+[ 1225.0] block 14 down: down lr:1.0:mq:tetrak10:44 E 0.1543 b/w 0.981 | 8.7 s
+[ 1237.0] block 14 down: down lr:1.0:mq:tetrak10:44 E 0.1600 b/w 0.981 | 8.0 s
+[ 1249.8] block 14 down: down lr:1.0:mq:tetrak10:44 E 0.1860 b/w 0.981 | 7.5 s
+[ 1255.4] block 14 dose 1.0: held-out KL through the original tail beta 0.0 0.66084, beta 0.5 0.65615, beta 1.0 0.65364
+[ 1258.3] block 14 phase down: train 0.03357 -> 0.03356 / 0.14961 -> 0.14952, held out 0.02799 -> 0.02799 / 0.18257 -> 0.18253 (all positions / without the first), 0.16 s a step; firsts train 0.009454 -> 0.009452, held out 0.009742 -> 0.00974
+[ 1260.6] block 14 first-position stream, held out: entering 0.00973, leaving 0.00974
+[ 1260.7] block 14 done: |student - teacher|^2 / |teacher|^2 0.0589, clock {"teacher": 22.6, "capture": 114.2, "metric": 199.5, "compress lr:1.0:mq:tetrak10:44": 468.1, "losses": 37.1, "train": 83.9, "solve down": 168.7, "dose": 129.3}, peak RSS 3.24 GB, GPU 6.20 GB
+[ 1264.5] block 15 phase 0 float: train 0.03683 -> 0.03659 / 0.15340 -> 0.15145, held out 0.03272 -> 0.03227 / 0.19070 -> 0.18709 (all positions / without the first), 0.14 s a step; firsts train 0.009457 -> 0.009474, held out 0.009745 -> 0.009762
+[ 1285.3] block 15 q: q lr:1.0:mq:tetrak10:44 E 0.0028 b/w 0.988 | 3.4 s
+[ 1287.3] block 15 k: k lr:1.0:mq:tetrak10:44 E 0.0039 b/w 0.969 | 1.8 s
+[ 1289.2] block 15 v: v lr:1.0:mq:tetrak10:44 E 0.1088 b/w 0.969 | 1.9 s
+[ 1289.5] block 15 metric: q first token 0.000 of the weight, 98891 effective tokens, shrinkage 0.000; k first token 0.868 of the weight, 71 effective tokens, shrinkage 0.029; v output metric condition 18 at most; E under plain H q 0.0318 k 0.0406 v 0.2036; 216 s so far
+[ 1292.5] block 15 phase q+k+v: train 0.03720 -> 0.03702 / 0.15610 -> 0.15474, held out 0.03271 -> 0.03261 / 0.19055 -> 0.18975 (all positions / without the first), 0.15 s a step; firsts train 0.009468 -> 0.009469, held out 0.009756 -> 0.009757
+[ 1297.4] block 15 o: o lr:1.0:mq:tetrak10:44 E 0.0605 b/w 0.982 | 2.7 s
+[ 1298.6] block 15 phase o: train 0.03730 -> 0.03723 / 0.15675 -> 0.15623, held out 0.03281 -> 0.03266 / 0.19127 -> 0.19017 (all positions / without the first), 0.07 s a step; firsts train 0.009476 -> 0.009475, held out 0.009764 -> 0.009763
+[ 1304.8] block 15 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0289 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0784 b/w 0.994 | 4.9 s
+[ 1308.1] block 15 phase gate+up: train 0.03834 -> 0.03821 / 0.16462 -> 0.16362, held out 0.03359 -> 0.03347 / 0.19734 -> 0.19644 (all positions / without the first), 0.17 s a step; firsts train 0.009476 -> 0.009476, held out 0.009764 -> 0.009764
+[ 1326.5] block 15 solve down: held-out loss 0.20235 -> 0.19340, ridge 1e-01 of the mean diagonal, 13.8 s
+[ 1334.5] block 15 down: down lr:1.0:mq:tetrak10:44 E 0.1347 b/w 0.981 | 7.7 s
+[ 1347.4] block 15 down: down lr:1.0:mq:tetrak10:44 E 0.1397 b/w 0.981 | 7.6 s
+[ 1358.4] block 15 down: down lr:1.0:mq:tetrak10:44 E 0.1607 b/w 0.981 | 7.8 s
+[ 1360.5] block 15 dose 1.0: held-out KL through the original tail beta 0.0 0.69679, beta 0.5 0.68902, beta 1.0 0.68797
+[ 1361.7] block 15 phase down: train 0.03757 -> 0.03756 / 0.15859 -> 0.15850, held out 0.03325 -> 0.03324 / 0.19457 -> 0.19446 (all positions / without the first), 0.06 s a step; firsts train 0.009496 -> 0.009495, held out 0.009783 -> 0.009783
+[ 1363.6] block 15 first-position stream, held out: entering 0.00974, leaving 0.00978
+[ 1363.8] block 15 done: |student - teacher|^2 / |teacher|^2 0.0623, clock {"teacher": 24.5, "capture": 124.2, "metric": 216.3, "compress lr:1.0:mq:tetrak10:44": 506.0, "losses": 40.9, "train": 90.5, "solve down": 182.4, "dose": 139.1}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 1367.3] block 16 phase 0 float: train 0.04553 -> 0.04499 / 0.14910 -> 0.14649, held out 0.04452 -> 0.04373 / 0.18674 -> 0.18279 (all positions / without the first), 0.14 s a step; firsts train 0.0095 -> 0.009493, held out 0.009788 -> 0.009781
+[ 1387.1] block 16 q: q lr:1.0:mq:tetrak10:44 E 0.0034 b/w 0.988 | 2.2 s
+[ 1388.3] block 16 k: k lr:1.0:mq:tetrak10:44 E 0.0084 b/w 0.969 | 1.1 s
+[ 1389.5] block 16 v: v lr:1.0:mq:tetrak10:44 E 0.0619 b/w 0.969 | 1.1 s
+[ 1389.6] block 16 metric: q first token 0.000 of the weight, 83182 effective tokens, shrinkage 0.000; k first token 0.904 of the weight, 72 effective tokens, shrinkage 0.036; v output metric condition 13 at most; E under plain H q 0.0329 k 0.0412 v 0.1808; 233 s so far
+[ 1392.0] block 16 phase q+k+v: train 0.04595 -> 0.04552 / 0.15116 -> 0.14905, held out 0.04438 -> 0.04418 / 0.18607 -> 0.18505 (all positions / without the first), 0.14 s a step; firsts train 0.009496 -> 0.009495, held out 0.009784 -> 0.009783
+[ 1400.0] block 16 o: o lr:1.0:mq:tetrak10:44 E 0.0560 b/w 0.982 | 4.8 s
+[ 1401.7] block 16 phase o: train 0.04592 -> 0.04587 / 0.15107 -> 0.15080, held out 0.04448 -> 0.04422 / 0.18659 -> 0.18529 (all positions / without the first), 0.08 s a step; firsts train 0.00949 -> 0.009489, held out 0.009778 -> 0.009777
+[ 1411.7] block 16 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0245 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0610 b/w 0.994 | 6.9 s
+[ 1413.6] block 16 phase gate+up: train 0.04897 -> 0.04877 / 0.16603 -> 0.16504, held out 0.04669 -> 0.04649 / 0.19776 -> 0.19676 (all positions / without the first), 0.10 s a step; firsts train 0.00949 -> 0.00949, held out 0.009778 -> 0.009778
+[ 1434.5] block 16 solve down: held-out loss 0.20212 -> 0.19085, ridge 1e-02 of the mean diagonal, 16.4 s
+[ 1441.3] block 16 down: down lr:1.0:mq:tetrak10:44 E 0.1217 b/w 0.981 | 6.7 s
+[ 1451.3] block 16 down: down lr:1.0:mq:tetrak10:44 E 0.1307 b/w 0.981 | 8.3 s
+[ 1462.8] block 16 down: down lr:1.0:mq:tetrak10:44 E 0.1575 b/w 0.981 | 7.7 s
+[ 1465.2] block 16 dose 1.0: held-out KL through the original tail beta 0.0 0.75494, beta 0.5 0.74083, beta 1.0 0.73466
+[ 1466.7] block 16 phase down: train 0.04787 -> 0.04783 / 0.16022 -> 0.16000, held out 0.04659 -> 0.04657 / 0.19695 -> 0.19685 (all positions / without the first), 0.07 s a step; firsts train 0.009558 -> 0.009562, held out 0.009846 -> 0.00985
+[ 1468.2] block 16 first-position stream, held out: entering 0.00978, leaving 0.00985
+[ 1468.4] block 16 done: |student - teacher|^2 / |teacher|^2 0.0707, clock {"teacher": 26.2, "capture": 137.0, "metric": 232.6, "compress lr:1.0:mq:tetrak10:44": 544.8, "losses": 44.0, "train": 96.4, "solve down": 198.9, "dose": 146.3}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 1471.4] block 17 phase 0 float: train 0.05653 -> 0.05542 / 0.14961 -> 0.14580, held out 0.05922 -> 0.05842 / 0.18831 -> 0.18549 (all positions / without the first), 0.11 s a step; firsts train 0.00956 -> 0.009544, held out 0.009847 -> 0.009832
+[ 1492.4] block 17 q: q lr:1.0:mq:tetrak10:44 E 0.0031 b/w 0.988 | 2.0 s
+[ 1493.6] block 17 k: k lr:1.0:mq:tetrak10:44 E 0.0070 b/w 0.969 | 1.1 s
+[ 1495.6] block 17 v: v lr:1.0:mq:tetrak10:44 E 0.0703 b/w 0.969 | 2.0 s
+[ 1495.7] block 17 metric: q first token 0.000 of the weight, 96156 effective tokens, shrinkage 0.000; k first token 0.895 of the weight, 72 effective tokens, shrinkage 0.034; v output metric condition 43 at most; E under plain H q 0.0310 k 0.0316 v 0.2240; 251 s so far
+[ 1498.0] block 17 phase q+k+v: train 0.05714 -> 0.05644 / 0.15178 -> 0.14936, held out 0.05956 -> 0.05915 / 0.18957 -> 0.18811 (all positions / without the first), 0.13 s a step; firsts train 0.009546 -> 0.009543, held out 0.009834 -> 0.009831
+[ 1504.0] block 17 o: o lr:1.0:mq:tetrak10:44 E 0.0610 b/w 0.982 | 3.7 s
+[ 1505.2] block 17 phase o: train 0.05718 -> 0.05712 / 0.15192 -> 0.15171, held out 0.05961 -> 0.05930 / 0.18974 -> 0.18864 (all positions / without the first), 0.07 s a step; firsts train 0.009549 -> 0.009548, held out 0.009837 -> 0.009836
+[ 1513.8] block 17 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0245 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0501 b/w 0.994 | 7.2 s
+[ 1517.0] block 17 phase gate+up: train 0.05979 -> 0.05955 / 0.16103 -> 0.16019, held out 0.06139 -> 0.06112 / 0.19614 -> 0.19518 (all positions / without the first), 0.20 s a step; firsts train 0.009548 -> 0.009548, held out 0.009836 -> 0.009835
+[ 1535.9] block 17 solve down: held-out loss 0.20237 -> 0.19209, ridge 1e-02 of the mean diagonal, 15.2 s
+[ 1542.9] block 17 down: down lr:1.0:mq:tetrak10:44 E 0.1370 b/w 0.981 | 6.8 s
+[ 1550.9] block 17 down: down lr:1.0:mq:tetrak10:44 E 0.1498 b/w 0.981 | 5.7 s
+[ 1560.3] block 17 down: down lr:1.0:mq:tetrak10:44 E 0.1844 b/w 0.981 | 7.3 s
+[ 1563.2] block 17 dose 1.0: held-out KL through the original tail beta 0.0 0.79218, beta 0.5 0.78949, beta 1.0 0.78497
+[ 1565.0] block 17 phase down: train 0.05889 -> 0.05888 / 0.15769 -> 0.15767, held out 0.06145 -> 0.06142 / 0.19622 -> 0.19613 (all positions / without the first), 0.09 s a step; firsts train 0.009597 -> 0.009596, held out 0.009884 -> 0.009883
+[ 1567.9] block 17 first-position stream, held out: entering 0.00985, leaving 0.00988
+[ 1568.4] block 17 done: |student - teacher|^2 / |teacher|^2 0.0793, clock {"teacher": 27.7, "capture": 147.4, "metric": 250.6, "compress lr:1.0:mq:tetrak10:44": 580.7, "losses": 46.9, "train": 103.2, "solve down": 214.1, "dose": 153.1}, peak RSS 3.24 GB, GPU 7.27 GB
+[ 1573.0] block 18 phase 0 float: train 0.06552 -> 0.06390 / 0.14029 -> 0.13604, held out 0.07354 -> 0.07275 / 0.18130 -> 0.17918 (all positions / without the first), 0.17 s a step; firsts train 0.009577 -> 0.00958, held out 0.009864 -> 0.009868
+[ 1592.8] block 18 q: q lr:1.0:mq:tetrak10:44 E 0.0028 b/w 0.988 | 1.8 s
+[ 1594.1] block 18 k: k lr:1.0:mq:tetrak10:44 E 0.0081 b/w 0.969 | 1.2 s
+[ 1596.1] block 18 v: v lr:1.0:mq:tetrak10:44 E 0.0845 b/w 0.969 | 2.0 s
+[ 1596.3] block 18 metric: q first token 0.000 of the weight, 98606 effective tokens, shrinkage 0.000; k first token 0.910 of the weight, 72 effective tokens, shrinkage 0.041; v output metric condition 45 at most; E under plain H q 0.0285 k 0.0398 v 0.1787; 268 s so far
+[ 1599.7] block 18 phase q+k+v: train 0.06579 -> 0.06556 / 0.14099 -> 0.14040, held out 0.07406 -> 0.07345 / 0.18268 -> 0.18105 (all positions / without the first), 0.18 s a step; firsts train 0.009584 -> 0.009582, held out 0.009871 -> 0.009869
+[ 1604.8] block 18 o: o lr:1.0:mq:tetrak10:44 E 0.0527 b/w 0.982 | 2.9 s
+[ 1606.8] block 18 phase o: train 0.06633 -> 0.06598 / 0.14237 -> 0.14147, held out 0.07400 -> 0.07365 / 0.18252 -> 0.18157 (all positions / without the first), 0.11 s a step; firsts train 0.009588 -> 0.009586, held out 0.009875 -> 0.009873
+[ 1615.7] block 18 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0245 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0448 b/w 0.994 | 5.2 s
+[ 1617.5] block 18 phase gate+up: train 0.07006 -> 0.06930 / 0.15212 -> 0.15016, held out 0.07689 -> 0.07656 / 0.19026 -> 0.18938 (all positions / without the first), 0.11 s a step; firsts train 0.009588 -> 0.009587, held out 0.009875 -> 0.009874
+[ 1639.8] block 18 solve down: held-out loss 0.19835 -> 0.18807, ridge 1e-02 of the mean diagonal, 16.9 s
+[ 1645.7] block 18 down: down lr:1.0:mq:tetrak10:44 E 0.1477 b/w 0.981 | 5.6 s
+[ 1653.5] block 18 down: down lr:1.0:mq:tetrak10:44 E 0.1601 b/w 0.981 | 6.4 s
+[ 1660.6] block 18 down: down lr:1.0:mq:tetrak10:44 E 0.1949 b/w 0.981 | 5.8 s
+[ 1661.8] block 18 dose 1.0: held-out KL through the original tail beta 0.0 0.85426, beta 0.5 0.84788, beta 1.0 0.84449
+[ 1662.8] block 18 phase down: train 0.06917 -> 0.06914 / 0.14990 -> 0.14985, held out 0.07719 -> 0.07718 / 0.19115 -> 0.19113 (all positions / without the first), 0.06 s a step; firsts train 0.009543 -> 0.009544, held out 0.00983 -> 0.009831
+[ 1664.0] block 18 first-position stream, held out: entering 0.00988, leaving 0.00983
+[ 1664.5] block 18 done: |student - teacher|^2 / |teacher|^2 0.0873, clock {"teacher": 30.1, "capture": 160.2, "metric": 267.7, "compress lr:1.0:mq:tetrak10:44": 611.7, "losses": 50.1, "train": 110.1, "solve down": 231.0, "dose": 156.6}, peak RSS 3.24 GB, GPU 6.24 GB
+[ 1668.3] block 19 phase 0 float: train 0.08089 -> 0.08034 / 0.14426 -> 0.14315, held out 0.09592 -> 0.09495 / 0.18749 -> 0.18550 (all positions / without the first), 0.19 s a step; firsts train 0.009491 -> 0.009478, held out 0.009778 -> 0.009765
+[ 1694.5] block 19 q: q lr:1.0:mq:tetrak10:44 E 0.0029 b/w 0.988 | 2.8 s
+[ 1696.5] block 19 k: k lr:1.0:mq:tetrak10:44 E 0.0100 b/w 0.969 | 1.9 s
+[ 1698.7] block 19 v: v lr:1.0:mq:tetrak10:44 E 0.0973 b/w 0.969 | 2.0 s
+[ 1699.4] block 19 metric: q first token 0.000 of the weight, 93404 effective tokens, shrinkage 0.000; k first token 0.903 of the weight, 73 effective tokens, shrinkage 0.038; v output metric condition 55 at most; E under plain H q 0.0334 k 0.0394 v 0.1925; 290 s so far
+[ 1702.9] block 19 phase q+k+v: train 0.08300 -> 0.08219 / 0.14854 -> 0.14690, held out 0.09699 -> 0.09599 / 0.18972 -> 0.18766 (all positions / without the first), 0.19 s a step; firsts train 0.00948 -> 0.009473, held out 0.009766 -> 0.00976
+[ 1710.1] block 19 o: o lr:1.0:mq:tetrak10:44 E 0.0762 b/w 0.982 | 4.4 s
+[ 1711.4] block 19 phase o: train 0.08338 -> 0.08298 / 0.14932 -> 0.14852, held out 0.09693 -> 0.09648 / 0.18960 -> 0.18867 (all positions / without the first), 0.07 s a step; firsts train 0.009469 -> 0.009467, held out 0.009755 -> 0.009753
+[ 1717.4] block 19 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0236 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0445 b/w 0.994 | 4.8 s
+[ 1720.7] block 19 phase gate+up: train 0.08958 -> 0.08909 / 0.16188 -> 0.16090, held out 0.10164 -> 0.10123 / 0.19931 -> 0.19846 (all positions / without the first), 0.18 s a step; firsts train 0.009458 -> 0.009456, held out 0.009744 -> 0.009742
+[ 1740.9] block 19 solve down: held-out loss 0.20788 -> 0.19469, ridge 1e-02 of the mean diagonal, 14.8 s
+[ 1749.2] block 19 down: down lr:1.0:mq:tetrak10:44 E 0.1427 b/w 0.981 | 8.0 s
+[ 1757.4] block 19 down: down lr:1.0:mq:tetrak10:44 E 0.1540 b/w 0.981 | 6.1 s
+[ 1764.3] block 19 down: down lr:1.0:mq:tetrak10:44 E 0.1828 b/w 0.981 | 4.9 s
+[ 1765.7] block 19 dose 1.0: held-out KL through the original tail beta 0.0 0.91821, beta 0.5 0.90113, beta 1.0 0.89583
+[ 1767.2] block 19 phase down: train 0.08707 -> 0.08693 / 0.15950 -> 0.15937, held out 0.10152 -> 0.10144 / 0.20091 -> 0.20086 (all positions / without the first), 0.07 s a step; firsts train 0.007848 -> 0.007759, held out 0.008136 -> 0.008047
+[ 1769.5] block 19 first-position stream, held out: entering 0.00983, leaving 0.00805
+[ 1769.8] block 19 done: |student - teacher|^2 / |teacher|^2 0.1030, clock {"teacher": 31.7, "capture": 172.5, "metric": 290.1, "compress lr:1.0:mq:tetrak10:44": 646.7, "losses": 53.7, "train": 117.8, "solve down": 245.8, "dose": 161.4}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 1773.2] block 20 phase 0 float: train 0.09396 -> 0.09134 / 0.14237 -> 0.13814, held out 0.11681 -> 0.11557 / 0.18690 -> 0.18488 (all positions / without the first), 0.11 s a step; firsts train 0.007747 -> 0.007735, held out 0.008035 -> 0.008022
+[ 1791.1] block 20 q: q lr:1.0:mq:tetrak10:44 E 0.0025 b/w 0.988 | 2.9 s
+[ 1794.0] block 20 k: k lr:1.0:mq:tetrak10:44 E 0.0056 b/w 0.969 | 2.7 s
+[ 1795.9] block 20 v: v lr:1.0:mq:tetrak10:44 E 0.0911 b/w 0.969 | 1.8 s
+[ 1796.0] block 20 metric: q first token 0.000 of the weight, 74403 effective tokens, shrinkage 0.000; k first token 0.926 of the weight, 59 effective tokens, shrinkage 0.034; v output metric condition 30 at most; E under plain H q 0.0395 k 0.0554 v 0.1850; 304 s so far
+[ 1798.9] block 20 phase q+k+v: train 0.09437 -> 0.09371 / 0.14303 -> 0.14197, held out 0.11786 -> 0.11694 / 0.18863 -> 0.18713 (all positions / without the first), 0.17 s a step; firsts train 0.007739 -> 0.007737, held out 0.008027 -> 0.008024
+[ 1805.8] block 20 o: o lr:1.0:mq:tetrak10:44 E 0.0607 b/w 0.982 | 4.4 s
+[ 1807.8] block 20 phase o: train 0.09508 -> 0.09472 / 0.14419 -> 0.14361, held out 0.11801 -> 0.11740 / 0.18887 -> 0.18787 (all positions / without the first), 0.10 s a step; firsts train 0.007737 -> 0.007735, held out 0.008024 -> 0.008022
+[ 1817.1] block 20 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0270 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0491 b/w 0.994 | 6.4 s
+[ 1818.8] block 20 phase gate+up: train 0.10168 -> 0.10132 / 0.15490 -> 0.15432, held out 0.12249 -> 0.12218 / 0.19624 -> 0.19573 (all positions / without the first), 0.09 s a step; firsts train 0.007733 -> 0.007733, held out 0.00802 -> 0.008021
+[ 1840.0] block 20 solve down: held-out loss 0.20367 -> 0.19333, ridge 1e-02 of the mean diagonal, 17.5 s
+[ 1847.1] block 20 down: down lr:1.0:mq:tetrak10:44 E 0.1376 b/w 0.981 | 6.8 s
+[ 1857.4] block 20 down: down lr:1.0:mq:tetrak10:44 E 0.1513 b/w 0.981 | 8.3 s
+[ 1865.0] block 20 down: down lr:1.0:mq:tetrak10:44 E 0.1841 b/w 0.981 | 6.1 s
+[ 1866.0] block 20 dose 1.0: held-out KL through the original tail beta 0.0 0.98444, beta 0.5 0.97217, beta 1.0 0.96701
+[ 1867.1] block 20 phase down: train 0.10053 -> 0.10048 / 0.15324 -> 0.15316, held out 0.12361 -> 0.12358 / 0.19821 -> 0.19816 (all positions / without the first), 0.06 s a step; firsts train 0.007534 -> 0.007526, held out 0.007823 -> 0.007814
+[ 1868.2] block 20 first-position stream, held out: entering 0.00805, leaving 0.00781
+[ 1868.3] block 20 done: |student - teacher|^2 / |teacher|^2 0.1138, clock {"teacher": 33.7, "capture": 182.8, "metric": 304.2, "compress lr:1.0:mq:tetrak10:44": 686.1, "losses": 56.5, "train": 123.8, "solve down": 263.3, "dose": 165.3}, peak RSS 3.24 GB, GPU 6.24 GB
+[ 1871.4] block 21 phase 0 float: train 0.10370 -> 0.10241 / 0.13747 -> 0.13571, held out 0.13287 -> 0.13147 / 0.18246 -> 0.18052 (all positions / without the first), 0.17 s a step; firsts train 0.007502 -> 0.007473, held out 0.007789 -> 0.007761
+[ 1887.5] block 21 q: q lr:1.0:mq:tetrak10:44 E 0.0035 b/w 0.988 | 1.7 s
+[ 1889.4] block 21 k: k lr:1.0:mq:tetrak10:44 E 0.0111 b/w 0.969 | 1.7 s
+[ 1890.8] block 21 v: v lr:1.0:mq:tetrak10:44 E 0.0944 b/w 0.969 | 1.3 s
+[ 1891.0] block 21 metric: q first token 0.000 of the weight, 67537 effective tokens, shrinkage 0.000; k first token 0.930 of the weight, 68 effective tokens, shrinkage 0.035; v output metric condition 40 at most; E under plain H q 0.0539 k 0.0678 v 0.2053; 318 s so far
+[ 1892.6] block 21 phase q+k+v: train 0.10581 -> 0.10509 / 0.14042 -> 0.13941, held out 0.13400 -> 0.13324 / 0.18404 -> 0.18298 (all positions / without the first), 0.08 s a step; firsts train 0.007476 -> 0.007477, held out 0.007764 -> 0.007765
+[ 1902.3] block 21 o: o lr:1.0:mq:tetrak10:44 E 0.0761 b/w 0.982 | 6.4 s
+[ 1904.5] block 21 phase o: train 0.10647 -> 0.10608 / 0.14132 -> 0.14078, held out 0.13431 -> 0.13392 / 0.18447 -> 0.18392 (all positions / without the first), 0.13 s a step; firsts train 0.007488 -> 0.007484, held out 0.007775 -> 0.007772
+[ 1915.1] block 21 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0271 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0613 b/w 0.994 | 7.8 s
+[ 1918.7] block 21 phase gate+up: train 0.11409 -> 0.11370 / 0.15187 -> 0.15133, held out 0.13991 -> 0.13961 / 0.19228 -> 0.19187 (all positions / without the first), 0.15 s a step; firsts train 0.007477 -> 0.007482, held out 0.007765 -> 0.00777
+[ 1937.5] block 21 solve down: held-out loss 0.20017 -> 0.19077, ridge 1e-02 of the mean diagonal, 15.4 s
+[ 1945.1] block 21 down: down lr:1.0:mq:tetrak10:44 E 0.1194 b/w 0.981 | 7.3 s
+[ 1952.8] block 21 down: down lr:1.0:mq:tetrak10:44 E 0.1349 b/w 0.981 | 5.1 s
+[ 1962.8] block 21 down: down lr:1.0:mq:tetrak10:44 E 0.1675 b/w 0.981 | 8.6 s
+[ 1964.1] block 21 dose 1.0: held-out KL through the original tail beta 0.0 1.04723, beta 0.5 1.04171, beta 1.0 1.03316
+[ 1965.3] block 21 phase down: train 0.11129 -> 0.11123 / 0.14818 -> 0.14810, held out 0.14072 -> 0.14067 / 0.19354 -> 0.19348 (all positions / without the first), 0.06 s a step; firsts train 0.007181 -> 0.007176, held out 0.007471 -> 0.007466
+[ 1966.4] block 21 first-position stream, held out: entering 0.00781, leaving 0.00747
+[ 1966.5] block 21 done: |student - teacher|^2 / |teacher|^2 0.1213, clock {"teacher": 34.9, "capture": 193.5, "metric": 317.9, "compress lr:1.0:mq:tetrak10:44": 726.0, "losses": 59.6, "train": 130.3, "solve down": 278.6, "dose": 170.0}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 1968.7] block 22 phase 0 float: train 0.10418 -> 0.10095 / 0.12591 -> 0.12191, held out 0.13692 -> 0.13616 / 0.16931 -> 0.16837 (all positions / without the first), 0.08 s a step; firsts train 0.007162 -> 0.00714, held out 0.007451 -> 0.00743
+[ 1983.9] block 22 q: q lr:1.0:mq:tetrak10:44 E 0.0048 b/w 0.988 | 1.5 s
+[ 1985.1] block 22 k: k lr:1.0:mq:tetrak10:44 E 0.0105 b/w 0.969 | 1.0 s
+[ 1986.3] block 22 v: v lr:1.0:mq:tetrak10:44 E 0.0898 b/w 0.969 | 1.1 s
+[ 1986.3] block 22 metric: q first token 0.000 of the weight, 85259 effective tokens, shrinkage 0.000; k first token 0.920 of the weight, 69 effective tokens, shrinkage 0.033; v output metric condition 25 at most; E under plain H q 0.0499 k 0.0614 v 0.1817; 331 s so far
+[ 1988.4] block 22 phase q+k+v: train 0.10361 -> 0.10333 / 0.12521 -> 0.12487, held out 0.13833 -> 0.13746 / 0.17108 -> 0.16999 (all positions / without the first), 0.11 s a step; firsts train 0.007142 -> 0.007139, held out 0.007432 -> 0.007429
+[ 1992.7] block 22 o: o lr:1.0:mq:tetrak10:44 E 0.0658 b/w 0.982 | 2.9 s
+[ 1994.7] block 22 phase o: train 0.10458 -> 0.10435 / 0.12641 -> 0.12613, held out 0.13831 -> 0.13776 / 0.17105 -> 0.17037 (all positions / without the first), 0.12 s a step; firsts train 0.007145 -> 0.007143, held out 0.007435 -> 0.007433
+[ 2005.0] block 22 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0296 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0777 b/w 0.994 | 7.8 s
+[ 2006.5] block 22 phase gate+up: train 0.11092 -> 0.11052 / 0.13431 -> 0.13381, held out 0.14209 -> 0.14183 / 0.17577 -> 0.17545 (all positions / without the first), 0.07 s a step; firsts train 0.007145 -> 0.007145, held out 0.007435 -> 0.007435
+[ 2023.1] block 22 solve down: held-out loss 0.18585 -> 0.17815, ridge 1e-02 of the mean diagonal, 13.6 s
+[ 2029.6] block 22 down: down lr:1.0:mq:tetrak10:44 E 0.1090 b/w 0.981 | 6.2 s
+[ 2037.9] block 22 down: down lr:1.0:mq:tetrak10:44 E 0.1284 b/w 0.981 | 5.5 s
+[ 2046.6] block 22 down: down lr:1.0:mq:tetrak10:44 E 0.1652 b/w 0.981 | 7.6 s
+[ 2048.1] block 22 dose 1.0: held-out KL through the original tail beta 0.0 1.10314, beta 0.5 1.09021, beta 1.0 1.08759
+[ 2049.9] block 22 phase down: train 0.10913 -> 0.10912 / 0.13218 -> 0.13217, held out 0.14270 -> 0.14267 / 0.17661 -> 0.17658 (all positions / without the first), 0.10 s a step; firsts train 0.006889 -> 0.006881, held out 0.007181 -> 0.007173
+[ 2051.6] block 22 first-position stream, held out: entering 0.00747, leaving 0.00717
+[ 2051.8] block 22 done: |student - teacher|^2 / |teacher|^2 0.1174, clock {"teacher": 36.0, "capture": 201.9, "metric": 331.3, "compress lr:1.0:mq:tetrak10:44": 759.6, "losses": 62.3, "train": 135.8, "solve down": 292.2, "dose": 175.1}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 2056.6] block 23 phase 0 float: train 0.10748 -> 0.10708 / 0.12290 -> 0.12244, held out 0.14454 -> 0.14378 / 0.16796 -> 0.16708 (all positions / without the first), 0.18 s a step; firsts train 0.006861 -> 0.006839, held out 0.007153 -> 0.007131
+[ 2079.0] block 23 q: q lr:1.0:mq:tetrak10:44 E 0.0023 b/w 0.988 | 3.4 s
+[ 2082.1] block 23 k: k lr:1.0:mq:tetrak10:44 E 0.0098 b/w 0.969 | 2.9 s
+[ 2085.1] block 23 v: v lr:1.0:mq:tetrak10:44 E 0.1139 b/w 0.969 | 2.9 s
+[ 2085.2] block 23 metric: q first token 0.000 of the weight, 80632 effective tokens, shrinkage 0.000; k first token 0.940 of the weight, 66 effective tokens, shrinkage 0.035; v output metric condition 25 at most; E under plain H q 0.0368 k 0.0561 v 0.1864; 349 s so far
+[ 2087.3] block 23 phase q+k+v: train 0.10976 -> 0.10900 / 0.12555 -> 0.12467, held out 0.14549 -> 0.14492 / 0.16907 -> 0.16840 (all positions / without the first), 0.13 s a step; firsts train 0.006845 -> 0.006841, held out 0.007136 -> 0.007132
+[ 2093.8] block 23 o: o lr:1.0:mq:tetrak10:44 E 0.0800 b/w 0.982 | 4.0 s
+[ 2096.3] block 23 phase o: train 0.10981 -> 0.10891 / 0.12562 -> 0.12456, held out 0.14552 -> 0.14523 / 0.16910 -> 0.16877 (all positions / without the first), 0.11 s a step; firsts train 0.006851 -> 0.006848, held out 0.007142 -> 0.007139
+[ 2110.6] block 23 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0306 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0828 b/w 0.994 | 10.7 s
+[ 2114.0] block 23 phase gate+up: train 0.11455 -> 0.11433 / 0.13115 -> 0.13089, held out 0.14883 -> 0.14859 / 0.17298 -> 0.17270 (all positions / without the first), 0.17 s a step; firsts train 0.006851 -> 0.006848, held out 0.007142 -> 0.00714
+[ 2137.0] block 23 solve down: held-out loss 0.18485 -> 0.17856, ridge 1e-01 of the mean diagonal, 17.3 s
+[ 2147.1] block 23 down: down lr:1.0:mq:tetrak10:44 E 0.1144 b/w 0.981 | 9.7 s
+[ 2160.3] block 23 down: down lr:1.0:mq:tetrak10:44 E 0.1252 b/w 0.981 | 8.9 s
+[ 2174.9] block 23 down: down lr:1.0:mq:tetrak10:44 E 0.1418 b/w 0.981 | 10.8 s
+[ 2176.4] block 23 dose 1.0: held-out KL through the original tail beta 0.0 1.15612, beta 0.5 1.15554, beta 1.0 1.14634
+[ 2178.4] block 23 phase down: train 0.11234 -> 0.11231 / 0.12861 -> 0.12858, held out 0.14829 -> 0.14828 / 0.17238 -> 0.17237 (all positions / without the first), 0.10 s a step; firsts train 0.006684 -> 0.006681, held out 0.006976 -> 0.006973
+[ 2179.7] block 23 first-position stream, held out: entering 0.00717, leaving 0.00697
+[ 2179.9] block 23 done: |student - teacher|^2 / |teacher|^2 0.1192, clock {"teacher": 38.4, "capture": 215.5, "metric": 349.0, "compress lr:1.0:mq:tetrak10:44": 812.9, "losses": 66.8, "train": 143.4, "solve down": 309.5, "dose": 183.9}, peak RSS 3.24 GB, GPU 7.31 GB
+[ 2185.2] block 24 phase 0 float: train 0.09858 -> 0.09839 / 0.10765 -> 0.10746, held out 0.13231 -> 0.13171 / 0.14613 -> 0.14546 (all positions / without the first), 0.24 s a step; firsts train 0.006673 -> 0.006631, held out 0.006965 -> 0.006923
+[ 2220.3] block 24 q: q lr:1.0:mq:tetrak10:44 E 0.0035 b/w 0.988 | 3.0 s
+[ 2223.3] block 24 k: k lr:1.0:mq:tetrak10:44 E 0.0088 b/w 0.969 | 2.8 s
+[ 2226.1] block 24 v: v lr:1.0:mq:tetrak10:44 E 0.0906 b/w 0.969 | 2.6 s
+[ 2226.2] block 24 metric: q first token 0.000 of the weight, 77279 effective tokens, shrinkage 0.000; k first token 0.930 of the weight, 68 effective tokens, shrinkage 0.042; v output metric condition 16 at most; E under plain H q 0.0343 k 0.0482 v 0.1700; 380 s so far
+[ 2228.7] block 24 phase q+k+v: train 0.10027 -> 0.09997 / 0.10953 -> 0.10920, held out 0.13285 -> 0.13221 / 0.14673 -> 0.14602 (all positions / without the first), 0.13 s a step; firsts train 0.006635 -> 0.006629, held out 0.006927 -> 0.006922
+[ 2236.9] block 24 o: o lr:1.0:mq:tetrak10:44 E 0.0594 b/w 0.982 | 5.9 s
+[ 2240.1] block 24 phase o: train 0.10097 -> 0.10050 / 0.11031 -> 0.10979, held out 0.13289 -> 0.13271 / 0.14677 -> 0.14657 (all positions / without the first), 0.13 s a step; firsts train 0.00663 -> 0.006625, held out 0.006923 -> 0.006918
+[ 2254.5] block 24 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0339 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0939 b/w 0.994 | 11.6 s
+[ 2257.2] block 24 phase gate+up: train 0.10459 -> 0.10444 / 0.11432 -> 0.11415, held out 0.13553 -> 0.13541 / 0.14970 -> 0.14956 (all positions / without the first), 0.15 s a step; firsts train 0.00663 -> 0.006629, held out 0.006922 -> 0.006921
+[ 2282.1] block 24 solve down: held-out loss 0.16459 -> 0.15973, ridge 1e-01 of the mean diagonal, 20.8 s
+[ 2289.8] block 24 down: down lr:1.0:mq:tetrak10:44 E 0.1018 b/w 0.981 | 7.4 s
+[ 2300.3] block 24 down: down lr:1.0:mq:tetrak10:44 E 0.1165 b/w 0.981 | 7.7 s
+[ 2310.3] block 24 down: down lr:1.0:mq:tetrak10:44 E 0.1350 b/w 0.981 | 6.6 s
+[ 2312.4] block 24 dose 0.5: held-out KL through the original tail beta 0.0 1.20147, beta 0.5 1.19663, beta 1.0 1.20423
+[ 2315.6] block 24 phase down: train 0.10379 -> 0.10373 / 0.11344 -> 0.11338, held out 0.13557 -> 0.13555 / 0.14975 -> 0.14973 (all positions / without the first), 0.19 s a step; firsts train 0.006551 -> 0.006551, held out 0.006844 -> 0.006844
+[ 2319.5] block 24 first-position stream, held out: entering 0.00697, leaving 0.00684
+[ 2319.8] block 24 done: |student - teacher|^2 / |teacher|^2 0.1090, clock {"teacher": 40.3, "capture": 229.2, "metric": 380.0, "compress lr:1.0:mq:tetrak10:44": 860.5, "losses": 72.1, "train": 152.6, "solve down": 330.4, "dose": 191.6}, peak RSS 3.24 GB, GPU 7.27 GB
+[ 2325.4] block 25 phase 0 float: train 0.09660 -> 0.09633 / 0.10295 -> 0.10267, held out 0.12829 -> 0.12760 / 0.13798 -> 0.13725 (all positions / without the first), 0.17 s a step; firsts train 0.006553 -> 0.006482, held out 0.006845 -> 0.006774
+[ 2358.9] block 25 q: q lr:1.0:mq:tetrak10:44 E 0.0032 b/w 0.988 | 4.1 s
+[ 2361.4] block 25 k: k lr:1.0:mq:tetrak10:44 E 0.0087 b/w 0.969 | 2.3 s
+[ 2363.9] block 25 v: v lr:1.0:mq:tetrak10:44 E 0.0848 b/w 0.969 | 2.3 s
+[ 2364.0] block 25 metric: q first token 0.000 of the weight, 82954 effective tokens, shrinkage 0.000; k first token 0.914 of the weight, 71 effective tokens, shrinkage 0.040; v output metric condition 22 at most; E under plain H q 0.0339 k 0.0487 v 0.1573; 408 s so far
+[ 2368.7] block 25 phase q+k+v: train 0.09859 -> 0.09813 / 0.10511 -> 0.10461, held out 0.12912 -> 0.12847 / 0.13888 -> 0.13818 (all positions / without the first), 0.27 s a step; firsts train 0.006485 -> 0.006476, held out 0.006778 -> 0.006769
+[ 2379.9] block 25 o: o lr:1.0:mq:tetrak10:44 E 0.0590 b/w 0.982 | 7.5 s
+[ 2381.8] block 25 phase o: train 0.09908 -> 0.09885 / 0.10564 -> 0.10539, held out 0.12915 -> 0.12883 / 0.13892 -> 0.13857 (all positions / without the first), 0.10 s a step; firsts train 0.006469 -> 0.006462, held out 0.006762 -> 0.006755
+[ 2392.7] block 25 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0357 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0864 b/w 0.994 | 8.6 s
+[ 2395.8] block 25 phase gate+up: train 0.10258 -> 0.10246 / 0.10942 -> 0.10929, held out 0.13122 -> 0.13105 / 0.14115 -> 0.14097 (all positions / without the first), 0.16 s a step; firsts train 0.006462 -> 0.006459, held out 0.006755 -> 0.006752
+[ 2417.4] block 25 solve down: held-out loss 0.15326 -> 0.14835, ridge 1e-01 of the mean diagonal, 18.1 s
+[ 2429.2] block 25 down: down lr:1.0:mq:tetrak10:44 E 0.1217 b/w 0.981 | 11.5 s
+[ 2448.7] block 25 down: down lr:1.0:mq:tetrak10:44 E 0.1358 b/w 0.981 | 14.5 s
+[ 2465.8] block 25 down: down lr:1.0:mq:tetrak10:44 E 0.1562 b/w 0.981 | 13.3 s
+[ 2469.4] block 25 dose 0.5: held-out KL through the original tail beta 0.0 1.27648, beta 0.5 1.26488, beta 1.0 1.26689
+[ 2473.2] block 25 phase down: train 0.10057 -> 0.10047 / 0.10726 -> 0.10716, held out 0.13059 -> 0.13057 / 0.14048 -> 0.14046 (all positions / without the first), 0.21 s a step; firsts train 0.006314 -> 0.006309, held out 0.006608 -> 0.006603
+[ 2477.6] block 25 first-position stream, held out: entering 0.00684, leaving 0.00660
+[ 2478.3] block 25 done: |student - teacher|^2 / |teacher|^2 0.1055, clock {"teacher": 43.7, "capture": 243.8, "metric": 408.0, "compress lr:1.0:mq:tetrak10:44": 924.7, "losses": 77.3, "train": 162.8, "solve down": 348.4, "dose": 202.7}, peak RSS 3.24 GB, GPU 7.27 GB
+[ 2484.4] block 26 phase 0 float: train 0.08756 -> 0.08712 / 0.09130 -> 0.09087, held out 0.11503 -> 0.11414 / 0.12084 -> 0.11992 (all positions / without the first), 0.18 s a step; firsts train 0.00725 -> 0.006945, held out 0.007535 -> 0.007231
+[ 2521.7] block 26 q: q lr:1.0:mq:tetrak10:44 E 0.0045 b/w 0.988 | 3.5 s
+[ 2524.7] block 26 k: k lr:1.0:mq:tetrak10:44 E 0.0097 b/w 0.969 | 2.8 s
+[ 2527.2] block 26 v: v lr:1.0:mq:tetrak10:44 E 0.0702 b/w 0.969 | 2.4 s
+[ 2527.4] block 26 metric: q first token 0.000 of the weight, 61622 effective tokens, shrinkage 0.000; k first token 0.910 of the weight, 71 effective tokens, shrinkage 0.036; v output metric condition 24 at most; E under plain H q 0.0602 k 0.0539 v 0.1381; 440 s so far
+[ 2532.6] block 26 phase q+k+v: train 0.08950 -> 0.08658 / 0.09337 -> 0.09032, held out 0.11625 -> 0.11558 / 0.12214 -> 0.12145 (all positions / without the first), 0.31 s a step; firsts train 0.006933 -> 0.006715, held out 0.007219 -> 0.007001
+[ 2543.3] block 26 o: o lr:1.0:mq:tetrak10:44 E 0.0524 b/w 0.982 | 6.5 s
+[ 2546.2] block 26 phase o: train 0.08789 -> 0.08781 / 0.09170 -> 0.09162, held out 0.11663 -> 0.11633 / 0.12256 -> 0.12225 (all positions / without the first), 0.15 s a step; firsts train 0.006704 -> 0.006603, held out 0.006991 -> 0.006891
+[ 2558.8] block 26 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0292 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0545 b/w 0.994 | 8.5 s
+[ 2562.0] block 26 phase gate+up: train 0.09181 -> 0.09168 / 0.09586 -> 0.09574, held out 0.11857 -> 0.11822 / 0.12462 -> 0.12426 (all positions / without the first), 0.12 s a step; firsts train 0.006283 -> 0.006126, held out 0.006578 -> 0.006423
+[ 2586.7] block 26 solve down: held-out loss 0.14017 -> 0.13080, ridge 1e-01 of the mean diagonal, 19.7 s
+[ 2600.3] block 26 down: down lr:1.0:mq:tetrak10:44 E 0.1080 b/w 0.981 | 13.1 s
+[ 2617.3] block 26 down: down lr:1.0:mq:tetrak10:44 E 0.1166 b/w 0.981 | 12.5 s
+[ 2633.5] block 26 down: down lr:1.0:mq:tetrak10:44 E 0.1280 b/w 0.981 | 13.9 s
+[ 2636.0] block 26 dose 0.5: held-out KL through the original tail beta 0.0 1.35059, beta 0.5 1.33286, beta 1.0 1.33443
+[ 2639.8] block 26 phase down: train 0.09013 -> 0.09003 / 0.09442 -> 0.09432, held out 0.11750 -> 0.11749 / 0.12369 -> 0.12368 (all positions / without the first), 0.20 s a step; firsts train 0.003189 -> 0.00317, held out 0.003521 -> 0.003502
+[ 2641.2] block 26 first-position stream, held out: entering 0.00660, leaving 0.00350
+[ 2641.4] block 26 done: |student - teacher|^2 / |teacher|^2 0.0952, clock {"teacher": 47.4, "capture": 259.7, "metric": 439.9, "compress lr:1.0:mq:tetrak10:44": 987.9, "losses": 83.2, "train": 173.5, "solve down": 368.1, "dose": 211.2}, peak RSS 3.24 GB, GPU 6.20 GB
+[ 2647.7] block 27 phase 0 float: train 0.13091 -> 0.12820 / 0.13040 -> 0.12817, held out 0.16941 -> 0.16463 / 0.16928 -> 0.16467 (all positions / without the first), 0.27 s a step; firsts train 0.382304 -> 0.165219, held out 0.36099 -> 0.177069
+[ 2682.5] block 27 q: q lr:1.0:mq:tetrak10:44 E 0.0026 b/w 0.988 | 3.5 s
+[ 2685.0] block 27 k: k lr:1.0:mq:tetrak10:44 E 0.0068 b/w 0.969 | 2.3 s
+[ 2688.0] block 27 v: v lr:1.0:mq:tetrak10:44 E 0.1169 b/w 0.969 | 2.9 s
+[ 2688.6] block 27 metric: q first token 0.000 of the weight, 47904 effective tokens, shrinkage 0.000; k first token 0.922 of the weight, 62 effective tokens, shrinkage 0.033; v output metric condition 9 at most; E under plain H q 0.0338 k 0.0282 v 0.2029; 470 s so far
+[ 2692.5] block 27 phase q+k+v: train 0.13121 -> 0.12998 / 0.13117 -> 0.12993, held out 0.16643 -> 0.16549 / 0.16647 -> 0.16556 (all positions / without the first), 0.18 s a step; firsts train 0.16196 -> 0.133892, held out 0.173311 -> 0.141146
+[ 2700.9] block 27 o: o lr:1.0:mq:tetrak10:44 E 0.0815 b/w 0.982 | 4.5 s
+[ 2703.7] block 27 phase o: train 0.13108 -> 0.12671 / 0.13103 -> 0.12664, held out 0.16636 -> 0.16600 / 0.16643 -> 0.16607 (all positions / without the first), 0.15 s a step; firsts train 0.132744 -> 0.130233, held out 0.139282 -> 0.135247
+[ 2715.0] block 27 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0090 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0301 b/w 0.994 | 8.1 s
+[ 2716.8] block 27 phase gate+up: train 0.13401 -> 0.13377 / 0.13195 -> 0.13251, held out 0.17050 -> 0.17007 / 0.16883 -> 0.16908 (all positions / without the first), 0.09 s a step; firsts train 2.195312 -> 1.382846, held out 2.165174 -> 1.367796
+[ 2738.6] block 27 solve down: held-out loss 1.54553 -> 0.23861, ridge 1e-04 of the mean diagonal, 16.6 s
+[ 2748.0] block 27 down: down lr:1.0:mq:tetrak10:44 E 0.0066 b/w 0.981 | 9.1 s
+[ 2762.0] block 27 down: down lr:1.0:mq:tetrak10:44 E 0.0002 b/w 0.981 | 11.8 s
+[ 2772.1] block 27 down: down lr:1.0:mq:tetrak10:44 E 0.0003 b/w 0.981 | 7.4 s
+[ 2772.8] block 27 dose 0.0: held-out KL through the original tail beta 0.0 1.61982, beta 0.5 1.62886, beta 1.0 1.63234
+[ 2774.2] block 27 phase down: train 0.13594 -> 0.13573 / 0.13478 -> 0.13477, held out 0.17155 -> 0.17146 / 0.17062 -> 0.17065 (all positions / without the first), 0.07 s a step; firsts train 1.319768 -> 1.171939, held out 1.312439 -> 1.173029
+[ 2775.7] block 27 first-position stream, held out: entering 0.00350, leaving 1.17303
+[ 2775.9] block 27 done: |student - teacher|^2 / |teacher|^2 0.1415, clock {"teacher": 50.2, "capture": 273.9, "metric": 470.0, "compress lr:1.0:mq:tetrak10:44": 1037.6, "losses": 88.1, "train": 181.6, "solve down": 384.8, "dose": 216.3}, peak RSS 3.24 GB, GPU 6.24 GB
+[ 2782.2] compressed window 4/20: running ppl 175.8848, 1.5 s a window
+[ 2785.9] compressed window 8/20: running ppl 81.9493, 1.2 s a window
+[ 2789.9] compressed window 12/20: running ppl 72.7948, 1.2 s a window
+[ 2795.4] compressed window 16/20: running ppl 76.1236, 1.2 s a window
+[ 2802.6] compressed window 20/20: running ppl 75.4737, 1.3 s a window
+[ 2802.6] perplexity 75.473675 on 20 windows (FP 11.817640)
+[ 2802.6] rates {"bpw_compressed": 0.9876, "bpw_compressed_code_only": 0.9705, "bpw_all_projections": 0.9876, "bpw_all_projections_code_only": 0.9705, "whole_model_bpp_embed16": 4.9078, "whole_model_bpp_embed4.5": 1.9061}
+[ 2802.6] E_fit {"q": 0.0062, "k": 0.00817, "v": 0.09162, "o": 0.07585, "gate": 0.02641, "up": 0.08637, "down": 0.16606}
+[ 2802.6] seconds {"teacher": 50.2, "capture": 273.9, "metric": 470.0, "compress lr:1.0:mq:tetrak10:44": 1037.6, "losses": 88.1, "train": 181.6, "solve down": 384.8, "dose": 216.3, "evaluation": 26.5, "total": 2802.6}, peak RSS 3.24 GB

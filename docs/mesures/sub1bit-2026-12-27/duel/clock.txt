@@ -1,0 +1,85 @@
+Sun Dec 27 02:25:56 CET 2026 PREDICT-q_one16.md frozen (SEEN arm: secondary, not a test)
+Sun Dec 27 02:26:09 CET 2026 TRAIN-q_one16.md frozen (SEEN arm: secondary, not a test)
+Sun Dec 27 02:26:32 CET 2026 joint q_one16 read
+Sun Dec 27 02:30:20 CET 2026 PREDICT-q_one8.md frozen (SEEN arm: secondary, not a test)
+Sun Dec 27 02:30:34 CET 2026 TRAIN-q_one8.md frozen (SEEN arm: secondary, not a test)
+Sun Dec 27 02:30:58 CET 2026 joint q_one8 read
+Sun Dec 27 02:41:00 CET 2026 PREDICT.md frozen
+Sun Dec 27 03:02:11 CET 2026 PREDICT-q_r5x1.42.md frozen
+Sun Dec 27 03:02:25 CET 2026 TRAIN-q_r5x1.42.md frozen
+Sun Dec 27 03:04:01 CET 2026 joint q_r5x1.42 read
+Sun Dec 27 03:11:57 CET 2026 PREDICT-q_g4i0.md frozen
+Sun Dec 27 03:12:11 CET 2026 TRAIN-q_g4i0.md frozen
+Sun Dec 27 03:13:47 CET 2026 joint q_g4i0 read
+Sun Dec 27 03:21:42 CET 2026 PREDICT-q_g4s0.md frozen
+Sun Dec 27 03:21:56 CET 2026 TRAIN-q_g4s0.md frozen
+Sun Dec 27 03:23:32 CET 2026 joint q_g4s0 read
+Sun Dec 27 03:31:27 CET 2026 PREDICT-q_r4x1.53.md frozen
+Sun Dec 27 03:31:41 CET 2026 TRAIN-q_r4x1.53.md frozen
+Sun Dec 27 03:33:17 CET 2026 joint q_r4x1.53 read
+Sun Dec 27 03:41:15 CET 2026 PREDICT-q_g3i0.md frozen
+Sun Dec 27 03:41:29 CET 2026 TRAIN-q_g3i0.md frozen
+Sun Dec 27 03:43:04 CET 2026 joint q_g3i0 read
+Sun Dec 27 03:51:00 CET 2026 PREDICT-q_g3s0.md frozen
+Sun Dec 27 03:51:14 CET 2026 TRAIN-q_g3s0.md frozen
+Sun Dec 27 03:52:52 CET 2026 joint q_g3s0 read
+Sun Dec 27 04:00:44 CET 2026 PREDICT-q_r6x1.29.md frozen
+Sun Dec 27 04:00:58 CET 2026 TRAIN-q_r6x1.29.md frozen
+Sun Dec 27 04:02:33 CET 2026 joint q_r6x1.29 read
+Sun Dec 27 04:10:24 CET 2026 PREDICT-q_r3x1.5.md frozen
+Sun Dec 27 04:10:38 CET 2026 TRAIN-q_r3x1.5.md frozen
+Sun Dec 27 04:12:14 CET 2026 joint q_r3x1.5 read
+Sun Dec 27 04:21:16 CET 2026 PREDICT-s-arms.md frozen
+Sun Dec 27 04:22:37 CET 2026 PREDICT-late-arms.md frozen
+Sun Dec 27 04:26:39 CET 2026 PREDICT-s_r5x1.58.md frozen
+Sun Dec 27 04:26:47 CET 2026 TRAIN-s_r5x1.58.md frozen
+Sun Dec 27 04:27:58 CET 2026 joint s_r5x1.58 read
+Sun Dec 27 04:33:39 CET 2026 PREDICT-s_g3s0.md frozen
+Sun Dec 27 04:33:47 CET 2026 TRAIN-s_g3s0.md frozen
+Sun Dec 27 04:34:55 CET 2026 joint s_g3s0 read
+Sun Dec 27 04:40:34 CET 2026 PREDICT-s_g4s0.md frozen
+Sun Dec 27 04:40:42 CET 2026 TRAIN-s_g4s0.md frozen
+Sun Dec 27 04:41:52 CET 2026 joint s_g4s0 read
+Sun Dec 27 04:47:30 CET 2026 PREDICT-s_r4x1.46.md frozen
+Sun Dec 27 04:47:39 CET 2026 TRAIN-s_r4x1.46.md frozen
+Sun Dec 27 04:48:48 CET 2026 joint s_r4x1.46 read
+Sun Dec 27 04:54:30 CET 2026 PREDICT-s_g3i0.md frozen
+Sun Dec 27 04:54:38 CET 2026 TRAIN-s_g3i0.md frozen
+Sun Dec 27 04:55:48 CET 2026 joint s_g3i0 read
+Sun Dec 27 05:06:52 CET 2026 PREDICT-s_n0.5.md frozen
+Sun Dec 27 05:06:59 CET 2026 TRAIN-s_n0.5.md frozen
+Sun Dec 27 05:08:14 CET 2026 joint s_n0.5 read
+Sun Dec 27 05:08:31 CET 2026 PREDICT-late-arms-2.md frozen
+Sun Dec 27 05:14:16 CET 2026 PREDICT-s_g4i0.md frozen
+Sun Dec 27 05:14:24 CET 2026 TRAIN-s_g4i0.md frozen
+Sun Dec 27 05:15:32 CET 2026 joint s_g4i0 read
+Sun Dec 27 05:21:13 CET 2026 PREDICT-s_r6x1.5.md frozen
+Sun Dec 27 05:21:21 CET 2026 TRAIN-s_r6x1.5.md frozen
+Sun Dec 27 05:22:33 CET 2026 joint s_r6x1.5 read
+Sun Dec 27 05:28:16 CET 2026 PREDICT-s_r3x1.14.md frozen
+Sun Dec 27 05:28:24 CET 2026 TRAIN-s_r3x1.14.md frozen
+Sun Dec 27 05:29:34 CET 2026 joint s_r3x1.14 read
+Sun Dec 27 05:46:42 CET 2026 PREDICT-q_n0.5.md frozen
+Sun Dec 27 05:46:59 CET 2026 TRAIN-q_n0.5.md frozen
+Sun Dec 27 05:48:52 CET 2026 joint q_n0.5 read
+Sun Dec 27 05:59:12 CET 2026 PREDICT-q_g3i1.md frozen
+Sun Dec 27 05:59:26 CET 2026 TRAIN-q_g3i1.md frozen
+Sun Dec 27 06:01:02 CET 2026 joint q_g3i1 read
+Sun Dec 27 06:11:19 CET 2026 PREDICT-q_g3s1.md frozen
+Sun Dec 27 06:11:32 CET 2026 TRAIN-q_g3s1.md frozen
+Sun Dec 27 06:13:09 CET 2026 joint q_g3s1 read
+Sun Dec 27 06:31:31 CET 2026 PREDICT-l_r5x1.5.md frozen
+Sun Dec 27 06:31:52 CET 2026 TRAIN-l_r5x1.5.md frozen
+Sun Dec 27 06:34:50 CET 2026 joint l_r5x1.5 read
+Sun Dec 27 06:46:53 CET 2026 PREDICT-l_g3s0.md frozen
+Sun Dec 27 06:47:16 CET 2026 TRAIN-l_g3s0.md frozen
+Sun Dec 27 06:50:28 CET 2026 joint l_g3s0 read
+Sun Dec 27 07:02:39 CET 2026 PREDICT-l_r4x1.5.md frozen
+Sun Dec 27 07:03:03 CET 2026 TRAIN-l_r4x1.5.md frozen
+Sun Dec 27 07:06:14 CET 2026 joint l_r4x1.5 read
+Sun Dec 27 07:23:22 CET 2026 PREDICT-l_g3i0.md frozen
+Sun Dec 27 07:23:45 CET 2026 TRAIN-l_g3i0.md frozen
+Sun Dec 27 07:26:35 CET 2026 joint l_g3i0 read
+Sun Dec 27 07:34:06 CET 2026 PREDICT-s_g3s1.md frozen
+Sun Dec 27 07:34:15 CET 2026 TRAIN-s_g3s1.md frozen
+Sun Dec 27 07:35:27 CET 2026 joint s_g3s1 read

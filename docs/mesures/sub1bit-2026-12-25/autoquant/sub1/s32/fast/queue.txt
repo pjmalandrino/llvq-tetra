@@ -1,0 +1,7 @@
+01:46:20 rc=0 old t4/old mlp 3-3
+01:53:18 rc=0 new t4/new mlp 3-3
+01:59:10 rc=0 old t4/old attn 3-3
+02:05:14 rc=0 new t4/new attn 3-3
+02:28:42 rc=0 new full/new mlp 0-1
+02:43:10 rc=0 new full/new attn 1-1
+02:54:17 rc=0 old full/old mlp 1-1

@@ -1,0 +1,16 @@
+# duel: running log
+- Sun Dec 27 01:56:49 CET 2026 start; read the brief, V4.md (hash OK), rival/, referee/, synth/, synth2/. v3.py, v2.py, lab.py, rival.py copied unchanged (98ab4d0b29f6754a for v3.py, equal to synth/).
+- Sun Dec 27 02:10:20 CET 2026 my bug: gate.py ran on the CPU (DEV set after lib's import); stopped (own pid 83267), relaunched on the GPU. No number read.
+- Sun Dec 27 02:12:28 CET 2026 gate first reading done (instruct, sequential GPTQ 3 bits, WikiText-2 train): T1 T5 pass, T2 T3 T4 T6 T7 fail with every token; the two fallbacks change which targets pass, none passes all. Second readings queued (q1.sh): rounding on the same grid, C4 calibration, Base.
+- Sun Dec 27 02:17:32 CET 2026 C4 calibration run died at block 6 (Cholesky of the explicit inverse, o_proj). gq2.py computes the same factor by a triangular inverse; equality checked on a random Hessian. Rerun queued. All later GPTQ arms use gq2.py.
+- Sun Dec 27 02:27:32 CET 2026 gate, all readings but C4: the method gate (T1 to T5) FAILS. The gain curve T1 is reproduced closely (median gap .02 to .03, Spearman .98 to .99) for GPTQ and for rounding alike; T2, T3, T4 miss with every token.
+- Sun Dec 27 02:27:32 CET 2026 bench check on the SEEN arm "one step a row, 4 bits", 8 windows: S' .3700, K0 .624, joint .9342, train assembly .8601, ceiling 11.85: the numbers of synth2 reproduce. Check on 3 bits running.
+- Sun Dec 27 02:41:00 CET 2026 bench check, 3 bits one step a row (SEEN, 8 windows): S' 1.410, K0 -19.4 %, v3 +10.2, F +22.0, v4 +19.0, joint 5.7627, train 5.974: synth2's numbers again (v4 has its own probe, +15.2 was the post hoc version on v3's streams).
+- Sun Dec 27 02:41:00 CET 2026 levels, 0.6B, singles only (32 windows): plain sum .9156 at 3 bits, .2127 at 4 bits, that is the square of the step (4.31 for 4.59). Chosen from this alone: r6x1.29 (.02), r5x1.42 (.1), r4x1.53 (.5), r3x1.5 (2 nat). The 5 and 6 bit singles were stopped as not needed (own pid 86312).
+- Sun Dec 27 02:54:55 CET 2026 GATE-RESULT.md and CHECKPOINT-1.md written; P3 running (q4.sh).
+- Sun Dec 27 03:04:11 CET 2026 first new arm, r5x1.42: S' .1026, joint .1093 (se .003). K0 -.3 %, v4 -.6, v3 -.8, S' -6.1. 10 minutes an arm.
+- Sun Dec 27 04:21:43 CET 2026 CHECKPOINT-2.md. P4 running on SmolLM2 (q6.sh). ppl.py failed (8 windows loaded, 32 read); ppl2.py is the fix.
+- Sun Dec 27 05:31:26 CET 2026 CHECKPOINT-3.md; late queues q7.sh and q8.sh running.
+- Sun Dec 27 06:15:16 CET 2026 q n0.5: joint 2.402, v4 -7.5 %, v3 -7.5, K0 +185, added +.2, train +.8. Second calibration seeds of GPTQ 3 on the 0.6B: v4 -11.5 (seed 0 -11.3) and -7.0 (-6.8): the misses belong to the coder and the model, not to the calibration draw. Perplexity (original 13.52, block 0 attention original): GPTQ 3 bits 27.3 independent, 23.3 sequential, rounding 66.0; rounding 4 bits 17.0. GPTQ 4 bits on Base: not read (weights deleted after my ppl.py bug).
+- Sun Dec 27 07:07:23 CET 2026 Llama-3.2-1B: r5x1.5 +1.0 %, r4x1.5 +4.6, g3s0 -12.4. The last is a cancellation: window 0 of 32 has a joint of 3.34 nat for .43 predicted; without it v4 is +11.4 % too high.
+- Sun Dec 27 07:37:25 CET 2026 RESULTS.md, INCLUSION.md, table.csv, figure.csv written; weights deleted.

@@ -1,0 +1,17 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1057.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3533.04it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   25] ready, float64, L(1) 1.928346
+[   57] t 0.7: largest logit speed over tokens, median and max of max|dz/dt|: 15 65
+[   82]    step 0.01: second difference against G + D + K, relative 5.9e-01; first difference against L', relative 4.0e-03
+[  107]    step 0.005: second difference against G + D + K, relative 1.4e-01; first difference against L', relative 9.7e-04
+[  132]    step 0.0025: second difference against G + D + K, relative 6.5e-02; first difference against L', relative 1.9e-04
+[  156]    step 0.00125: second difference against G + D + K, relative 4.9e-03; first difference against L', relative 1.2e-05
+[  181]    step 0.000625: second difference against G + D + K, relative 3.1e-04; first difference against L', relative 7.5e-07
+[  212] t 0.3: largest logit speed over tokens, median and max of max|dz/dt|: 14 54
+[  236]    step 0.01: second difference against G + D + K, relative 4.2e-05; first difference against L', relative 6.9e-06
+[  261]    step 0.005: second difference against G + D + K, relative 2.9e-06; first difference against L', relative 4.4e-07
+[  286]    step 0.0025: second difference against G + D + K, relative 1.8e-07; first difference against L', relative 2.8e-08
+[  311]    step 0.00125: second difference against G + D + K, relative 1.2e-08; first difference against L', relative 1.7e-09
+[  336]    step 0.000625: second difference against G + D + K, relative 1.4e-09; first difference against L', relative 1.0e-10

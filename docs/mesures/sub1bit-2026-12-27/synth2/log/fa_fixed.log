@@ -1,0 +1,14 @@
+Sat Dec 26 23:56:28 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1013.36it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3463.98it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   21] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[  117] FA neurons path against the model (max relative to G) 1.7e-06
+[  117] FA neurons all {'a as now': {'r': 0.95, 'rho': 0.502, 'c': 0.453, 'a': 0.354}, 'b pattern frozen': {'r': 0.969, 'rho': 0.761, 'c': 0.708, 'a': 0.245}, 'c value frozen': {'r': 1.015, 'rho': 0.674, 'c': 0.689, 'a': 0.163}}
+[  117] FA neurons blocks 1-9 {'a as now': {'r': 1.012, 'rho': 0.619, 'c': 0.626, 'a': 0.27}, 'b pattern frozen': {'r': 1.001, 'rho': 0.805, 'c': 0.799, 'a': 0.187}, 'c value frozen': {'r': 1.017, 'rho': 0.767, 'c': 0.794, 'a': 0.099}}
+[  117] FA neurons blocks 10-18 {'a as now': {'r': 0.95, 'rho': 0.404, 'c': 0.377, 'a': 0.462}, 'b pattern frozen': {'r': 0.969, 'rho': 0.677, 'c': 0.671, 'a': 0.327}, 'c value frozen': {'r': 1.018, 'rho': 0.655, 'c': 0.663, 'a': 0.187}}
+[  117] FA neurons blocks 19-27 {'a as now': {'r': 0.862, 'rho': 0.52, 'c': 0.45, 'a': 0.319}, 'b pattern frozen': {'r': 0.892, 'rho': 0.799, 'c': 0.723, 'a': 0.154}, 'c value frozen': {'r': 0.966, 'rho': 0.672, 'c': 0.664, 'a': 0.174}}
+[  117] FA neurons r lower under b on 10 of 27 groups; median paired difference b-a 0.015
+[  117] FA neurons P = sum A'^2 / sum A^2 over sources s>0 (original's pattern): median 0.952 | Spearman of ln r2 free - ln r2 frozen with ln P 0.457 | median ln r2 free -0.102 frozen -0.063 | r2 frozen under free on 10 of 27 | c frozen over free on 27
+rc=0 Sat Dec 26 23:58:32 CET 2026

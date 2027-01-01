@@ -1,0 +1,28 @@
+{
+ "split": "train",
+ "chunks": [
+  140,
+  562,
+  918,
+  1013,
+  599,
+  593,
+  1043,
+  814
+ ],
+ "tokens": "0..1023 of each 2,048-token chunk",
+ "sha256": "4eaf3587be2b5264ae68284d35b619ba4348e88cbd56f7b4f3d08fd1bd2477dd",
+ "rule": "draw_fit.py",
+ "excluded_from": [
+  "autoquant/lots.json",
+  "autoquant/sub1/design/lots.json",
+  "theory10/choice/lots.json",
+  "theory10/choice2/lots.json",
+  "theory10/choice3q/lots.json",
+  "theory10/choice3s/lots.json",
+  "theory10/derive2/N/lot.json",
+  "theory10/derive2/P/lot.json",
+  "theory10/interact/lots.json",
+  "theory10/refpoint/lots.json"
+ ]
+}

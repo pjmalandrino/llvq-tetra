@@ -1,0 +1,31 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 982.85it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+/Users/pjmalandrino/llvq-sub1bit-runs/theory4b/chan2.py:28: RuntimeWarning: invalid value encountered in divide
+  dirs=torch.stack([uni-l,self_-l,f0[pi[p]]@V.T-l]); dirs=(dirs-(dirs@pr)[:,None])*pr.sqrt(); v=dirs.square().sum(1).numpy(); a=(C@dirs.T).numpy(); num+=a; den+=v; acc[:,0]+=a*a/v/2
+V (Fisher energy of c - z): uni, self, rand [4.289 5.388 7.897]
+sum singles t0.25 all  KL 0.071 quad 0.071 | share along uni 0.22 self 0.25 rand nan | off uni 0.056 | lambda uni 0.016 self 0.010 rand 0.006
+      1 - prod(1 - lambda) [0.016 0.01  0.006]
+sum singles t0.25 mlp  KL 0.051 quad 0.051 | share along uni 0.23 self 0.26 rand nan | off uni 0.039 | lambda uni -0.009 self -0.006 rand -0.004
+      1 - prod(1 - lambda) [-0.008 -0.005 -0.004]
+sum singles t0.25 attn KL 0.019 quad 0.020 | share along uni 0.18 self 0.22 rand nan | off uni 0.016 | lambda uni 0.024 self 0.016 rand 0.010
+      1 - prod(1 - lambda) [0.024 0.016 0.01 ]
+sum singles t1.0 all   KL 1.299 quad 1.269 | share along uni 0.25 self 0.28 rand nan | off uni 0.952 | lambda uni 0.413 self 0.359 rand 0.223
+      1 - prod(1 - lambda) [0.346 0.308 0.203]
+sum singles t1.0 mlp   KL 0.899 quad 0.888 | share along uni 0.27 self 0.30 rand nan | off uni 0.649 | lambda uni 0.173 self 0.173 rand 0.108
+      1 - prod(1 - lambda) [0.166 0.165 0.105]
+sum singles t1.0 attn  KL 0.401 quad 0.381 | share along uni 0.21 self 0.21 rand nan | off uni 0.303 | lambda uni 0.239 self 0.186 rand 0.115
+      1 - prod(1 - lambda) [0.215 0.171 0.11 ]
+J0.25alltrue           KL 0.085 quad 0.083 | share along uni 0.19 self 0.21 rand nan | off uni 0.067 | lambda uni 0.025 self 0.015 rand 0.008
+J0.25allfrozen         KL 0.142 quad 0.158 | share along uni 0.26 self 0.31 rand nan | off uni 0.118 | lambda uni 0.043 self 0.034 rand 0.020
+J0.25mlptrue           KL 0.054 quad 0.055 | share along uni 0.21 self 0.24 rand nan | off uni 0.043 | lambda uni -0.007 self -0.005 rand -0.004
+J0.25mlpfrozen         KL 0.073 quad 0.089 | share along uni 0.29 self 0.38 rand nan | off uni 0.063 | lambda uni 0.001 self 0.004 rand 0.003
+J0.25attntrue          KL 0.025 quad 0.024 | share along uni 0.19 self 0.17 rand nan | off uni 0.020 | lambda uni 0.025 self 0.017 rand 0.010
+J0.25attnfrozen        KL 0.032 quad 0.031 | share along uni 0.19 self 0.17 rand nan | off uni 0.025 | lambda uni 0.028 self 0.019 rand 0.011
+J1.0alltrue            KL 1.996 quad 1.285 | share along uni 0.68 self 0.65 rand nan | off uni 0.417 | lambda uni 0.559 self 0.492 rand 0.328
+J1.0allfrozen          KL 5.426 quad 3.635 | share along uni 0.69 self 0.72 rand nan | off uni 1.121 | lambda uni 0.992 self 0.901 rand 0.594
+J1.0mlptrue            KL 1.011 quad 0.688 | share along uni 0.36 self 0.35 rand nan | off uni 0.441 | lambda uni 0.212 self 0.184 rand 0.108
+J1.0mlpfrozen          KL 2.707 quad 1.859 | share along uni 0.56 self 0.60 rand nan | off uni 0.813 | lambda uni 0.541 self 0.498 rand 0.321
+J1.0attntrue           KL 0.954 quad 0.713 | share along uni 0.55 self 0.52 rand nan | off uni 0.318 | lambda uni 0.362 self 0.308 rand 0.196
+J1.0attnfrozen         KL 1.774 quad 1.304 | share along uni 0.55 self 0.53 rand nan | off uni 0.588 | lambda uni 0.485 self 0.412 rand 0.256
+lambda_k over KL_k of the single: median 0.5130088956764418 corr of logs -0.11276667809805721
+lambda(1)/lambda(1/4) summed [26.321 35.403 37.434]

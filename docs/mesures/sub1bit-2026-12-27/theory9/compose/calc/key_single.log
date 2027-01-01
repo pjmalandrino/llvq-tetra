@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1070.34it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   193] SINGLE rtn3 S' 1.6877 attention 1.0676 MLP 0.6201 | delta medians attention 0.985 MLP 0.014
+[   310] SINGLE rtn3k S' 1.1 attention 0.4799 MLP 0.6201 | delta medians attention 0.37 MLP 0.014
+[   529] SINGLE rtn4 S' 0.436 attention 0.2297 MLP 0.2063 | delta medians attention 0.223 MLP -0.001
+[   655] SINGLE rtn4k S' 0.3469 attention 0.1406 MLP 0.2063 | delta medians attention 0.046 MLP -0.001
+[   846] SINGLE gptqa8 S' 1.4374 attention 1.0976 MLP 0.3398 | delta medians attention 1.104 MLP -0.007
+[   939] SINGLE gptqa8k S' 0.7326 attention 0.3927 MLP 0.3398 | delta medians attention 0.128 MLP -0.007
+[  1036] SINGLE gptqw8 S' 0.5229 attention 0.1831 MLP 0.3398 | delta medians attention 0.028 MLP -0.007

@@ -1,0 +1,45 @@
+L_A EVALUATE 1.1655, PROPOSE 1.3038, ratio 0.894
+== single swaps (gate said GO at six sites)
+  block 4: gate windows 0.31 (forecast gain 10.621 mK, C 0.5506); top swap of R's order on EVALUATE -9.430 mK, z over 32 windows -17.0 -> windows for z=2.5: 0.7 | R1 shortlist [344, 423, 447, 65] verify [('344', -11.279, -11.6, True), ('423', -10.125, -10.5, True), ('447', -8.301, -12.8, True), ('65', -7.975, -13.2, True)] -> acts on [344]; EVALUATE -9.430 mK (z -17.0)
+  block 8: gate windows 0.64 (forecast gain 8.665 mK, C 0.7582); top swap of R's order on EVALUATE -8.300 mK, z over 32 windows -8.7 -> windows for z=2.5: 2.6 | R1 shortlist [202, 54, 398, 0] verify [('202', -8.006, -9.4, True), ('54', -6.148, -16.4, True), ('398', -6.065, -20.3, True), ('0', -3.261, -8.1, True)] -> acts on [202]; EVALUATE -8.300 mK (z -8.7)
+  block 12: gate windows 5.99 (forecast gain 1.580 mK, C 0.2350); top swap of R's order on EVALUATE -1.307 mK, z over 32 windows -4.2 -> windows for z=2.5: 11.2 | R1 shortlist [395, 108, 252, 55] verify [('395', -1.969, -5.1, True), ('108', -1.736, -7.7, True), ('252', -1.522, -8.5, True), ('55', -1.636, -11.4, True)] -> acts on [395]; EVALUATE -1.307 mK (z -4.2)
+  block 16: gate windows 1.97 (forecast gain 2.517 mK, C 0.1955); top swap of R's order on EVALUATE -2.140 mK, z over 32 windows -9.5 -> windows for z=2.5: 2.2 | R1 shortlist [72, 196, 241, 461] verify [('72', -2.053, -13.1, True), ('196', -1.519, -1.4, False), ('241', -0.883, -1.6, False), ('461', -3.679, -4.1, True)] -> acts on [461]; EVALUATE -1.457 mK (z -1.8)
+  block 20: gate windows 1.58 (forecast gain 12.521 mK, C 3.8949); top swap of R's order on EVALUATE -10.774 mK, z over 32 windows -12.6 -> windows for z=2.5: 1.3 | R1 shortlist [497, 157, 51, 212] verify [('497', -13.914, -11.3, True), ('157', -2.682, -5.0, True), ('51', -1.444, -9.0, True), ('212', -0.961, -4.7, True)] -> acts on [497]; EVALUATE -10.774 mK (z -12.6)
+  block 24: gate windows 6.48 (forecast gain 1.425 mK, C 0.2068); top swap of R's order on EVALUATE -1.647 mK, z over 32 windows -6.3 -> windows for z=2.5: 5.0 | R1 shortlist [315, 64, 189, 10] verify [('315', -2.116, -8.3, True), ('64', -1.34, -8.2, True), ('189', 0.049, 0.3, False), ('10', -0.886, -4.1, True)] -> acts on [315]; EVALUATE -1.647 mK (z -6.3)
+== F0 by size of the set: ratio sd/(2 sqrt(L_A C)) and design effect of a window (medians)
+  sizes 1-4: 19 sets, ratio median 0.495 (range 0.392 to 0.616), design effect median 2.72, |mean|/sd per position median 0.160
+  sizes 8-32: 84 sets, ratio median 0.512 (range 0.361 to 0.783), design effect median 1.98, |mean|/sd per position median 0.143
+  sizes 64-128: 57 sets, ratio median 0.497 (range 0.420 to 0.692), design effect median 1.98, |mean|/sd per position median 0.136
+  sizes 129-300: 27 sets, ratio median 0.490 (range 0.439 to 0.635), design effect median 1.97, |mean|/sd per position median 0.281
+  sizes 512-512: 6 sets, ratio median 0.564 (range 0.460 to 0.752), design effect median 1.97, |mean|/sd per position median 0.105
+  corr of the design effect with |mean|/sd per position: 0.65 (a window effect of the SIGNAL, not of the noise, inflates it)
+  design effect with the part of the window means explained by the window's own anchor KL removed: median 1.59
+== rank of each rival score against the real slope at the anchor (PROPOSE), over the 512 pool swaps; and against the R order
+  block 4: Spearman with the slope: clean map 0.803, stream target 0.168, local 0.189, plain sum 0.107 | Pearson clean map 0.931 | slope: mean -105.2 microK, sd 1361.4, cost median 77.22 microK, share of swaps with negative slope 0.55; clean map slope mean -92.9 sd 1122.9
+  block 8: Spearman with the slope: clean map 0.698, stream target -0.013, local 0.019, plain sum -0.042 | Pearson clean map 0.760 | slope: mean -135.5 microK, sd 892.0, cost median 41.22 microK, share of swaps with negative slope 0.56; clean map slope mean -124.0 sd 717.4
+  block 12: Spearman with the slope: clean map 0.613, stream target 0.116, local -0.010, plain sum -0.030 | Pearson clean map 0.561 | slope: mean -58.7 microK, sd 470.7, cost median 26.67 microK, share of swaps with negative slope 0.55; clean map slope mean -61.3 sd 495.1
+  block 16: Spearman with the slope: clean map 0.666, stream target 0.133, local -0.016, plain sum -0.105 | Pearson clean map 0.721 | slope: mean -7.9 microK, sd 581.8, cost median 36.94 microK, share of swaps with negative slope 0.51; clean map slope mean -34.4 sd 443.9
+  block 20: Spearman with the slope: clean map 0.614, stream target 0.162, local 0.019, plain sum 0.093 | Pearson clean map 0.828 | slope: mean -35.4 microK, sd 820.6, cost median 33.45 microK, share of swaps with negative slope 0.48; clean map slope mean -39.8 sd 410.1
+  block 24: Spearman with the slope: clean map 0.508, stream target 0.214, local 0.028, plain sum 0.092 | Pearson clean map 0.790 | slope: mean -9.2 microK, sd 206.8, cost median 31.74 microK, share of swaps with negative slope 0.56; clean map slope mean -47.1 sd 226.0
+== forecast against realised for the sets acted on (mK): R honest forecast, VERIFY, EVALUATE; EVALUATE scaled by L_A ratio
+  block 4: R (128 swaps) honest -95.14, diagonal -154.47, VERIFY -99.09, EVALUATE -95.36 | G1: EVALUATE/PROPOSE 0.82, per unit of anchor KL 0.92, lambda 0.96
+  block 8: R (256 swaps) honest -90.09, diagonal -140.30, VERIFY -113.38, EVALUATE -102.72 | G1: EVALUATE/PROPOSE 0.79, per unit of anchor KL 0.89, lambda 0.96
+  block 12: R (256 swaps) honest -63.63, diagonal -80.97, VERIFY -71.32, EVALUATE -67.85 | G1: EVALUATE/PROPOSE 0.86, per unit of anchor KL 0.96, lambda 0.91
+  block 16: R (128 swaps) honest -41.12, diagonal -55.22, VERIFY -57.39, EVALUATE -48.56 | G1: EVALUATE/PROPOSE 0.78, per unit of anchor KL 0.87, lambda 0.93
+  block 20: R (191 swaps) honest -42.05, diagonal -40.61, VERIFY -36.23, EVALUATE -30.30 | G1: EVALUATE/PROPOSE 0.72, per unit of anchor KL 0.81, lambda 0.97
+  block 24: R (64 swaps) honest -8.20, diagonal -8.43, VERIFY -7.19, EVALUATE -5.17 | G1: EVALUATE/PROPOSE 0.21, per unit of anchor KL 0.24, lambda 0.72
+== realised change by method and site, mK
+  block        R      Rnv       G1       CM       DG       FL       LR       PS       DR       R1   best of list
+      4   -95.36   -95.36   -96.10   -89.60   -92.24   -14.75   -27.41    -2.84   -11.76    -9.43    -96.10
+      8  -102.72  -102.72  -102.10   -88.86   -92.34     1.74   -20.18    -2.20    -7.42    -8.30   -102.72
+     12   -67.85   -67.85   -68.08   -48.54   -58.56   -13.68    -4.64    -3.02    -5.32    -1.31    -68.21
+     16   -48.56   -48.56   -50.30   -32.14   -47.45   -10.35    -4.44     2.22    -0.00    -1.46    -50.91
+     20   -30.30   -30.30   -31.14   -21.42   -28.94   -13.06     1.36     0.19    -3.07   -10.77    -31.14
+     24    -5.17    -3.83    -3.39    -0.47    -4.60    -0.68     1.97     1.09     0.27    -1.65     -5.37
+  sizes  4: 128,128,244,259,128,116,55,39,32,1 | 8: 256,256,265,266,128,216,76,52,512,1 | 12: 256,256,271,275,128,175,78,39,128,1 | 16: 128,128,226,228,128,133,61,19,8,1 | 20: 191,191,188,219,128,115,65,39,128,1 | 24: 64,167,208,239,128,98,65,62,8,1
+== top-1 agreement and cross-entropy for R and G1, sum over the six sites is not a model: per site means
+  R: top-1 change by site (points) [1.6, 1.55, 1.11, 1.05, 0.56, 0.1], CE change (mK) [-89.9, -100.6, -67.7, -52.4, -28.9, -5.4]
+  G1: top-1 change by site (points) [1.57, 1.53, 0.99, 0.99, 0.45, -0.04], CE change (mK) [-90.2, -100.4, -68.0, -53.1, -29.8, -4.1]
+  CM: top-1 change by site (points) [1.23, 1.32, 0.59, 0.45, 0.62, -0.04], CE change (mK) [-82.9, -85.1, -50.7, -33.5, -21.7, -0.7]
+  DG: top-1 change by site (points) [1.54, 1.23, 0.79, 1.01, 0.82, 0.18], CE change (mK) [-87.0, -91.0, -59.9, -49.7, -25.5, -4.9]
+  FL: top-1 change by site (points) [0.37, -0.26, 0.09, 0.2, 0.37, -0.15], CE change (mK) [-12.0, 3.1, -14.9, -9.2, -11.9, 0.6]

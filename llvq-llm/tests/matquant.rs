@@ -138,10 +138,14 @@ fn arm_strings_map_to_the_codebooks_smoke_parses() {
         assert_eq!(s.damping, 1e-2);
         assert!(s.gptq.retract && !s.gptq.group_scales && !s.gptq.design_c && !s.gptq.spherical_feedback);
     }
+    for k in 0..=10 {
+        let a = Arm::parse(&format!("tetrak{k}")).unwrap();
+        assert!(matches!(a.method(), Method::TetraK { k: got } if got == k) && a.codebook().is_none());
+    }
     // The two 48-bit arms, from the codebooks themselves.
     assert_eq!(Arm::Tetra.codebook().unwrap().block_bits(), 48.0);
     assert_eq!(Arm::Leech1c12.codebook().unwrap().block_bits(), 48.0);
-    for bad in ["", "Tetra", "leech1c12 ", "leech1", "int2g192", "scalar2g192", "scalar2g64", "gptq2g128", "f16"] {
+    for bad in ["", "Tetra", "leech1c12 ", "leech1", "int2g192", "scalar2g192", "scalar2g64", "gptq2g128", "f16", "tetrak", "tetrak11", "tetrak03"] {
         assert!(Arm::parse(bad).is_err(), "{bad:?} accepted");
     }
 }
@@ -549,5 +553,31 @@ fn tails_are_stored_f16_and_rounded_from_the_arms_tail() {
                 }
             }
         }
+    }
+}
+
+/// Tetra-k through the file path's own call: the rate, the fit, and an answer
+/// that does not depend on the thread count. A zero row stays zero.
+#[test]
+fn tetra_k_arms_code_a_matrix() {
+    let (d_out, d_in) = (40usize, 52usize);
+    let mut rng = llvq_core::SplitMix64::new(3);
+    let mut w: Vec<f32> = (0..d_out * d_in).map(|i| (rng.next_gaussian() * (1 + i / d_in) as f64) as f32).collect();
+    w[5 * d_in..6 * d_in].fill(0.0);
+    let h: Vec<f64> = (0..d_in * d_in).map(|i| if i % (d_in + 1) == 0 { 1.0 } else { 0.2 }).collect();
+    let inp = Input { name: "m".into(), d_out, d_in, w, h, nsamples: None };
+    let enc = llvq_quant::quantizer::TetraShapeGain::encoder();
+    let mut last = f64::INFINITY;
+    for k in [1u8, 3, 5] {
+        let o = quantize_one(&inp, Arm::TetraK(k), 9, 1, &enc).unwrap();
+        let b = quantize_one(&inp, Arm::TetraK(k), 9, 3, &enc).unwrap();
+        assert!(o.recon.iter().zip(&b.recon).all(|(a, b)| a.to_bits() == b.to_bits()), "k = {k}: threads change the answer");
+        assert!(o.recon[5 * d_in..6 * d_in].iter().all(|v| *v == 0.0));
+        assert!(o.rel_fro < last, "k = {k}: {} is no better than {last}", o.rel_fro);
+        last = o.rel_fro;
+        assert_eq!(o.rate.code_bits, 40 * 2 * (14 + 3 * k as u64));
+        assert_eq!((o.rate.row_scale_bits, o.rate.centroid_bits, o.rate.tail_bits), (40 * 16, 16, 40 * 4 * 16));
+        assert_eq!(o.rate.archive_bits, None);
+        assert!(o.constant.unwrap() > 0.0);
     }
 }

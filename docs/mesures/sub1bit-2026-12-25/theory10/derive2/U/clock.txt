@@ -1,0 +1,4 @@
+Thu Dec 31 13:32:02 CET 2026 gate opened on cpu
+Thu Dec 31 13:53:19 CET 2026 gate opened on mps
+Thu Dec 31 13:54:09 CET 2026 run opened on mps
+Thu Dec 31 13:56:18 CET 2026 shape.npz written e2bbfb14a843b61b, 129 s

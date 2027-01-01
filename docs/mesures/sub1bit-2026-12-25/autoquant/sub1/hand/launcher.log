@@ -1,0 +1,18 @@
+2026-12-30 18:37:37 load 1.23
+2026-12-30 18:37:37 lock taken by 16175
+2026-12-30 18:37:37 free 38 GB
+2026-12-30 18:37:37 START Z0_hand_s0: nice -n 15 /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python ops/sub1bit/recipe_ch.py --channels --model Qwen/Qwen3-0.6B-Base --revision da87bfb608c14b7cf20ba1ce41287e8de496c0cd --device mps --threads 4 --seed 0 --cache /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/hand/cache --eval-split validation --save-recon --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/hand/Z0_hand_s0 --bpw 0.973 --product-word 48 --metric --ls-down --dose --fp-ppl --loss-windows 2 --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 --calib 128 --holdout 4 --steps0 0 --steps 0 --eval-windows 20
+2026-12-30 19:21:28 END rc=0 Z0_hand_s0 wall 2631 s
+PASS A1 FP perplexity: observed 11.817640 | wanted 11.8176 to 1e-3
+PASS A2 spec line: observed spec *=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons,v=value-channels,o=value-channels, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; validation split: 128 windows of 2048 | wanted same as final run
+PASS A2 S: observed S = 3 | wanted same as final run
+PASS A2 MLP: observed each MLP: 1464 neurons of 3072 kept | wanted same as final run
+PASS A2 attention: observed each attention: 480 value channels of 1024 kept; ranks q 336, k 240, products in 48-bit words | wanted same as final run
+PASS A2 account sum: observed sum                                421542912         4508672            8064          520576          617984       427198208  0.970019 | wanted same as final run
+PASS A2 total and rate: observed ['427198208', '0.970019'] | wanted 427198208 0.970019
+PASS no step: train clock: observed 0.0 | wanted 0.0
+PASS no global stage: lines 'held-out KL a -> b' or 'perplexity before': observed 0 | wanted 0
+PASS 28 blocks done: observed 28 | wanted 28
+ALL GATES PASS
+2026-12-30 19:21:28 /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/hand/Z0_hand_s1 exists
+2026-12-30 19:21:28 lock released after 2631 s

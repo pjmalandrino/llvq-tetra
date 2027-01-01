@@ -1,0 +1,108 @@
+Thu Dec 31 14:52:33 CET 2026
+14:52  up 42 days,  8:14, 1 user, load averages: 0.60 0.39 0.59
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1081.28it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3422.52it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[     8] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 2 train windows for the KL; peak RSS 3.04 GB, GPU 2.83 GB
+[    10] block 0 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.747 of the energy
+[    11] block 0 done in 3 s; peak RSS 3.04 GB, GPU 3.90 GB
+[    12] block 1 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.801 of the energy
+[    16] block 1 attn: moments in 3.8 s; heads [3, 6, 7] on key-value heads [1, 3], 0.397 of the energy; cap 2895648 bits
+[    19] block 1 done in 8 s; peak RSS 3.04 GB, GPU 6.05 GB
+[    20] block 2 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.690 of the energy
+[    25] block 2 attn: moments in 3.9 s; heads [9, 12, 13] on key-value heads [4, 6], 0.319 of the energy; cap 2895648 bits
+[    27] block 2 done in 8 s; peak RSS 3.04 GB, GPU 6.05 GB
+[    29] block 3 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.752 of the energy
+[    33] block 3 attn: moments in 4.0 s; heads [2, 3, 5] on key-value heads [1, 2], 0.298 of the energy; cap 2895648 bits
+[    36] block 3 done in 9 s; peak RSS 3.04 GB, GPU 6.05 GB
+[    37] block 4 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.771 of the energy
+[    42] block 4 attn: moments in 4.0 s; heads [4, 12, 13] on key-value heads [2, 6], 0.408 of the energy; cap 2895648 bits
+[    44] block 4 done in 9 s; peak RSS 3.04 GB, GPU 7.12 GB
+[    46] block 5 mlp: moments in 0.5 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.709 of the energy
+[    51] block 5 attn: moments in 4.0 s; heads [1, 14, 15] on key-value heads [0, 7], 0.346 of the energy; cap 2895648 bits
+[    53] block 5 done in 9 s; peak RSS 3.04 GB, GPU 8.20 GB
+[    55] block 6 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.728 of the energy
+[    60] block 6 attn: moments in 4.0 s; heads [0, 1, 7] on key-value heads [0, 3], 0.434 of the energy; cap 2895648 bits
+[    62] block 6 done in 9 s; peak RSS 3.04 GB, GPU 6.05 GB
+[    63] block 7 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.732 of the energy
+[    68] block 7 attn: moments in 4.0 s; heads [0, 1, 13] on key-value heads [0, 6], 0.296 of the energy; cap 2895648 bits
+[    71] block 7 done in 9 s; peak RSS 3.04 GB, GPU 7.12 GB
+[    72] block 8 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.729 of the energy
+[    77] block 8 attn: moments in 3.9 s; heads [2, 3, 14] on key-value heads [1, 7], 0.516 of the energy; cap 2895648 bits
+[    79] block 8 done in 8 s; peak RSS 3.04 GB, GPU 7.12 GB
+[    80] block 9 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.770 of the energy
+[    85] block 9 attn: moments in 4.1 s; heads [7, 12, 13] on key-value heads [3, 6], 0.552 of the energy; cap 2895648 bits
+[    88] block 9 done in 9 s; peak RSS 3.04 GB, GPU 8.20 GB
+[    89] block 10 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.803 of the energy
+[    94] block 10 attn: moments in 3.9 s; heads [2, 3, 11] on key-value heads [1, 5], 0.307 of the energy; cap 2895648 bits
+[    96] block 10 done in 8 s; peak RSS 3.04 GB, GPU 8.20 GB
+[    97] block 11 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.775 of the energy
+[   102] block 11 attn: moments in 3.8 s; heads [2, 8, 9] on key-value heads [1, 4], 0.570 of the energy; cap 2895648 bits
+[   105] block 11 done in 8 s; peak RSS 3.04 GB, GPU 6.05 GB
+[   106] block 12 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.790 of the energy
+[   110] block 12 attn: moments in 3.8 s; heads [4, 5, 6] on key-value heads [2, 3], 0.420 of the energy; cap 2895648 bits
+[   113] block 12 done in 8 s; peak RSS 3.04 GB, GPU 7.12 GB
+[   114] block 13 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.778 of the energy
+[   119] block 13 attn: moments in 3.8 s; heads [5, 6, 7] on key-value heads [2, 3], 0.499 of the energy; cap 2895648 bits
+[   121] block 13 done in 8 s; peak RSS 3.04 GB, GPU 7.12 GB
+[   122] block 14 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.793 of the energy
+[   127] block 14 attn: moments in 3.8 s; heads [8, 9, 12] on key-value heads [4, 6], 0.525 of the energy; cap 2895648 bits
+[   129] block 14 done in 8 s; peak RSS 3.04 GB, GPU 8.20 GB
+[   131] block 15 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.814 of the energy
+[   135] block 15 attn: moments in 3.8 s; heads [2, 3, 12] on key-value heads [1, 6], 0.398 of the energy; cap 2895648 bits
+[   138] block 15 done in 8 s; peak RSS 3.04 GB, GPU 8.20 GB
+[   139] block 16 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.875 of the energy
+[   144] block 16 attn: moments in 3.8 s; heads [9, 12, 13] on key-value heads [4, 6], 0.447 of the energy; cap 2895648 bits
+[   146] block 16 done in 8 s; peak RSS 3.07 GB, GPU 6.05 GB
+[   147] block 17 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.867 of the energy
+[   152] block 17 attn: moments in 3.8 s; heads [6, 12, 13] on key-value heads [3, 6], 0.442 of the energy; cap 2895648 bits
+[   154] block 17 done in 8 s; peak RSS 3.13 GB, GPU 7.12 GB
+[   156] block 18 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.874 of the energy
+[   160] block 18 attn: moments in 3.8 s; heads [7, 8, 9] on key-value heads [3, 4], 0.313 of the energy; cap 2895648 bits
+[   163] block 18 done in 8 s; peak RSS 3.14 GB, GPU 7.12 GB
+[   164] block 19 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.881 of the energy
+[   168] block 19 attn: moments in 3.8 s; heads [2, 6, 7] on key-value heads [1, 3], 0.497 of the energy; cap 2895648 bits
+[   171] block 19 done in 8 s; peak RSS 3.15 GB, GPU 8.20 GB
+[   172] block 20 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.892 of the energy
+[   177] block 20 attn: moments in 3.8 s; heads [0, 4, 5] on key-value heads [0, 2], 0.430 of the energy; cap 2895648 bits
+[   179] block 20 done in 8 s; peak RSS 3.15 GB, GPU 8.20 GB
+[   180] block 21 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.914 of the energy
+[   185] block 21 attn: moments in 3.8 s; heads [0, 1, 6] on key-value heads [0, 3], 0.349 of the energy; cap 2895648 bits
+[   187] block 21 done in 8 s; peak RSS 3.15 GB, GPU 6.05 GB
+[   189] block 22 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.911 of the energy
+[   193] block 22 attn: moments in 3.8 s; heads [1, 14, 15] on key-value heads [0, 7], 0.400 of the energy; cap 2895648 bits
+[   195] block 22 done in 8 s; peak RSS 3.16 GB, GPU 7.12 GB
+[   197] block 23 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.886 of the energy
+[   201] block 23 attn: moments in 3.7 s; heads [6, 7, 13] on key-value heads [3, 6], 0.383 of the energy; cap 2895648 bits
+[   204] block 23 done in 8 s; peak RSS 3.16 GB, GPU 7.12 GB
+[   205] block 24 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.854 of the energy
+[   209] block 24 attn: moments in 3.7 s; heads [2, 8, 9] on key-value heads [1, 4], 0.413 of the energy; cap 2895648 bits
+[   212] block 24 done in 8 s; peak RSS 3.19 GB, GPU 8.20 GB
+[   213] block 25 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.836 of the energy
+[   217] block 25 attn: moments in 3.7 s; heads [0, 1, 5] on key-value heads [0, 2], 0.330 of the energy; cap 2895648 bits
+[   220] block 25 done in 8 s; peak RSS 3.19 GB, GPU 8.20 GB
+[   221] block 26 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.856 of the energy
+[   226] block 26 attn: moments in 3.7 s; heads [8, 9, 10] on key-value heads [4, 5], 0.566 of the energy; cap 2895648 bits
+[   228] block 26 done in 8 s; peak RSS 3.19 GB, GPU 6.05 GB
+[   229] block 27 mlp: moments in 0.4 s; product r192 + 0 of 3072, mixed r48 + 528 of 3072, neurons r0 + 696 of 3072; cap 4455008 bits; the top half of the neurons has 0.984 of the energy
+[   234] block 27 attn: moments in 3.7 s; heads [13, 14, 15] on key-value heads [6, 7], 0.364 of the energy; cap 2895648 bits
+[   236] block 27 done in 8 s; peak RSS 3.19 GB, GPU 7.12 GB
+build ok   MLP: neurons kept here and not in the container, or the reverse, worst block: 0.00e+00 (tolerance 5e-01)
+build ok   MLP: kept rows of gate and up are the original's, largest difference: 0.00e+00 (tolerance 1e-30)
+build ok   MLP: refitted down outside the kept neurons, largest value: 0.00e+00 (tolerance 1e-30)
+build ok   MLP: neurons of S/w/parts not found here, or the reverse, worst block: 0.00e+00 (tolerance 5e-01)
+build ok   MLP: the first neurons by the score computed here are not the coder's, worst block: 0.00e+00 (tolerance 5e-01)
+build ok   MLP: down of REFIT against S/w/parts, relative, worst block: 0.00e+00 (tolerance 1e-06)
+build ok   attention: the gauge undone on the uncut o gives the original o, relative, worst block: 3.91e-15 (tolerance 1e-06)
+build ok   attention: q of CUT against S/w/parts, relative, worst block: 0.00e+00 (tolerance 1e-06)
+build ok   attention: k of CUT against S/w/parts, relative, worst block: 0.00e+00 (tolerance 1e-06)
+build ok   attention: v of CUT against S/w/parts, relative, worst block: 0.00e+00 (tolerance 1e-06)
+build ok   attention: o of CUT against S/w/parts, relative, worst block: 0.00e+00 (tolerance 1e-06)
+build ok   attention: q, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block: 5.59e-08 (tolerance 1e-05)
+build ok   attention: directions 1 to 2r orthonormal, largest gap: 4.02e-11 (tolerance 1e-06)
+build ok   attention: the way back gives the original matrix, relative, worst: 4.11e-15 (tolerance 1e-06)
+build ok   attention: k, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block: 5.75e-08 (tolerance 1e-05)
+build ok   attention: v, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block: 6.51e-08 (tolerance 1e-05)
+build ok   attention: o, the projection on directions 1 to r of the decomposition used here, against CUT, relative, worst block: 5.20e-08 (tolerance 1e-05)
+BUILD PASS
+rc=0 Thu Dec 31 14:56:35 CET 2026

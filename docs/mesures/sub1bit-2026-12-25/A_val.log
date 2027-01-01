@@ -1,0 +1,18 @@
+[    0.0] spec *=fp, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; validation split: 128 windows of 2048
+[    0.0] evaluation on 20 windows, 40960 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3846.22it/s]
+[   12.5] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.09 GB
+[   28.5] FP window 4/20: running ppl 9.6402, 4.0 s a window
+[   45.2] FP window 8/20: running ppl 9.4140, 4.1 s a window
+[   59.0] FP window 12/20: running ppl 10.4085, 3.9 s a window
+[   72.3] FP window 16/20: running ppl 11.4130, 3.7 s a window
+[   87.5] FP window 20/20: running ppl 11.8171, 3.8 s a window
+[   87.5] FP perplexity 11.817099
+[   87.6] loaded 308 matrices from /Users/pjmalandrino/llvq-sub1bit-runs/A/recon; no rate is reported
+[  102.7] compressed window 4/20: running ppl 123.1812, 3.8 s a window
+[  117.8] compressed window 8/20: running ppl 98.8812, 3.8 s a window
+[  132.6] compressed window 12/20: running ppl 105.6132, 3.7 s a window
+[  147.8] compressed window 16/20: running ppl 120.8574, 3.8 s a window
+[  162.9] compressed window 20/20: running ppl 128.6635, 3.8 s a window
+[  162.9] perplexity 128.663484 on 20 windows (FP 11.817099)
+[  162.9] seconds {"evaluation": 75.3, "total": 162.9}, peak RSS 4.31 GB

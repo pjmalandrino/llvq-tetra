@@ -1,0 +1,40 @@
+allocation ../prices/alloc_S3.json, sha256 076ff1daeaae6a613d6af98de9d95405a6cde9c7a62b5c11b56c56f1bd82fcd8
+    block  0: ranks q 480, k 336; 720 value channels; 2280 neurons
+    block  1: ranks q 240, k 168; 600 value channels; 1848 neurons
+    block  2: ranks q 336, k 240; 360 value channels; 1848 neurons
+    block  3: ranks q 240, k 168; 600 value channels; 2280 neurons
+    block  4: ranks q 240, k 168; 720 value channels; 2280 neurons
+    block  5: ranks q 240, k 168; 720 value channels; 1464 neurons
+    block  6: ranks q 336, k 240; 720 value channels; 1464 neurons
+    block  7: ranks q 240, k 168; 720 value channels; 1128 neurons
+    block  8: ranks q 240, k 168; 360 value channels; 1128 neurons
+    block  9: ranks q 240, k 168; 360 value channels; 1128 neurons
+    block 10: ranks q 240, k 168; 480 value channels; 1128 neurons
+    block 11: ranks q 240, k 168; 600 value channels; 1128 neurons
+    block 12: ranks q 336, k 240; 360 value channels; 1128 neurons
+    block 13: ranks q 240, k 168; 360 value channels; 1128 neurons
+    block 14: ranks q 240, k 168; 360 value channels; 1128 neurons
+    block 15: ranks q 240, k 168; 360 value channels; 1128 neurons
+    block 16: ranks q 240, k 168; 360 value channels; 1464 neurons
+    block 17: ranks q 240, k 168; 600 value channels; 1128 neurons
+    block 18: ranks q 240, k 168; 360 value channels; 1464 neurons
+    block 19: ranks q 240, k 168; 480 value channels; 1848 neurons
+    block 20: ranks q 240, k 168; 600 value channels; 1848 neurons
+    block 21: ranks q 240, k 168; 600 value channels; 1848 neurons
+    block 22: ranks q 240, k 168; 360 value channels; 1464 neurons
+    block 23: ranks q 240, k 168; 360 value channels; 1848 neurons
+    block 24: ranks q 240, k 168; 600 value channels; 1464 neurons
+    block 25: ranks q 240, k 168; 720 value channels; 1848 neurons
+    block 26: ranks q 240, k 168; 600 value channels; 2280 neurons
+    block 27: ranks q 240, k 168; 360 value channels; 1128 neurons
+account, whole model, in bits              codes          scales       constants         indices  first position           total      b/w
+    q                                   44647680         1033472            1792               0               0        45682944  0.103730
+    k                                   20921856          540160            1792               0               0        21463808  0.048737
+    v                                   29721600          230400             896           28672               0        29981568  0.068078
+    o                                   58982400          919552             896               0               0        59902848  0.136019
+    gate                                89263872          691968             896               0               0        89956736  0.204261
+    up                                  89263872          691968             896               0               0        89956736  0.204261
+    down                                88571904          458752             896          518976               0        89550528  0.203338
+    first                                      0               0               0               0          629504          629504  0.001429
+    sum                                421373184         4566272            8064          547648          629504       427124672  0.969852
+cap 427198208 bits, unused 73536

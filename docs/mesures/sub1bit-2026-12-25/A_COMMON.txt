@@ -1,0 +1,1 @@
+--fp-ppl --eval-windows 20 --eval-split validation --loss-windows 2 --train comp --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 --save-recon

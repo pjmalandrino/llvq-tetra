@@ -1,0 +1,29 @@
+PREDICTIONS.md: OK
+duel.py: OK
+read_duel.py: OK
+launch_duel.sh: OK
+../cross.py: OK
+2027-01-01 04:45:58 load 1.13
+2027-01-01 04:45:58 waiting on PID 53761
+2027-01-01 05:57:02 lock taken by 55703
+2027-01-01 05:57:03 START perl -e alarm 345; exec @ARGV /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python -u duel.py half
+2027-01-01 06:00:42 END rc=0 wall 219 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/theory/duel/duel_half.log
+2027-01-01 06:00:42 START perl -e alarm 345; exec @ARGV /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python -u duel.py hand
+2027-01-01 06:04:29 END rc=0 wall 227 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/theory/duel/duel_hand.log
+2027-01-01 06:04:29 lock released after 447 s
+half windows 16 noise level median 0.243
+coder: sum of solos 2.128, joint 2.556, fixed 7.249, no response 1.259 | joint / solos 1.201 [1.112, 1.301] | fixed / joint 2.836 [2.746, 2.928]
+noise: sum of solos 1.395, joint 2.682, fixed 2.743, no response 0.375 | joint / solos 1.922 [1.852, 1.997] | fixed / joint 1.023 [0.994, 1.055]
+D1 solos, noise - coder (wanted below 0): -0.733 [-0.888, -0.583]
+D2 joint, noise - coder (wanted above 0): 0.126 [-0.092, 0.331]
+D3 (joint/solos) noise over coder (wanted above 1.5): 1.601 [1.501, 1.712]
+D4 coder: R -0.990 [-1.015, -0.965] | O 1.029 [0.988, 1.067] | six losses {'+1+1': 0.771, '+1+0': 2.533, '+1-1': 7.862, '-1+1': 0.212, '-1+0': 0.324, '-1-1': 1.092}
+D4 noise: R -0.018 [-0.034, -0.002] | O 0.087 [0.058, 0.114] | six losses {'+1+1': 0.423, '+1+0': 0.451, '+1-1': 0.836, '-1+1': 0.694, '-1+0': 0.379, '-1-1': 0.378}
+hand windows 16 noise level median 0.203
+coder: sum of solos 1.424, joint 0.950, fixed 2.935, no response 0.450 | joint / solos 0.667 [0.630, 0.706] | fixed / joint 3.090 [2.919, 3.268]
+noise: sum of solos 0.958, joint 1.696, fixed 1.788, no response 0.274 | joint / solos 1.770 [1.706, 1.834] | fixed / joint 1.054 [1.029, 1.079]
+D1 solos, noise - coder (wanted below 0): -0.466 [-0.572, -0.367]
+D2 joint, noise - coder (wanted above 0): 0.746 [0.658, 0.827]
+D3 (joint/solos) noise over coder (wanted above 1.5): 2.654 [2.511, 2.794]
+D4 coder: R -0.957 [-0.987, -0.924] | O 0.508 [0.454, 0.564] | six losses {'+1+1': 0.295, '+1+0': 0.743, '+1-1': 3.496, '-1+1': 0.211, '-1+0': 0.269, '-1-1': 0.817}
+D4 noise: R -0.033 [-0.043, -0.023] | O 0.067 [0.046, 0.088] | six losses {'+1+1': 0.265, '+1+0': 0.282, '+1-1': 0.441, '-1+1': 0.361, '-1+0': 0.247, '-1-1': 0.248}

@@ -1,0 +1,16 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 634.44it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1620.26it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   31] loaded, threads 2
+[   39] window 0 clean pass
+[   70] noise levels set: median 0.244 range 0.103 0.365
+[   87] REAL loss 2.1536 hidden error 0.465
+[   97] REAL_FS loss 6.6032 hidden error 0.891
+[   99] PRUNE loss 8.4649 hidden error 0.877
+[  102] PRUNE_FS loss 8.6649 hidden error 1.052
+[  109] NOISE loss 2.6469 hidden error 0.716
+[  111] NOISE_FS loss 3.0638 hidden error 0.704
+[  112] REAL_none loss 1.0329 hidden error 0.311
+[  112] NOISE_none loss 0.4016 hidden error 0.295
+[  112] gate, F/fixed.npz REAL and FS on the same windows: [[2.1536, 6.6029]]

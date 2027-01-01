@@ -1,0 +1,16 @@
+half energy ratio noise/coder per group: min 0.000 median 0.997 max 1.020
+ coder: solos 2.128 joint 2.556 fixed 7.249 none 1.259 | ratio of means joint/solos 1.201 fixed/joint 2.836
+   per-window log(joint/solos) +0.193 [+0.102, +0.283] pos 15/16 ; log(fixed/joint) +1.040 [+1.002, +1.078] pos 16/16
+ noise: solos 1.395 joint 2.682 fixed 2.743 none 0.375 | ratio of means joint/solos 1.922 fixed/joint 1.023
+   per-window log(joint/solos) +0.660 [+0.612, +0.707] pos 16/16 ; log(fixed/joint) +0.022 [-0.012, +0.056] pos 10/16
+  D1 solos noise-coder -0.733 [-0.903, -0.564] pos 0/16
+  D2 joint noise-coder +0.126 [-0.116, +0.368] pos 12/16
+  D3 log ratio per window +0.467 [+0.397, +0.537] pos 16/16  exp(mean) 1.595
+hand energy ratio noise/coder per group: min 0.000 median 0.996 max 1.017
+ coder: solos 1.424 joint 0.950 fixed 2.935 none 0.450 | ratio of means joint/solos 0.667 fixed/joint 3.090
+   per-window log(joint/solos) -0.404 [-0.466, -0.342] pos 0/16 ; log(fixed/joint) +1.121 [+1.064, +1.178] pos 16/16
+ noise: solos 0.958 joint 1.696 fixed 1.788 none 0.274 | ratio of means joint/solos 1.770 fixed/joint 1.054
+   per-window log(joint/solos) +0.571 [+0.531, +0.611] pos 16/16 ; log(fixed/joint) +0.052 [+0.026, +0.079] pos 13/16
+  D1 solos noise-coder -0.466 [-0.585, -0.348] pos 0/16
+  D2 joint noise-coder +0.746 [+0.650, +0.843] pos 16/16
+  D3 log ratio per window +0.975 [+0.918, +1.032] pos 16/16  exp(mean) 2.651

@@ -1,0 +1,33 @@
+{
+ "code": "fe702339c84ed934724749f0295ca2484fe51f23d0bb514ca14d0dfa10564848fffc4173e57ebba0ad2175ef117ddbd0d952f79bd04f8b65807ac7683a0be469892d5a8eb4317b86f0d5e1af1f1d8dca8106173fdea4f6d83b1a6141e320d1058528e6877cc6bd567b21fc069e72fb7ee31b85f223a70c02c3b70f8ac0e4f8edbec191b1ed24e8dd5e32f5d92d5f76c77a6fa263f892219745b536ee1623a9c455e54d7ff122edb523b883647cb1a504b3dcf9e2629ec59d174f51ad1952251c7045d53425a2f6e8d909bd1c914c7f5fb9ba4a449f2a071ef5029e1941b0f6343b2875220972dfb0fedc13ed402bc54d76bf5e07552bbafc3ef5834f6ad0ba07",
+ "checks": [
+  "ok   sources against fixed.source, worst relative: 0.00e+00 (tolerance 1e-07)",
+  "ok   REAL: loss against F/fixed.py, nat: 0.00e+00 (tolerance 1e-06)",
+  "ok   REAL: final state, relative: 0.00e+00 (tolerance 1e-06)",
+  "ok   FS: loss against F/fixed.py, nat: 0.00e+00 (tolerance 1e-06)",
+  "ok   FS: final state, relative: 0.00e+00 (tolerance 1e-06)",
+  "ok   metrics: KL column against fixed.metrics, worst position, nat: 0.00e+00 (tolerance 1e-06)",
+  "ok   all gains 0 against FS, loss, nat: 0.00e+00 (tolerance 1e-06)",
+  "ok   all channel gains 0 against FS, loss, nat: 0.00e+00 (tolerance 1e-06)",
+  "ok   C = exact dE against REAL, loss, nat: 1.96e-07 (tolerance 1e-06)",
+  "ok   the same, final state, relative: 8.21e-07 (tolerance 1e-04)",
+  "ok   group 1: dE and dF on the real trajectory (clean input), sum of squares: 0.00e+00 (tolerance 1e-12)",
+  "ok   float64 copies of group 21 against the real groups, value, relative: 1.39e-06 (tolerance 1e-04)",
+  "ok   LIN: J_E dh of group 21 against float64 central differences on the CPU, relative: 2.11e-06 (tolerance 1e-03)",
+  "ok      step control of that difference, 1e-4 against 5e-5, group 21: 3.78e-09 (tolerance 1e-05)",
+  "ok   float64 copies of group 36 against the real groups, value, relative: 2.57e-06 (tolerance 1e-04)",
+  "ok   LIN: J_E dh of group 36 against float64 central differences on the CPU, relative: 4.34e-06 (tolerance 1e-03)",
+  "ok      step control of that difference, 1e-4 against 5e-5, group 36: 6.14e-09 (tolerance 1e-05)",
+  "ok   planted gains on the original weights: worst error of the 54 fitted gains: 5.45e-08 (tolerance 1e-03)",
+  "ok   planted gains: G_scalar with the fitted gains against its REAL, loss, nat: 2.03e-07 (tolerance 1e-04)",
+  "ok   fit on this window: gains finite, group 1 at 0 (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   the permutation keeps the kind and the gains (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   FS runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   LIN runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   G_one runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   G_kind runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   G_scalar runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   G_chan runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)",
+  "ok   G_scalar_shuf runs to the end, output finite (0 = yes): 0.00e+00 (tolerance 5e-01)"
+ ]
+}

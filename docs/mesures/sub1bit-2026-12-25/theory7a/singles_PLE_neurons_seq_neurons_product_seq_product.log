@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 913.96it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   23] attention S' [0.32491634 0.1626139 ] A0 [0.00223765 0.0008555 ]
+[   42] PLE neurons        MLP S 0.8498 S' 1.1747 | joint(A0 orig) KL 1.6425 CE 1.5688 ratio 1.398 | all KL 1.6273 CE 1.5522 | mlp joint 1.0439 ratio 1.228
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3629.34it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   68] PLE seq_neurons    MLP S 1.1717 S' 1.4966 | joint(A0 orig) KL 1.4679 CE 1.3904 ratio 0.981 | all KL 1.4318 CE 1.3542 | mlp joint 1.0930 ratio 0.933
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2920.82it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   94] PLE product        MLP S 1.5544 S' 1.8793 | joint(A0 orig) KL 2.4377 CE 2.4011 ratio 1.297 | all KL 2.4395 CE 2.4031 | mlp joint 1.9496 ratio 1.254
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3144.94it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[  121] PLE seq_product    MLP S 2.1171 S' 2.4420 | joint(A0 orig) KL 1.8450 CE 1.7838 ratio 0.756 | all KL 1.8458 CE 1.7872 | mlp joint 1.6063 ratio 0.759

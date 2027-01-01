@@ -1,0 +1,9 @@
+[    22] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 20 validation windows for the KL; peak RSS 3.14 GB, GPU 2.83 GB
+[    59] block 20 mlp: moments in 1.4 s; product r408 + 0 of 3072, mixed r336 + 360 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.892 of the energy
+[   184] block 20 mlp  product float  KL 0.0249 +- 0.0008  E 0.1863  0.9895 b/w  rank 408 kept 0  2.0 + 7.0 s
+[   184] block 20 mlp  product coded  KL 0.0414 +- 0.0013  E 0.2941  0.9895 b/w  rank 408 kept 0  9.3 + 7.0 s
+[   184] block 20 mlp  mixed   float  KL 0.0186 +- 0.0008  E 0.1325  0.9843 b/w  rank 336 kept 360  4.6 + 7.0 s
+[   184] block 20 mlp  mixed   coded  KL 0.0311 +- 0.0010  E 0.2222  0.9843 b/w  rank 336 kept 360  24.9 + 7.0 s
+[   184] block 20 mlp  neurons float  KL 0.0109 +- 0.0007  E 0.0675  0.9825 b/w  rank 0 kept 1488  1.5 + 7.0 s
+[   184] block 20 mlp  neurons coded  KL 0.0185 +- 0.0008  E 0.1333  0.9825 b/w  rank 0 kept 1488  41.4 + 7.0 s
+[   184] block 20 done in 127 s; peak RSS 3.14 GB, GPU 6.39 GB

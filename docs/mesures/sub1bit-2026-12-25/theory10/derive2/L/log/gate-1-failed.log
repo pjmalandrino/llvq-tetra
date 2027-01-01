@@ -1,0 +1,39 @@
+Thu Dec 31 08:33:27 CET 2026
+ 8:33  up 42 days,  1:55, 1 user, load averages: 0.35 0.56 1.44
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1072.94it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3285.78it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   24] losses 8 s
+[   35] second difference of L, step 0.04 gap over |gap| 1.97e+01
+[   37] second difference of L, step 0.02 gap over |gap| 1.09e+00
+[   43] node checks 27 s
+[   45] norms 29 s
+[   60] solo path of group 1: full 11.3 s, lite 3.6 s, G and K_head of the two agree to 0.0e+00
+[   66] solo path of group 9: full 4.8 s, lite 1.6 s, G and K_head of the two agree to 0.0e+00
+[   71] solo path of group 21: full 3.6 s, lite 1.2 s, G and K_head of the two agree to 0.0e+00
+[  115] closure of the level, 12 nodes, over |gap|, mean of windows 9.60e-01 worst window 9.60e-01
+[  115] closures 99 s
+[  115] gate ok   explicit group against the lab's forward, relative, worst of 111 7.05e-07 (tolerance 1e-04)
+[  115] gate ok   L(1) against curv.stream, over the gap 5.83e-07 (tolerance 1e-03)
+[  115] gate ok   L(0), 55 times, over the gap 0.00e+00 (tolerance 5e-03)
+[  115] gate ok   forward recursion against adjoint, D and K types, over the gap 8.97e-06 (tolerance 5e-03)
+[  115] gate FAIL G + D + K against the second difference of L at t = .45, step DL, over the gap 1.97e+01 (tolerance 1e-01)
+[  115] gate ok   K_head formula against the second difference of the last norm alone, over the gap 2.11e-03 (tolerance 5e-02)
+[  115] gate ok   K against FIXED of frozen.py (variant T on 55 gates), over the gap 1.19e-02 (tolerance 1e-01)
+[  115] gate ok   D against DIRECT of frozen.py, over the gap 4.60e-02 (tolerance 1e-01)
+[  115] gate ok   K_norm against FULL minus norms linearised, over the gap 4.89e-02 (tolerance 1e-01)
+[  115] gate FAIL solo path of group 1: closure against its true loss, over the gap 1.10e-01 (tolerance 1e-02)
+[  115] gate ok   solo path of group 9: closure against its true loss, over the gap 3.59e-03 (tolerance 1e-02)
+[  115] gate ok   solo path of group 21: closure against its true loss, over the gap 1.60e-04 (tolerance 1e-02)
+[  115] gate FAIL closure of the level, NQ nodes, mean of windows, over the gap 9.60e-01 (tolerance 5e-02)
+[  115] GATE FAIL ['G + D + K against the second difference of L at t = .45, step DL, over the gap', 'solo path of group 1: closure against its true loss, over the gap', 'closure of the level, NQ nodes, mean of windows, over the gap']
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/L/level.py", line 115, in <module>
+    if __name__ == "__main__": main(sys.argv[1])
+                               ^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory10/derive2/L/level.py", line 113, in main
+    say("GATE", "FAIL" if bad else "PASS", bad); assert not bad; (LD / "gate.pass").write_text(CODE()); return
+                                                 ^^^^^^^^^^^^^^
+AssertionError
+rc=1 Thu Dec 31 08:35:26 CET 2026

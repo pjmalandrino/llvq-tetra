@@ -1,0 +1,6 @@
+stored tables S1, S3, S3ROB reproduced from the stored prices
+q+k top levels read on the line: 28 ; to be made: [0]
+groups different from the stored tables: {'S1': 0, 'S3': 0, 'S3ROB': 0}
+stored tables S1, S3, S3ROB reproduced from the stored prices
+q+k top levels read on the line: 27 ; to be made: none
+groups different from the stored tables: {'S1': 0, 'S3': 0, 'S3ROB': 0}

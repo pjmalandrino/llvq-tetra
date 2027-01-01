@@ -1,0 +1,134 @@
+
+#### SYNTHETIC A coherence destroyed
+PRIMARY, 7 panels without q07
+  rho_mean iso, D_r / D        0.000 [0.000, 0.350]
+  rho_size iso                 1.000 [1.000, 1.000]
+  R mean real, D / F          14.702 [3.152, 8405.826]
+  R mean at 90, D_r / F        0.002 [0.001, 1659.620]
+  rho_mean band                0.135 [0.000, 0.471]
+  rho_size band                1.000 [1.000, 1.000]
+  coherence D                  0.089 [0.041, 0.131]
+  coherence D_r                0.000 [0.000, 0.028]
+  coherence F                  0.010 [0.000, 0.040]
+  mean D (1e-3)                6.090 [2.962, 8.852]
+  mean D_r iso (1e-3)          0.001 [0.001, 1.937]
+  mean D_r band (1e-3)         0.819 [0.001, 2.375]
+  mean F (1e-3)                0.414 [0.001, 1.549]
+  VERDICT COHERENCE: the mean falls, the size stays (separated from .5)
+beside, 8 panels
+  rho_mean iso, D_r / D        0.000 [0.000, 0.359]
+  rho_size iso                 1.000 [1.000, 1.000]
+  R mean real, D / F           6.044 [1.867, 7852.264]
+  R mean at 90, D_r / F        0.001 [0.000, 1363.036]
+  rho_mean band                0.132 [0.000, 0.438]
+  rho_size band                1.000 [1.000, 1.000]
+  coherence D                  0.083 [0.038, 0.126]
+  coherence D_r                0.000 [0.000, 0.027]
+  coherence F                  0.023 [0.000, 0.052]
+  mean D (1e-3)                5.772 [2.659, 8.596]
+  mean D_r iso (1e-3)          0.001 [0.001, 1.865]
+  mean D_r band (1e-3)         0.759 [0.001, 2.282]
+  mean F (1e-3)                0.955 [0.001, 2.206]
+  VERDICT COHERENCE: the mean falls, the size stays (separated from .5)
+  panel   GN     F     D    D_s0   D_s1   D_b0  (1e-3)
+  q07s [-6.71  2.68 -3.16 -1.16 -0.57  1.  ]
+  q13s [ 0.3   1.3   5.47 -0.48  0.17 -0.05]
+  q15s [-0.88  0.86 -5.11  0.45 -0.    0.89]
+  q08s [ 0.07  0.27 11.48 -2.02 -1.39  2.71]
+  q14s [ 2.4   1.27 -5.62  0.23  0.96  0.05]
+  q03s [ 0.06 -0.23  2.82  0.13  1.98  2.13]
+  q11s [-0.32 -1.12 -2.89 -0.86 -1.06 -1.01]
+  q12s [-0.87 -0.18  6.53  0.5   1.53 -0.27]
+
+#### SYNTHETIC B size and coherence
+PRIMARY, 7 panels without q07
+  rho_mean iso, D_r / D        0.000 [0.000, 0.093]
+  rho_size iso                 0.250 [0.250, 0.250]
+  R mean real, D / F          14.702 [3.156, 8521.005]
+  R mean at 90, D_r / F        0.002 [0.001, 421.997]
+  rho_mean band                0.000 [0.000, 0.087]
+  rho_size band                0.250 [0.250, 0.250]
+  coherence D                  0.089 [0.041, 0.133]
+  coherence D_r                0.000 [0.000, 0.027]
+  coherence F                  0.010 [0.000, 0.039]
+  mean D (1e-3)                6.090 [2.937, 9.046]
+  mean D_r iso (1e-3)          0.001 [0.001, 0.481]
+  mean D_r band (1e-3)         0.001 [0.001, 0.413]
+  mean F (1e-3)                0.414 [0.001, 1.524]
+  VERDICT TOKEN-LEVEL ALIGNMENT: mean and size both fall (separated from .5)
+beside, 8 panels
+  rho_mean iso, D_r / D        0.000 [0.000, 0.098]
+  rho_size iso                 0.250 [0.250, 0.250]
+  R mean real, D / F           6.044 [1.916, 7806.314]
+  R mean at 90, D_r / F        0.001 [0.000, 331.920]
+  rho_mean band                0.000 [0.000, 0.091]
+  rho_size band                0.250 [0.250, 0.250]
+  coherence D                  0.083 [0.036, 0.126]
+  coherence D_r                0.000 [0.000, 0.025]
+  coherence F                  0.023 [0.000, 0.051]
+  mean D (1e-3)                5.772 [2.574, 8.677]
+  mean D_r iso (1e-3)          0.001 [0.001, 0.449]
+  mean D_r band (1e-3)         0.001 [0.001, 0.434]
+  mean F (1e-3)                0.955 [0.001, 2.113]
+  VERDICT TOKEN-LEVEL ALIGNMENT: mean and size both fall (separated from .5)
+  panel   GN     F     D    D_s0   D_s1   D_b0  (1e-3)
+  q07s [-6.71  2.68 -3.16  0.16 -0.07 -0.39]
+  q13s [ 0.3   1.3   5.47 -0.6  -0.07 -0.26]
+  q15s [-0.88  0.86 -5.11 -0.05  0.18 -0.23]
+  q08s [ 0.07  0.27 11.48 -0.15 -0.18 -0.16]
+  q14s [ 2.4   1.27 -5.62 -0.19  0.29  0.01]
+  q03s [ 0.06 -0.23  2.82 -0.36  0.11 -0.11]
+  q11s [-0.32 -1.12 -2.89 -0.01 -0.14 -0.04]
+  q12s [-0.87 -0.18  6.53  0.16 -0.14  0.3 ]
+
+#### SYNTHETIC C nothing changed
+PRIMARY, 7 panels without q07
+  rho_mean iso, D_r / D        1.000 [1.000, 1.000]
+  rho_size iso                 1.000 [1.000, 1.000]
+  R mean real, D / F          14.702 [3.173, 8582.115]
+  R mean at 90, D_r / F       14.702 [3.173, 8582.115]
+  rho_mean band                1.000 [1.000, 1.000]
+  rho_size band                1.000 [1.000, 1.000]
+  coherence D                  0.089 [0.042, 0.132]
+  coherence D_r                0.089 [0.042, 0.132]
+  coherence F                  0.010 [0.000, 0.038]
+  mean D (1e-3)                6.090 [2.964, 9.055]
+  mean D_r iso (1e-3)          6.090 [2.964, 9.055]
+  mean D_r band (1e-3)         6.090 [2.964, 9.055]
+  mean F (1e-3)                0.414 [0.001, 1.517]
+  VERDICT KILLED: a random direction of equal norm gives the same direct term (separated on the other side from .5)
+beside, 8 panels
+  rho_mean iso, D_r / D        1.000 [1.000, 1.000]
+  rho_size iso                 1.000 [1.000, 1.000]
+  R mean real, D / F           6.044 [1.910, 7807.099]
+  R mean at 90, D_r / F        6.044 [1.910, 7807.099]
+  rho_mean band                1.000 [1.000, 1.000]
+  rho_size band                1.000 [1.000, 1.000]
+  coherence D                  0.083 [0.037, 0.126]
+  coherence D_r                0.083 [0.037, 0.126]
+  coherence F                  0.023 [0.000, 0.052]
+  mean D (1e-3)                5.772 [2.659, 8.648]
+  mean D_r iso (1e-3)          5.772 [2.659, 8.648]
+  mean D_r band (1e-3)         5.772 [2.659, 8.648]
+  mean F (1e-3)                0.955 [0.001, 2.154]
+  VERDICT KILLED: a random direction of equal norm gives the same direct term (separated on the other side from .5)
+  panel   GN     F     D    D_s0   D_s1   D_b0  (1e-3)
+  q07s [-6.71  2.68 -3.16  3.16 -3.16  3.16]
+  q13s [ 0.3   1.3   5.47 -5.47 -5.47  5.47]
+  q15s [-0.88  0.86 -5.11 -5.11  5.11  5.11]
+  q08s [  0.07   0.27  11.48  11.48 -11.48 -11.48]
+  q14s [ 2.4   1.27 -5.62  5.62  5.62 -5.62]
+  q03s [ 0.06 -0.23  2.82  2.82 -2.82  2.82]
+  q11s [-0.32 -1.12 -2.89  2.89  2.89  2.89]
+  q12s [-0.87 -0.18  6.53 -6.53 -6.53 -6.53]
+
+#### SYNTHETIC contrast: the line holds (R1 1, slope 1), but at 180 degrees its sign is reversed on purpose (slope -1)
+closure, C of the four corners against GN + F + D of the nodes, 'real' (1e-3), a panel [-6.04, 4.52, -1.93, 13.03, -2.88, 0.01, -4.69, 4.54] [-6.04, 4.52, -1.93, 13.03, -2.88, 0.01, -4.69, 4.54]
+contrast against the line (cos t - 1) D(0) + sin t D_r, first 8 windows, 7 panels without q07: R1, slope, signs of 7 | rms change of C, rms C (1e-3) | KL level over real
+  ('FJ', 's0', 45)   R1   1.00 [1.00, 1.00]  slope  1.00 [1.00, 1.00]  signs 7 | 2.41, 4.17 | 0.51
+  ('FJ', 's1', 90)   R1   1.00 [1.00, 1.00]  slope  1.00 [1.00, 1.00]  signs 7 | 6.79, 2.04 | -0.34
+  ('FJ', 's0', 180)  R1  -3.00 [-3.00, -3.00]  slope -1.00 [-1.00, -1.00]  signs 0 | 12.21, 17.91 | 3.19
+  ('off', None, 0)   R1   1.00 [1.00, 1.00]  slope  1.00 [1.00, 1.00]  signs 7 | 6.10, 1.97 | -0.09
+  ('FW', 's0', 90)  rms C 1.97, KL level over real -0.09
+node cuts at 90 degrees, response dial, rms of panel means (1e-3): GN, F, D
+   x [1.08 1.37 6.1 ]

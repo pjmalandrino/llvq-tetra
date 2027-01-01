@@ -1,0 +1,6 @@
+Sun Dec 27 07:41:34 CET 2026 start
+Sun Dec 27 07:51:18 CET 2026 first read of the 0.6B's numbers (development, r3)
+Sun Dec 27 07:52:06 CET 2026 first read of development numbers (0.6B, r3)
+Sun Dec 27 08:12:27 CET 2026 PREDICT-M.md frozen, PREDICT.sha256 eada63fde6dd5c78
+Sun Dec 27 08:31:38 CET 2026 first read of Danube numbers (r3)
+Sun Dec 27 08:53:04 CET 2026 all four Danube coders read; M1, M2, O1 to O4 judged

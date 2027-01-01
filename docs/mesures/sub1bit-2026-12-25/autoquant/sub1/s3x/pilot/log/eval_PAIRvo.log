@@ -1,0 +1,5 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1087.50it/s]
+[  18.2] GATE PASS original, V20 perplexity observed 11.817639905125596 wanted 11.8176 tolerance 0.001
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3409.08it/s]
+[  37.5] GATE PASS PAIRvo, V20 perplexity against PAIRvo.log observed 27.812983751619463 wanted 27.812984 tolerance 0.027812984000000002
+[  77.0] PAIRvo {"windows": 44, "kl": 0.9226559085913162, "top1": 0.5699249455966603, "ce": 3.430788757087993, "ppl": 30.901006527787477, "ce_original": 2.5323067363013902, "ppl_original": 12.58249718948519, "sha256": "72b430790a0f164a1bdd06327c2cd005d98d75b574d9e4e4a6d1c7c5e36e773c"}

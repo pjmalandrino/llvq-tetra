@@ -1,0 +1,59 @@
+{
+ "gate2": {
+  "gaps": {
+   "build: q": 0.0,
+   "build: k": 0.0,
+   "build: v": 0.0,
+   "build: o": 0.0,
+   "build: gate": 0.0,
+   "build: up": 0.0,
+   "build: down": 0.0,
+   "build: channels kept that differ": 0.0,
+   "build: turn T": 0.0,
+   "build: stored value": 0.0,
+   "480: ORIG against PAIR": 0.0,
+   "480: FROZEN against PAIR": 0.0,
+   "480 again after 360: SOLO": 0.0,
+   "480 again after 360: ORIG": 0.0,
+   "480 again after 360: FROZEN": 0.0,
+   "480 again after 360: PAIR": 0.0,
+   "480 again after 360: one-token term": 0.0
+  },
+  "code": {
+   "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s3x/pilot/local_price.py": "df408b448dc5ad52ba0b2da93a6e18debd104892384a9ad5c18709049dfac603",
+   "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/prices/common.py": "83660dff580f93ea4eb7e4d2aebca967eae2ef0650cef2429428ddd29bb5dcfb",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/recipe.py": "3ad3fca5a23088f16f9b870d26288f828830816010ed990951ad524850516e6d",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/recipe_ch.py": "5aefbcfb5425bdfb9cd87957ac40532e0ec5d84c623bde8a3771067cb2fd7714",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/channels.py": "cc58ff6d88210dc08e55b1605a64dcf8b3b6f53be0e7193055bd3622434a7ee7",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/neurons.py": "e6e58b66c660f887e4ea7764c2a7e106a4e65337f72d1cc061daeff4bada4c77",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/metric.py": "0eadec6951269c8e9c27cbdcf6ef3a3e5fc673abe0bcb9a2b7a31a66c5545918",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/metric_ls.py": "8188565f5bd3a3c55321d541515fca022b34b0fd72c0c2ab9d0464c87c4ba96d",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/sink.py": "8b3adf482131d3d25927c0fb544ac3ebf8a8ef91ca5e23d4fe0ba21b803b77dc",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/sandbox.py": "9644972fb526ac70ef51447cb9cf475443ac1d2ff127fc068d9b3dee8b1505da",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/factor_duel.py": "a8787472f450567ca96d0d1119d339dd6110211781507f2d8a94934d44b5b3ab"
+  },
+  "test": 0
+ },
+ "gate1": {
+  "gaps": {
+   "block 3 at 360": 0.0,
+   "block 3 at 600": 0.0,
+   "block 4 at 360": 0.0,
+   "block 4 at 600": 0.0
+  },
+  "code": {
+   "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s3x/pilot/local_price.py": "df408b448dc5ad52ba0b2da93a6e18debd104892384a9ad5c18709049dfac603",
+   "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/prices/common.py": "83660dff580f93ea4eb7e4d2aebca967eae2ef0650cef2429428ddd29bb5dcfb",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/recipe.py": "3ad3fca5a23088f16f9b870d26288f828830816010ed990951ad524850516e6d",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/recipe_ch.py": "5aefbcfb5425bdfb9cd87957ac40532e0ec5d84c623bde8a3771067cb2fd7714",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/channels.py": "cc58ff6d88210dc08e55b1605a64dcf8b3b6f53be0e7193055bd3622434a7ee7",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/neurons.py": "e6e58b66c660f887e4ea7764c2a7e106a4e65337f72d1cc061daeff4bada4c77",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/metric.py": "0eadec6951269c8e9c27cbdcf6ef3a3e5fc673abe0bcb9a2b7a31a66c5545918",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/metric_ls.py": "8188565f5bd3a3c55321d541515fca022b34b0fd72c0c2ab9d0464c87c4ba96d",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/sink.py": "8b3adf482131d3d25927c0fb544ac3ebf8a8ef91ca5e23d4fe0ba21b803b77dc",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/sandbox.py": "9644972fb526ac70ef51447cb9cf475443ac1d2ff127fc068d9b3dee8b1505da",
+   "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/factor_duel.py": "a8787472f450567ca96d0d1119d339dd6110211781507f2d8a94934d44b5b3ab"
+  },
+  "test": 0
+ }
+}

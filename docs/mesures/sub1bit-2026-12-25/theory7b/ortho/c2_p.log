@@ -1,0 +1,21 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 911.74it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   12] p original ppl 17.42524588128856
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3508.41it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   24] p neurons none excess 1.3145 ppl 64.873 beta by block []
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3586.41it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   46] p neurons group excess 1.3273 ppl 65.707 beta by block [1.01, 0.98, 0.99, 0.94, 0.98, 0.94, 0.95, 0.97, 0.98, 0.96, 0.97, 0.96, 0.98, 0.95, 0.97, 0.95, 0.98, 0.98, 0.96, 0.98, 0.97, 0.97, 0.96, 0.96, 0.98, 0.97]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3504.50it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   67] p neurons row excess 1.3549 ppl 67.545 beta by block [1.01, 0.97, 0.98, 0.93, 0.96, 0.95, 0.95, 0.98, 0.99, 0.99, 0.99, 0.98, 0.99, 0.97, 0.99, 0.98, 1.0, 1.0, 0.98, 0.99, 0.99, 0.98, 0.96, 0.95, 0.96, 0.96]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3642.47it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   79] p product none excess 1.6957 ppl 94.977 beta by block []
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3699.22it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[  100] p product group excess 1.72 ppl 97.308 beta by block [1.01, 1.0, 1.01, 0.97, 1.01, 0.97, 0.98, 0.99, 1.0, 0.99, 0.99, 0.99, 1.0, 0.99, 1.0, 0.98, 1.0, 0.99, 0.98, 0.99, 0.97, 0.98, 0.97, 0.98, 0.98, 0.96]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2618.98it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[  121] p product row excess 1.7255 ppl 97.852 beta by block [1.01, 0.99, 0.99, 0.95, 0.98, 0.96, 0.97, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 1.0, 1.0, 1.01, 1.0, 0.99, 0.99, 0.99, 0.98, 0.97, 0.96, 0.98, 0.99]

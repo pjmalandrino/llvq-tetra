@@ -1,0 +1,24 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 930.97it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   33] FP nll 2.3273618519306183 ppl 10.743642626689432
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3555.36it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   80] s E0 ppl 76.56 | excess 1.981 KL 1.985 | C 4.871 C^ 2.531 C-C^ 2.340 G -0.225 | quad 1.354 along/token 0.937 V 4.523 lamF 0.577 | exact lam 0.549 rest 0.936 L(lam)=KL-rest 1.050 | H 2.354 Hq 4.567
+[   87]    exact split, true KL: unigram path takes 0.529 (lam 0.549); pure temperature path 0.222 (lam 0.328, lamF 0.324)
+[   95]    directions ['unigram', 'own mean', 'other token', 'temperature', 'permuted uni', 'random dir']
+[   95]        quad 1.3537738084793092
+[   95]        per_token [0.692, 0.68, 0.511, 0.344, 0.255, 0.196]
+[   95]        one_coef [0.555, 0.557, 0.36, 0.172, 0.113, 0.0]
+[   95]        added_to_temp [0.392, 0.383, 0.267, 0.0, 0.077, 0.174]
+[  113]    excess after raw 1.9808 (+0.0%) a 1.9768 (+0.2%) b 1.9738 (+0.4%) c 1.9752 (+0.3%) d 1.9546 (+1.3%) | tau,beta {'a0': [1.0291, 0.0], 'b0': [1.055, -0.0346], 'c0': [1.0447, -0.0447], 'a1': [1.0365, 0.0], 'b1': [1.0827, -0.0615], 'c1': [1.071, -0.071]}
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3695.89it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[  157] s SEQ ppl 56.98 | excess 1.654 KL 1.694 | C 4.871 C^ 3.423 C-C^ 1.447 G 0.341 | quad 1.369 along/token 0.754 V 4.523 lamF 0.468 | exact lam 0.421 rest 1.152 L(lam)=KL-rest 0.541 | H 2.354 Hq 3.202
+[  163]    exact split, true KL: unigram path takes 0.320 (lam 0.421); pure temperature path 0.062 (lam 0.183, lamF 0.190)
+[  169]    directions ['unigram', 'own mean', 'other token', 'temperature', 'permuted uni', 'random dir']
+[  169]        quad 1.3693569526076317
+[  169]        per_token [0.551, 0.54, 0.424, 0.264, 0.218, 0.217]
+[  169]        one_coef [0.362, 0.346, 0.22, 0.059, 0.044, 0.0]
+[  169]        added_to_temp [0.366, 0.353, 0.258, 0.0, 0.1, 0.178]
+[  185]    excess after raw 1.6541 (+0.0%) a 1.6103 (+2.7%) b 1.6113 (+2.6%) c 1.6409 (+0.8%) d 1.6294 (+1.5%) | tau,beta {'a0': [0.8896, 0.0], 'b0': [0.8742, 0.0259], 'c0': [0.8966, 0.1034], 'a1': [0.8984, 0.0], 'b1': [0.9018, -0.0057], 'c1': [0.9301, 0.0699]}
+done

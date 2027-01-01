@@ -1,0 +1,16 @@
+q06 share of the block-0 input energy in its mean: 0.14
+  q: tail share dropped 0.0211; mean removed 0.0689; white input (weights only) 0.2754; random matrix on the true input 0.1488; W rotated against the input 0.0625
+  k: tail share dropped 0.0183; mean removed 0.0732; white input (weights only) 0.2743; random matrix on the true input 0.1488; W rotated against the input 0.0689
+  v: tail share dropped 0.1506; mean removed 0.1607; white input (weights only) 0.4076; random matrix on the true input 0.1488; W rotated against the input 0.1003
+  q: certificate from counts and one eigenvalue (error<=bound): val 0.022<=0.323 c4 0.038<=0.546 dclm 0.036<=0.519 gsm8k 0.026<=0.360 arc 0.038<=0.573 docs_en 0.054<=0.681 french 0.047<=0.646 python 0.053<=0.723 rust 0.058<=0.771 | occurrences in 98256 tokens that guarantee 10 % error on the median token: 120.6
+   worst case over all texts 0.228 median rel error by count 0/1-9/10-99/100+: [0.096, 0.071, 0.041, 0.001]
+  k: certificate from counts and one eigenvalue (error<=bound): val 0.019<=0.360 c4 0.029<=0.594 dclm 0.027<=0.568 gsm8k 0.019<=0.395 arc 0.027<=0.609 docs_en 0.035<=0.704 french 0.032<=0.659 python 0.033<=0.747 rust 0.037<=0.797 | occurrences in 98256 tokens that guarantee 10 % error on the median token: 130.1
+   worst case over all texts 0.259 median rel error by count 0/1-9/10-99/100+: [0.07, 0.05, 0.034, 0.002]
+  v: certificate from counts and one eigenvalue (error<=bound): val 0.157<=0.623 c4 0.248<=0.815 dclm 0.232<=0.791 gsm8k 0.184<=0.603 arc 0.258<=0.822 docs_en 0.326<=0.832 french 0.300<=0.806 python 0.335<=0.846 rust 0.360<=0.885 | occurrences in 98256 tokens that guarantee 10 % error on the median token: 589.9
+   worst case over all texts 0.653 median rel error by count 0/1-9/10-99/100+: [0.366, 0.311, 0.227, 0.022]
+  X4 q tail, all ids 0.0211 ids under 49152 only 0.0191
+  X4 k tail, all ids 0.0183 ids under 49152 only 0.0169
+  X4 v tail, all ids 0.1506 ids under 49152 only 0.1419
+  X4 trained model, python input ids under 49152: 0.965 of tokens, 0.956 of the KL; KL per token 4.922 6.266
+  X4 trained model, french input ids under 49152: 0.931 of tokens, 0.921 of the KL; KL per token 3.123 3.61
+  X4 trained model, val input ids under 49152: 0.95 of tokens, 0.934 of the KL; KL per token 0.697 0.933

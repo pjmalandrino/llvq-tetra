@@ -1,0 +1,16 @@
+Thu Dec 31 14:58:03 CET 2026
+14:58  up 42 days,  8:19, 1 user, load averages: 0.94 0.93 0.80
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 956.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3841.52it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   22] fit window 0 5 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   27] fit window 1 10 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   32] fit window 2 15 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   37] fit window 3 20 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   42] fit window 4 25 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   47] fit window 5 30 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   52] fit window 6 35 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   57] fit window 7 40 s, gains of the coded groups and of CUT against S/fit.npz, worst 0.0e+00
+[   57] DONE fit
+rc=0 Thu Dec 31 14:59:05 CET 2026

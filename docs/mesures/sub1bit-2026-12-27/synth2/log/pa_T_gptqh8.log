@@ -1,0 +1,33 @@
+Sat Dec 26 23:32:37 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 986.01it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3747.70it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   22] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   26] T gptqh8 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.063, 'up': 0.0608, 'down': 0.0733}
+[   47]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.384, 0.384, 1.46, 1.46, 1.0]
+[   48] T gptqh8 assembly 2.3787 control stream() 2.3787 sanity roll 0 2.3787
+[   60]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.426, 0.66, 1.413, 1.932, 0.141]
+[   72]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.42, 0.659, 1.418, 1.983, 0.132]
+[   84]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.42, 0.662, 1.415, 1.992, 0.132]
+[   95]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.42, 0.663, 1.415, 1.983, 0.137]
+[   96] INTERV T gptqh8 match_roll draws [0.8676, 0.879, 0.8666, 0.8875] | change in % of the assembly -12.48 se windows 2.29 sd draws 1.0
+[  107]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.426, 0.687, 1.409, 2.024, 0.118]
+[  119]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.433, 0.694, 1.414, 2.037, 0.109]
+[  130]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.432, 0.686, 1.405, 2.049, 0.112]
+[  142]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.431, 0.688, 1.407, 2.029, 0.113]
+[  142] INTERV T gptqh8 match_window draws [0.8371, 0.8359, 0.8426, 0.8474] | change in % of the assembly -15.93 se windows 2.47 sd draws 0.53
+[  154]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.379, 0.636, 1.481, 2.113, 0.135]
+[  165]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.38, 0.639, 1.498, 2.106, 0.126]
+[  177]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.38, 0.645, 1.495, 2.147, 0.125]
+[  189]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.379, 0.643, 1.502, 2.112, 0.128]
+[  189] INTERV T gptqh8 raw_roll draws [1.1403, 1.1616, 1.1586, 1.1782] | change in % of the assembly 15.97 se windows 3.12 sd draws 1.55
+[  200]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.385, 0.665, 1.467, 2.139, 0.108]
+[  212]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.384, 0.669, 1.503, 2.185, 0.101]
+[  223]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.385, 0.668, 1.496, 2.162, 0.105]
+[  235]    memory true, mismatched; energy true, mismatched; cosine of the fresh parts (medians) [0.386, 0.669, 1.499, 2.165, 0.102]
+[  235] INTERV T gptqh8 raw_window draws [1.1572, 1.1874, 1.1888, 1.1955] | change in % of the assembly 18.22 se windows 2.97 sd draws 1.7
+[  272] INTERV T gptqh8 gauss draws [0.9181, 0.9164, 0.9356, 0.9202] | change in % of the assembly -7.74 se windows 1.34 sd draws 0.88
+[  508] SLOPE T gptqh8 sum over groups, % of the assembly: eps' -8.64 se 4.81 | fresh part w -0.33 se 5.03 | original eps -10.02 se 6.06 | floor, 8 rolls: mean 0.68 sd 2.7 | cost of eps' (finite, sum over groups) 47.11
+[  508]   groups with <m,eps'> under every roll 16 over every roll 15 of 55 ; attention, MLP sums % [np.float64(-10.9), np.float64(2.26)]
+rc=0 Sat Dec 26 23:41:12 CET 2026

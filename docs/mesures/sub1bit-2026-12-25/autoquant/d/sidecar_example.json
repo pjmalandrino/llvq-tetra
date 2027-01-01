@@ -1,0 +1,260 @@
+[
+ {
+  "arm": "tetra",
+  "base_seed": 0,
+  "fast_linalg": true,
+  "input": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.in.safetensors",
+  "matrices": [
+   {
+    "bits": {
+     "archive_bpw": 2.5313720703125,
+     "archive_total": 2654336,
+     "bpw": 2.234405517578125,
+     "bpw_coded": 2.015904017857143,
+     "centroids_f16": 32,
+     "code": 2064384,
+     "row_scales_f16": 16384,
+     "tail_f16": 262144,
+     "total": 2342944
+    },
+    "coded_cols": 1008,
+    "d_in": 1024,
+    "d_out": 1024,
+    "name": "k",
+    "nsamples": null,
+    "proxy_rel": 0.0067983386779157835,
+    "rel_fro": 0.3333566484264334,
+    "rotation_seed": 12638198195671924106,
+    "tail_cols": 16
+   },
+   {
+    "bits": {
+     "archive_bpw": 2.53131103515625,
+     "archive_total": 5308544,
+     "bpw": 2.2343902587890625,
+     "bpw_coded": 2.0158885168650795,
+     "centroids_f16": 32,
+     "code": 4128768,
+     "row_scales_f16": 32768,
+     "tail_f16": 524288,
+     "total": 4685856
+    },
+    "coded_cols": 1008,
+    "d_in": 1024,
+    "d_out": 2048,
+    "name": "q",
+    "nsamples": null,
+    "proxy_rel": 0.008828002154997157,
+    "rel_fro": 0.33305356297577543,
+    "rotation_seed": 12638204792741693372,
+    "tail_cols": 16
+   },
+   {
+    "bits": {
+     "archive_bpw": 2.5313720703125,
+     "archive_total": 2654336,
+     "bpw": 2.234405517578125,
+     "bpw_coded": 2.015904017857143,
+     "centroids_f16": 32,
+     "code": 2064384,
+     "row_scales_f16": 16384,
+     "tail_f16": 262144,
+     "total": 2342944
+    },
+    "coded_cols": 1008,
+    "d_in": 1024,
+    "d_out": 1024,
+    "name": "v",
+    "nsamples": null,
+    "proxy_rel": 0.040833949352365013,
+    "rel_fro": 0.33230402015924887,
+    "rotation_seed": 12638203693230065161,
+    "tail_cols": 16
+   }
+  ],
+  "method": "Chain(Tetra { gain_bits: 1, post_shape_gain: false })",
+  "output": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.out.safetensors",
+  "rate_convention": "lattice arms: block bits (48 per 24 weights) + one f16 row scale per row + one f16 per gain centroid (2 per matrix) + one f16 per tail weight. gptq scalar arms: bits per weight + (16 + bits) per group and row (f16 scale, zero packed at `bits` width), every column coded, a short last group charged as its own group, NO row scale, no centroid, no tail. scalar loop arms: bits + (16 + bits)/group per coded weight, NO row scale, + one f16 per tail weight. identity: 16 per weight. tail stored f16, rounded: every tail weight is rounded to f16 in the basis it is quantized in (rotated), before the un-rotation, so the dense output holds f16 tails only in that basis. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, f64 centroids, f32 tail), null for arms no file holds",
+  "rotation_seed_rule": "base_seed ^ fnv1a64(name)",
+  "threads": 6,
+  "totals": {
+   "archive_bits": 10617216,
+   "archive_bpw": 2.531341552734375,
+   "bits": 9371744,
+   "bpw": 2.2343978881835938,
+   "bpw_coded": 2.015896267361111,
+   "coded_weights": 4128768,
+   "matrices": 3,
+   "mean_proxy_rel": 0.018820096728425984,
+   "mean_rel_fro": 0.33290474385381924,
+   "tail_weights": 65536,
+   "weights": 4194304
+  }
+ },
+ {
+  "arm": "tetra",
+  "base_seed": 0,
+  "fast_linalg": true,
+  "input": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.in.safetensors",
+  "matrices": [
+   {
+    "bits": {
+     "archive_bpw": 2.14849853515625,
+     "archive_total": 4505728,
+     "bpw": 2.0625152587890625,
+     "bpw_coded": 2.007858455882353,
+     "centroids_f16": 32,
+     "code": 4177920,
+     "row_scales_f16": 16384,
+     "tail_f16": 131072,
+     "total": 4325408
+    },
+    "coded_cols": 2040,
+    "d_in": 2048,
+    "d_out": 1024,
+    "name": "o",
+    "nsamples": null,
+    "proxy_rel": 0.012607554505179589,
+    "rel_fro": 0.4104451297402087,
+    "rotation_seed": 12638193797625411262,
+    "tail_cols": 8
+   }
+  ],
+  "method": "Chain(Tetra { gain_bits: 1, post_shape_gain: false })",
+  "output": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.out.safetensors",
+  "rate_convention": "lattice arms: block bits (48 per 24 weights) + one f16 row scale per row + one f16 per gain centroid (2 per matrix) + one f16 per tail weight. gptq scalar arms: bits per weight + (16 + bits) per group and row (f16 scale, zero packed at `bits` width), every column coded, a short last group charged as its own group, NO row scale, no centroid, no tail. scalar loop arms: bits + (16 + bits)/group per coded weight, NO row scale, + one f16 per tail weight. identity: 16 per weight. tail stored f16, rounded: every tail weight is rounded to f16 in the basis it is quantized in (rotated), before the un-rotation, so the dense output holds f16 tails only in that basis. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, f64 centroids, f32 tail), null for arms no file holds",
+  "rotation_seed_rule": "base_seed ^ fnv1a64(name)",
+  "threads": 6,
+  "totals": {
+   "archive_bits": 4505728,
+   "archive_bpw": 2.14849853515625,
+   "bits": 4325408,
+   "bpw": 2.0625152587890625,
+   "bpw_coded": 2.007858455882353,
+   "coded_weights": 2088960,
+   "matrices": 1,
+   "mean_proxy_rel": 0.012607554505179589,
+   "mean_rel_fro": 0.4104451297402087,
+   "tail_weights": 8192,
+   "weights": 2097152
+  }
+ },
+ {
+  "arm": "tetra",
+  "base_seed": 0,
+  "fast_linalg": true,
+  "input": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.in.safetensors",
+  "matrices": [
+   {
+    "bits": {
+     "archive_bpw": 2.5312906901041665,
+     "archive_total": 7962752,
+     "bpw": 2.2343851725260415,
+     "bpw_coded": 2.0158833498677247,
+     "centroids_f16": 32,
+     "code": 6193152,
+     "row_scales_f16": 49152,
+     "tail_f16": 786432,
+     "total": 7028768
+    },
+    "coded_cols": 1008,
+    "d_in": 1024,
+    "d_out": 3072,
+    "name": "gate",
+    "nsamples": null,
+    "proxy_rel": 0.00937160222951843,
+    "rel_fro": 0.3768454898844496,
+    "rotation_seed": 10014168777040300786,
+    "tail_cols": 16
+   },
+   {
+    "bits": {
+     "archive_bpw": 2.5312906901041665,
+     "archive_total": 7962752,
+     "bpw": 2.2343851725260415,
+     "bpw_coded": 2.0158833498677247,
+     "centroids_f16": 32,
+     "code": 6193152,
+     "row_scales_f16": 49152,
+     "tail_f16": 786432,
+     "total": 7028768
+    },
+    "coded_cols": 1008,
+    "d_in": 1024,
+    "d_out": 3072,
+    "name": "up",
+    "nsamples": null,
+    "proxy_rel": 0.03655080266734888,
+    "rel_fro": 0.3774727848323071,
+    "rotation_seed": 631693652521310592,
+    "tail_cols": 16
+   }
+  ],
+  "method": "Chain(Tetra { gain_bits: 1, post_shape_gain: false })",
+  "output": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.out.safetensors",
+  "rate_convention": "lattice arms: block bits (48 per 24 weights) + one f16 row scale per row + one f16 per gain centroid (2 per matrix) + one f16 per tail weight. gptq scalar arms: bits per weight + (16 + bits) per group and row (f16 scale, zero packed at `bits` width), every column coded, a short last group charged as its own group, NO row scale, no centroid, no tail. scalar loop arms: bits + (16 + bits)/group per coded weight, NO row scale, + one f16 per tail weight. identity: 16 per weight. tail stored f16, rounded: every tail weight is rounded to f16 in the basis it is quantized in (rotated), before the un-rotation, so the dense output holds f16 tails only in that basis. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, f64 centroids, f32 tail), null for arms no file holds",
+  "rotation_seed_rule": "base_seed ^ fnv1a64(name)",
+  "threads": 6,
+  "totals": {
+   "archive_bits": 15925504,
+   "archive_bpw": 2.5312906901041665,
+   "bits": 14057536,
+   "bpw": 2.2343851725260415,
+   "bpw_coded": 2.0158833498677247,
+   "coded_weights": 6193152,
+   "matrices": 2,
+   "mean_proxy_rel": 0.022961202448433655,
+   "mean_rel_fro": 0.37715913735837836,
+   "tail_weights": 98304,
+   "weights": 6291456
+  }
+ },
+ {
+  "arm": "tetra",
+  "base_seed": 0,
+  "fast_linalg": true,
+  "input": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.in.safetensors",
+  "matrices": [
+   {
+    "bits": {
+     "archive_bpw": 2.0208740234375,
+     "archive_total": 6357120,
+     "bpw": 2.005218505859375,
+     "bpw_coded": 2.005218505859375,
+     "centroids_f16": 32,
+     "code": 6291456,
+     "row_scales_f16": 16384,
+     "tail_f16": 0,
+     "total": 6307872
+    },
+    "coded_cols": 3072,
+    "d_in": 3072,
+    "d_out": 1024,
+    "name": "down",
+    "nsamples": null,
+    "proxy_rel": 0.03600399003719718,
+    "rel_fro": 0.3547656835572023,
+    "rotation_seed": 15853816823481594965,
+    "tail_cols": 0
+   }
+  ],
+  "method": "Chain(Tetra { gain_bits: 1, post_shape_gain: false })",
+  "output": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/d/mq0.out.safetensors",
+  "rate_convention": "lattice arms: block bits (48 per 24 weights) + one f16 row scale per row + one f16 per gain centroid (2 per matrix) + one f16 per tail weight. gptq scalar arms: bits per weight + (16 + bits) per group and row (f16 scale, zero packed at `bits` width), every column coded, a short last group charged as its own group, NO row scale, no centroid, no tail. scalar loop arms: bits + (16 + bits)/group per coded weight, NO row scale, + one f16 per tail weight. identity: 16 per weight. tail stored f16, rounded: every tail weight is rounded to f16 in the basis it is quantized in (rotated), before the un-rotation, so the dense output holds f16 tails only in that basis. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, f64 centroids, f32 tail), null for arms no file holds",
+  "rotation_seed_rule": "base_seed ^ fnv1a64(name)",
+  "threads": 6,
+  "totals": {
+   "archive_bits": 6357120,
+   "archive_bpw": 2.0208740234375,
+   "bits": 6307872,
+   "bpw": 2.005218505859375,
+   "bpw_coded": 2.005218505859375,
+   "coded_weights": 3145728,
+   "matrices": 1,
+   "mean_proxy_rel": 0.03600399003719718,
+   "mean_rel_fro": 0.3547656835572023,
+   "tail_weights": 0,
+   "weights": 3145728
+  }
+ }
+]

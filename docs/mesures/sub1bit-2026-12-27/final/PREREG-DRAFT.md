@@ -1,0 +1,133 @@
+# Preregistration: Qwen3-0.6B-Base at 0.973 bits a weight, nine times the block-stage steps, two seeds
+
+DRAFT of 2026-12-27, not stamped. Fill every `____`, delete this line, save as
+`proofs/preregistration-sub1bit-nine-2026-12-27.md` in the worktree, stamp, commit. After the stamp the file is not edited; a
+deviation goes beside it, in `preregistration-sub1bit-nine-2026-12-27-ECARTS.md`.
+
+- Operator's go: ____ (date, words, spending cap)
+- sha256 of this file: ____ (in the journal, not here)
+- OpenTimestamps: ____
+
+## 1. Question
+
+At the bit rate ShamAN-Q reports (0.973 b/w) and on the same checkpoint, does our recipe, given nine times its block-stage steps, reach a
+lower WikiText-2 test perplexity than the two published methods: NanoQuant 27.56, ShamAN-Q 22.96? Both figures are *reported*, not rerun here. The original
+model reads 12.66 in both accounts.
+
+## 2. Object
+
+- Model: `Qwen/Qwen3-0.6B-Base`, revision `da87bfb608c14b7cf20ba1ce41287e8de496c0cd`. 440,401,920 projection weights in 28 blocks.
+- Rate asked: 0.973 b/w. Expected: 0.9699 (products) or 0.9700 (channels), the printed accounts of the Mac runs.
+- Recipe, block stage: whole neurons kept in the MLP; products in q and k, 48-bit words; derived metric for q, k, v; closed-form `down` with its dose; first
+  position stored from block S on, S found by the rule. 128 calibration windows of 2,048 tokens of the WikiText-2 train split, 4 held out.
+- Budget: 1,152 + 4 x 1,728 = 8,064 steps a block, nine times the 896 of the Mac runs. Global stage unchanged: 2,048 steps on
+  2,048 train windows of 512 tokens, 16 held out.
+- Code: commit `df52737c`. Image `Pier-Jean/llvq-runner-sub1bit@9e11a364993f0b80597e52863ce4df0c20ecb6fc`; its `ops/sub1bit` files and coder crates
+  have the same git hashes as that commit.
+- Command: `ops/jobs/sub1bit-cuda.sh`, MODE=nine, FLAVOR=l4x1, CALIB=128, SEED=0 and 1. sha256 of the printed job scripts:
+
+```
+ce1f83314d22476555015ecebb2e07aa481db3cb069f32ea94961eb5d4fe4be2  products, seed 0
+c4003195628b503e3ef41bd930dcb4594a7478c1141cf0a801b0535169b52cdf  products, seed 1
+4f39b33d946d4312e4718a5623dc4c338e113447c70c52289e3dc40069c2a611  channels, seed 0
+3a82bee1d38bffb6542446f2b851273efb46a01e1b068506bcd0372b9d785e54  channels, seed 1
+```
+
+## 3. Variant rule
+
+Input: the stacked run on the Mac (`rcompile_ch.sh 0`, outputs CH48_s0 and CH48_s0_g2048), read on validation, 20 windows. V is the number after the arrow on
+the line `perplexity X -> V on 20 windows` of `CH48_s0_g2048/log.txt`.
+
+- **channels** if V is at most 21.45 (line A1 of `wgptq/LINES-STACK-DAMP.md`, frozen at 14:15 before that run) and its printed rate is at most
+  0.975 b/w;
+- **products** otherwise, including if that run crashes or gives no number.
+
+No other result of the stacked run changes the choice. If the rule gives channels, a smoke of that variant on the card must first end with
+exit code 0. Otherwise nothing is launched and the operator decides.
+
+| stacked run | value |
+|---|---|
+| validation before the global stage | ____ |
+| validation after the global stage, V | ____ |
+| held-out KL, before then after | ____ |
+| rate printed | ____ |
+| **variant** | ____ |
+| smoke of that variant on the card (job, exit code) | ____ |
+
+For reference, the products at the same budget, same seed: 27.69 then 22.11 (point 169).
+
+## 4. Measurements
+
+1. **Validation**, by the job: perplexity on the first 20 windows of 2,048 tokens of the WikiText-2 validation split, before and after the global stage.
+2. **Reload**, on the Mac: the weights fetched from the bucket, checked against SHA256SUMS, read again on the same 20 windows.
+3. **Test, once, at the very end**: only when both seeds have passed 1 and 2 and the rate check. Both files are read in one
+   session. No training, selection or rerun follows. Both values are published whatever they are.
+
+Test protocol, the one that gave 26.19 (point 77, `CN_s0_test`), unchanged: WikiText-2 raw test split tokenized whole; cut into **146
+consecutive windows of 2,048 tokens** (299,008 tokens), the remainder dropped; each window scored on its own with no context carried over;
+298,862 predicted tokens; perplexity = exp(total negative log-likelihood / predicted tokens); float32, Mac GPU. The original reads 12.660088.
+One change of command, not of protocol: `sandbox.py --load-recon` cannot load the stored first position, so the same
+function `sandbox.perplexity` is called through `sink_global.py --steps 0`. It scores the unchanged model twice in one pass of the command;
+the two numbers must be equal.
+
+Earlier readings of the test split on this model, for the record: 124.13 (20 windows), then 33.00, 32.66 and 26.19 (146 windows). They came from
+older recipes. This recipe has never been read on test.
+
+## 5. Rate
+
+Bits stored for the seven projection matrices of the 28 blocks, divided by their weights: codes, row and column scales, constants, indices of the kept neurons
+and channels, and the stored first position. The global stage adds no bit. The number is the `total` of the `sum` line of the job's account.
+Embeddings (tied with the head) and norms stay at 16 bits and are outside this figure, as in the published ones as we understand
+them. The whole-model figure is published beside it: about 4.90 b/param with 16-bit embeddings, 1.89 with 4.5-bit ones (products, *computed*).
+
+## 6. Endpoint and lines
+
+Primary endpoint: T, the median of the two seeds' test perplexities (for two values, their mean), always printed with both values.
+
+| line | holds if | forecast, channels | forecast, products |
+|---|---|---|---|
+| L1 beats NanoQuant | T < 27.56 | above .99 | above .99 |
+| L2 within 1.0 of ShamAN-Q | T <= 23.96 | .87 | .43 |
+| L3 beats ShamAN-Q | T < 22.96 | **.60** | **.13** |
+| L4 under 22.0 | T < 22.0 | .27 | .02 |
+
+Source: the referee's *estimates* (`design2/R/STACK.md`, 2026-12-26). The L3 figures are his, at equal bits: .60 for the base with cheap additions, taken here for
+channels, and .13 for the base alone, taken for products. The other lines are *computed* from them with his 80 % ranges (20.9 to 23.7 and
+22.4 to 25.1) and a normal law in nats. His medians are 22.2 and 23.7 at the run's own bits; at equal bits these odds imply 22.7 and 24.1.
+Three limits: he assumed 512 calibration windows and this run has 128; his additions include more than channels; he wrote before points
+169 and 184, both better than expected.
+
+Cross-check, *computed*, not the forecast: from the products' measured 22.11, plus the test-against-validation gap of the older recipe (0.068 nat, one
+model), times his factor of 0.85 to 0.97 for each fourfold of steps, products land between 21.7 and 24.5 on test, 23.0 in the middle.
+
+If the seeds fall on both sides of a line, the line is judged on T and the text says that the seeds disagree. A distance to a line under 0.026 nat (about
+0.6 of perplexity), the largest seed gap seen, is reported as "not separated from seed noise".
+
+## 7. Failure of the run itself
+
+A seed is invalid, and its test perplexity is not read, if any of these holds:
+- the job does not end with exit code 0 and a passed SHA256SUMS check, or reaches its timeout;
+- the rate is above 0.975 b/w;
+- the reload differs from the job's validation perplexity by more than 0.1 % (about 0.02). The CPU and the Mac GPU differ by 0.01 % on
+  4 windows, *measured*;
+- the two numbers of the test command differ.
+
+An invalid seed can be rerun once, same seed and settings, with the operator's go, before any test read. If only one seed is valid in the
+end, it is read and published as a one-seed result and no line is declared held. A poor validation perplexity is a result, not a failure: the
+test is read all the same.
+
+## 8. Cost ceiling
+
+Expected, *estimated*: 5.6 $ for two seeds (channels) or 5.2 $ (products), about 3.5 h side by side, plus 0.15 $ for the smoke of the channels.
+Ceiling set by the timeouts: 11.80 $ for channels (two jobs of 7 h and the smoke), 9.60 $ for products (two jobs of 6 h). A rerun is outside it.
+
+## 9. What will not be claimed
+
+- Nothing about other models, sizes or rates: one model of 0.6B parameters, one rate, two seeds. No error bar is drawn from two seeds.
+- Not that value channels alone bring the gain. In the run that introduced them (K1, -0.120 nat), the arm also re-solves the kept
+  columns of `o` in closed form. The two effects are not separated, here either.
+- Not an equal training budget. The rivals' figures are read in their papers. Both calibrate on 128 windows of 2,048 tokens; our global stage reads
+  2,048 windows of 512, four times as many tokens.
+- Nothing about text outside WikiText-2. An earlier sub-1-bit model of this project lost far more on other corpora (point 59).
+- No speed or memory figure: the model is evaluated from dense reconstructed weights.
+- A miss of L3 does not show that the format cannot reach ShamAN-Q, only that this budget and recipe did not.

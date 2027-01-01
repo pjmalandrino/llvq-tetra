@@ -1,0 +1,25 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 576.52it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3269.56it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1799.62it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   38] q log gain total (rows+cols mean) 0.004 sd rows 0.035 cols 0.030 fit rms 0.0000 norm ratio 1.000
+[   38] k log gain total (rows+cols mean) 0.005 sd rows 0.034 cols 0.030 fit rms 0.0000 norm ratio 1.004
+[   38] v log gain total (rows+cols mean) 0.001 sd rows 0.032 cols 0.030 fit rms 0.0000 norm ratio 1.003
+[   38] o log gain total (rows+cols mean) -0.001 sd rows 0.033 cols 0.032 fit rms 0.0000 norm ratio 1.002
+[   38] gate log gain total (rows+cols mean) -0.001 sd rows 0.022 cols 0.029 fit rms 0.0000 norm ratio 1.000
+[   38] up log gain total (rows+cols mean) -0.001 sd rows 0.022 cols 0.029 fit rms 0.0000 norm ratio 0.999
+[   38] down log gain total (rows+cols mean) -0.002 sd rows 0.032 cols 0.021 fit rms 0.0000 norm ratio 0.997
+[   38] self_attn.q_norm.weight mean log ratio of norm weights 0.0379
+[   38] self_attn.k_norm.weight mean log ratio of norm weights 0.1253
+[   38] input_layernorm.weight mean log ratio of norm weights 0.0029
+[   38] post_attention_layernorm.weight mean log ratio of norm weights -0.0000
+[   42] 0
+[   75] 7
+[  113] 14
+[  148] 21
+[  181] KL no change 1.046, closed-form channel gains 1.950
+[  198] KL after the stage 0.729
+[  198] attn o LS gain mean 0.951, learned mean 0.999, spearman median 0.01 by depth LS [1.1, 0.94, 0.95, 0.99, 0.96, 0.98, 0.99] learned [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99]
+[  198] mlp down LS gain mean 0.825, learned mean 0.998, spearman median 0.02 by depth LS [0.75, 0.91, 0.84, 0.77, 0.82, 0.83, 0.87] learned [0.99, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0]

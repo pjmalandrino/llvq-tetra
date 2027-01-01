@@ -1,0 +1,24 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1081.60it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+t 0.25 all: S 1.320 S quad 1.319 | linear superposition 3.027 ratio 2.30 | off the two directions: ratio 2.32, share of single 0.71
+t 0.25 mlp: S 0.973 S quad 0.968 | linear superposition 1.822 ratio 1.88 | off the two directions: ratio 1.91, share of single 0.70
+t 0.25 attn: S 0.347 S quad 0.351 | linear superposition 0.622 ratio 1.77 | off the two directions: ratio 1.66, share of single 0.73
+   J0.25alltrue: KL 2.091 quad 1.909 off dirs 1.266
+   J0.25allfrozen: KL 4.207 quad 3.593 off dirs 2.307
+   J0.25mlptrue: KL 1.434 quad 1.326 off dirs 0.893
+   J0.25mlpfrozen: KL 2.192 quad 1.874 off dirs 1.261
+   J0.25attntrue: KL 0.504 quad 0.516 off dirs 0.350
+   J0.25attnfrozen: KL 0.638 quad 0.665 off dirs 0.455
+   mean attenuation along z, sum of singles -0.127 mlp -0.022  joints {'J0.25alltrue': np.float64(-0.174), 'J0.25allfrozen': np.float64(-0.246), 'J0.25mlptrue': np.float64(-0.046), 'J0.25mlpfrozen': np.float64(-0.069), 'J0.25attntrue': np.float64(-0.107), 'J0.25attnfrozen': np.float64(-0.116)}
+   along (unigram - z) 0.186  joints [0.249 0.372 0.059 0.105 0.159 0.17 ]  V [4.368 4.163]
+t 1.0 all: S 1.504 S quad 1.365 | linear superposition 6.216 ratio 4.55 | off the two directions: ratio 4.00, share of single 0.68
+t 1.0 mlp: S 1.135 S quad 0.997 | linear superposition 3.296 ratio 3.31 | off the two directions: ratio 3.00, share of single 0.67
+t 1.0 attn: S 0.369 S quad 0.368 | linear superposition 0.976 ratio 2.65 | off the two directions: ratio 2.25, share of single 0.72
+   J1.0alltrue: KL 1.862 quad 1.225 off dirs 0.351
+   J1.0allfrozen: KL 6.359 quad 4.567 off dirs 1.136
+   J1.0mlptrue: KL 1.201 quad 0.882 off dirs 0.392
+   J1.0mlpfrozen: KL 3.600 quad 2.388 off dirs 0.815
+   J1.0attntrue: KL 0.731 quad 0.580 off dirs 0.242
+   J1.0attnfrozen: KL 1.739 quad 1.469 off dirs 0.504
+   mean attenuation along z, sum of singles -0.458 mlp -0.25  joints {'J1.0alltrue': np.float64(-0.336), 'J1.0allfrozen': np.float64(-0.596), 'J1.0mlptrue': np.float64(-0.212), 'J1.0mlpfrozen': np.float64(-0.376), 'J1.0attntrue': np.float64(-0.212), 'J1.0attnfrozen': np.float64(-0.34)}
+   along (unigram - z) 0.647  joints [0.554 1.067 0.334 0.65  0.329 0.544]  V [4.368 4.163]

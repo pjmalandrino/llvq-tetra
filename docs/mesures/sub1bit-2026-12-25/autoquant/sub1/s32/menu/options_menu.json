@@ -1,0 +1,176 @@
+{
+ "label": "computed, extended menu",
+ "cap_bits": 427198208,
+ "fixed_bits": 425984,
+ "unit_bits": 192,
+ "groups": 84,
+ "cells": 532,
+ "hand": {
+  "qk": [
+   336,
+   240
+  ],
+  "vo": 480,
+  "mlp": 1464
+ },
+ "accounting": "codes 48 bits a word of 24, f16 scales, constants, indices, stored first position (S=3)",
+ "levels": {
+  "qk": [
+   {
+    "level": [
+     144,
+     96
+    ],
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 1334912,
+    "bits_blocks_3_27": 1334912
+   },
+   {
+    "level": [
+     192,
+     144
+    ],
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 1829504,
+    "bits_blocks_3_27": 1829504
+   },
+   {
+    "level": [
+     240,
+     168
+    ],
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 2225024,
+    "bits_blocks_3_27": 2225024
+   },
+   {
+    "level": [
+     336,
+     240
+    ],
+    "hand": true,
+    "new": false,
+    "bits_blocks_0_2": 3115136,
+    "bits_blocks_3_27": 3115136
+   },
+   {
+    "level": [
+     480,
+     336
+    ],
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 4400768,
+    "bits_blocks_3_27": 4400768
+   },
+   {
+    "level": [
+     576,
+     408
+    ],
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 5290880,
+    "bits_blocks_3_27": 5290880
+   }
+  ],
+  "vo": [
+   {
+    "level": 360,
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 2252352,
+    "bits_blocks_3_27": 2258112
+   },
+   {
+    "level": 480,
+    "hand": true,
+    "new": false,
+    "bits_blocks_0_2": 2997312,
+    "bits_blocks_3_27": 3004992
+   },
+   {
+    "level": 600,
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 3742272,
+    "bits_blocks_3_27": 3751872
+   },
+   {
+    "level": 720,
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 4487232,
+    "bits_blocks_3_27": 4498752
+   },
+   {
+    "level": 840,
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 5232192,
+    "bits_blocks_3_27": 5245632
+   },
+   {
+    "level": 960,
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 5977152,
+    "bits_blocks_3_27": 5992512
+   },
+   {
+    "level": 1020,
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 6349632,
+    "bits_blocks_3_27": 6365952
+   }
+  ],
+  "mlp": [
+   {
+    "level": 1128,
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 7032640,
+    "bits_blocks_3_27": 7032640
+   },
+   {
+    "level": 1464,
+    "hand": true,
+    "new": false,
+    "bits_blocks_0_2": 9122560,
+    "bits_blocks_3_27": 9122560
+   },
+   {
+    "level": 1848,
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 11511040,
+    "bits_blocks_3_27": 11511040
+   },
+   {
+    "level": 2280,
+    "hand": false,
+    "new": false,
+    "bits_blocks_0_2": 14198080,
+    "bits_blocks_3_27": 14198080
+   },
+   {
+    "level": 2664,
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 16586560,
+    "bits_blocks_3_27": 16586560
+   },
+   {
+    "level": 3048,
+    "hand": false,
+    "new": true,
+    "bits_blocks_0_2": 18975040,
+    "bits_blocks_3_27": 18975040
+   }
+  ]
+ }
+}

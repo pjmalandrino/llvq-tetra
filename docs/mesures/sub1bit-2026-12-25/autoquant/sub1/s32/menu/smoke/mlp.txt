@@ -1,0 +1,7 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 355.22it/s]
+[   31.7] mlp_00 ready, matquant 9cd44618900b0c33
+[  238.4] mlp_00 block 0 {'mlp:2760': 0.01879, 'mlp:1464': 0.06291} 207 s, peak RSS 5.54 GB
+[  238.7] mlp_00 DONE
+real 244.89
+user 431.34
+sys 13.96

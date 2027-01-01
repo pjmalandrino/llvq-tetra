@@ -1,0 +1,4 @@
+sharp24 moved sum 0.600 factor 1.33 (no rescale 1.11) energy 0.95 KL/energy 1.40 | chi joint 1.58 single 1.02 | E_joint 0.61 lam sum 0.311 joint 0.273 shrink/E 0.47 | Q joint 0.507 rebuilt 0.663 ratio 1.31 forgetting share of Q 0.12
+sharp24 moved sum 1.200 factor 1.35 (no rescale 1.00) energy 0.83 KL/energy 1.63 | chi joint 1.94 single 1.04 | E_joint 1.05 lam sum 0.610 joint 0.449 shrink/E 0.47 | Q joint 0.839 rebuilt 1.443 ratio 1.72 forgetting share of Q 0.19
+sharp24 place sum 0.600 factor 6.39 (no rescale 6.34) energy 3.06 KL/energy 2.09 | chi joint 2.25 single 1.03 | E_joint 1.82 lam sum 0.546 joint 0.967 shrink/E 0.54 | Q joint 1.704 rebuilt 0.815 ratio 0.48 forgetting share of Q 0.43
+sharp24 C 2.44 V 1.58 entropy 1.62 impurity 0.472 bound 2.12 share pmax>.9 0.37

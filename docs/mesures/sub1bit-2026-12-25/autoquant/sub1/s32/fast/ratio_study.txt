@@ -1,0 +1,14 @@
+stored tables S1, S3, S3ROB reproduced from the stored prices
+correlation over windows of a level with the hand level: median 0.974, least 0.777
+hand on 16, others on 8 by ratio; 64% of reads; error median 1.5% 95 % 5.7% | S1  7.0 [4, 12] loss 0.08% max 0.34% | S3  8.0 [2, 12] loss 0.10% max 0.33% | S3ROB  9.0 [4, 13] loss 1.09% max 3.56%
+   and q+k top on demand; 59% of the reads                 | S1  7.0 [4, 12] loss 0.08% max 0.34% | S3  8.0 [2, 12] loss 0.10% max 0.33% | S3ROB  9.0 [4, 13] loss 1.09% max 3.56%
+hand on 16, others on 6 by ratio; 55% of reads; error median 1.9% 95 % 7.1% | S1  8.0 [4, 14] loss 0.11% max 0.40% | S3  8.0 [2, 16] loss 0.21% max 0.63% | S3ROB 11.0 [2, 15] loss 1.41% max 3.76%
+   and q+k top on demand; 51% of the reads                 | S1  8.0 [4, 14] loss 0.11% max 0.40% | S3  8.0 [2, 16] loss 0.21% max 0.63% | S3ROB 11.0 [2, 15] loss 1.41% max 3.76%
+hand on 16, others on 4 by ratio; 45% of reads; error median 2.5% 95 % 9.7% | S1  9.5 [4, 17] loss 0.28% max 0.66% | S3 10.0 [0, 17] loss 0.33% max 0.70% | S3ROB 11.5 [6, 22] loss 2.38% max 5.87%
+   and q+k top on demand; 43% of the reads                 | S1  9.5 [4, 17] loss 0.28% max 0.66% | S3 10.0 [0, 16] loss 0.33% max 0.64% | S3ROB 11.5 [6, 22] loss 2.38% max 5.87%
+hand on 16, others on 2 by ratio; 36% of reads; error median 3.8% 95 % 13.6% | S1 14.0 [4, 21] loss 0.49% max 1.41% | S3 12.5 [4, 22] loss 0.56% max 1.71% | S3ROB 15.0 [8, 21] loss 4.20% max 7.75%
+   and q+k top on demand; 35% of the reads                 | S1 14.0 [4, 21] loss 0.49% max 1.41% | S3 12.5 [4, 19] loss 0.53% max 1.71% | S3ROB 15.0 [8, 21] loss 4.20% max 7.75%
+hand on 16, others on 1 by ratio; 32% of reads; error median 5.3% 95 % 19.0% | S1 20.0 [7, 26] loss 0.70% max 1.52% | S3 19.0 [10, 23] loss 0.87% max 1.97% | S3ROB 20.0 [12, 26] loss 6.74% max 11.54%
+   and q+k top on demand; 31% of the reads                 | S1 20.0 [7, 26] loss 0.70% max 1.52% | S3 20.0 [12, 24] loss 0.91% max 1.97% | S3ROB 19.5 [12, 26] loss 6.32% max 11.43%
+the rule itself: others on windows 0 to 3                  | S1 10.0 [10, 10] loss 0.36% max 0.36% | S3  4.0 [4, 4] loss 0.11% max 0.11% | S3ROB  9.0 [9, 9] loss 1.59% max 1.59%
+the rule itself: others on windows 0 to 7                  | S1  4.0 [4, 4] loss 0.01% max 0.01% | S3  5.0 [5, 5] loss 0.09% max 0.09% | S3ROB  2.0 [2, 2] loss 0.44% max 0.44%

@@ -1,0 +1,65 @@
+== 1 window spread of the joint
+T_neurons        n 8 mean 1.1693 cv  14.1 % se(mean)  5.0 % | se for 8 windows  5.0 %
+T_gptqh8         n 8 mean 2.3787 cv  13.6 % se(mean)  4.8 % | se for 8 windows  4.8 %
+G_rtn2           n 8 mean 0.2206 cv   5.9 % se(mean)  2.1 % | se for 8 windows  2.1 %
+key_rtn3         n 4 mean 6.9326 cv  12.0 % se(mean)  6.0 % | se for 8 windows  4.2 %
+key_rtn3k        n 4 mean 6.5065 cv  22.1 % se(mean) 11.0 % | se for 8 windows  7.8 %
+key_rtn4         n 4 mean 1.0487 cv   9.4 % se(mean)  4.7 % | se for 8 windows  3.3 %
+key_rtn4k        n 4 mean 0.7720 cv   8.7 % se(mean)  4.3 % | se for 8 windows  3.1 %
+key_gptqa8       n 4 mean 2.2758 cv  14.7 % se(mean)  7.4 % | se for 8 windows  5.2 %
+key_gptqa8k      n 4 mean 1.0559 cv  16.7 % se(mean)  8.3 % | se for 8 windows  5.9 %
+key_gptqw8       n 4 mean 0.6800 cv  12.5 % se(mean)  6.3 % | se for 8 windows  4.4 %
+pleias_rtn3      n 4 mean 4.4056 cv  31.5 % se(mean) 15.7 % | se for 8 windows 11.1 %
+pleias_rtn4      n 4 mean 0.5519 cv   9.6 % se(mean)  4.8 % | se for 8 windows  3.4 %
+median cv trained 13.6 -> se 8 windows 4.8
+corr by window T neurons vs hybrid 0.65
+GPTQ ratio by window [3.52 3.01 3.29 3.58] geo mean 3.34 se ln 0.04 t3 95% CI [2.94 3.79]
+ ratio rtn4 / gptqw8 [1.46 1.32 1.61 1.84] CI [1.23 1.94]
+ ratio rtn3 / rtn3k [1.35 1.2  0.95 0.88] CI [0.79 1.48]
+ ratio rtn4 / rtn4k [1.34 1.24 1.35 1.52] CI [1.19 1.55]
+ ratio gptqa8 / gptqa8k [2.11 2.11 2.14 2.27] CI [2.04 2.28]
+ ratio rtn3 / gptqa8 [2.84 2.85 3.09 3.48] CI [2.62 3.55]
+== 2 draws of v3 (two each)
+G_neurons            [0.2812 0.2816] gap 0.13 %
+G_rtn2               [0.2311 0.2312] gap 0.04 %
+G_rtn3               [0.1035 0.1038] gap 0.32 %
+G_rtn4               [0.0341 0.0341] gap 0.04 %
+R_rtn3               [11.305  11.3441] gap 0.35 %
+T_gaus               [1.8629 1.8548] gap 0.43 %
+T_gptqh8             [2.1014 2.1211] gap 0.93 %
+T_mirror             [2.9417 2.8886] gap 1.82 %
+T_neurons            [1.0722 1.0687] gap 0.33 %
+T_product            [1.7574 1.747 ] gap 0.59 %
+T_rtn2               [10.8011 10.7343] gap 0.62 %
+T_rtn3               [6.2756 6.378 ] gap 1.62 %
+T_rtn4               [0.8224 0.8036] gap 2.32 %
+lawE_T_neurons       [1.0687 1.0702] gap 0.14 %
+lawE_T_gptqh8        [2.2603 2.2206] gap 1.77 %
+lawE_T_rtn3          [6.6754 6.5969] gap 1.18 %
+lawE_T_rtn2          [10.7202 10.7522] gap 0.30 %
+lawE_T_rtn4          [0.8711 0.8893] gap 2.07 %
+F_G_rtn4             [0.034  0.0341] gap 0.12 %
+F_T_neurons          [1.1096 1.1172] gap 0.68 %
+F_G_rtn3             [0.103  0.1029] gap 0.08 %
+F_G_rtn2             [0.2231 0.223 ] gap 0.04 %
+F_G_neurons          [0.2631 0.2637] gap 0.25 %
+F_T_rtn4             [0.8264 0.8568] gap 3.62 %
+F_T_rtn2             [10.4765 10.5831] gap 1.01 %
+F_T_product          [1.7073 1.6951] gap 0.72 %
+F_T_rtn3             [6.986  6.9033] gap 1.19 %
+F_T_gptqh8           [2.1699 2.14  ] gap 1.39 %
+F_T_gaus             [1.8133 1.8086] gap 0.26 %
+F_T_mirror           [2.4253 2.3658] gap 2.48 %
+Danube_neurons       [1.8863 1.9063] gap 1.05 %
+Danube_product       [2.8164 2.7258] gap 3.27 %
+Danube_rdel          [2.5713 2.5736] gap 0.09 %
+Danube_gaus          [3.1316 3.1313] gap 0.01 %
+Danube_rdelr         [2.4245 2.4083] gap 0.67 %
+Danube_gausr         [2.33   2.3592] gap 1.25 %
+Danube_mirror        [5.4637 5.5797] gap 2.10 %
+sd of one draw, trained 1.08 % ; of a mean of two 0.76 %
+v3 pred vs lawE.log rerun of v3 (other generator state): rtn3 6.327 vs 6.284, rtn4 .813 vs .834, hybrid 2.111 vs 2.107
+== 3 window SET to window SET: 32 train windows against 8 validation windows
+q mean ln ratio 0.036 sd 0.058 rms 0.066 mean abs % 6.2
+p mean ln ratio 0.006 sd 0.009 rms 0.01 mean abs % 0.8
+d mean ln ratio 0.018 sd 0.038 rms 0.039 mean abs % 3.2

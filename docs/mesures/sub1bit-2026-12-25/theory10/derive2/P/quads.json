@@ -1,0 +1,439 @@
+{
+ "seed": 20261231,
+ "rule": "Each stratum has 6 quadruplets: 2 of four MLPs; 2 of two attentions (a, d) and two MLPs (b, c) whose shallowest group is an attention; 2 of the same kind whose shallowest group is an MLP. S0 (group 1 is in the quadruplet) cannot start with an attention: 3 of four MLPs and 3 mixed. a and d have the same type, b and c too, so the four allocations restore equal bytes. Draw: a, b, c, d by default_rng(seed).choice without replacement inside their types, as in interact.py's design; a draw is kept if it falls in the cell being filled, shares at most 2 of its 4 groups with each of the 18 old quadruplets (noise ones included) and with each new one already kept. Then 3 context groups, uniform among the 51 others, are restored; the 48 remaining groups stay coded at .5 b/w. No KL, contrast or window is read.",
+ "strata": {
+  "S0": [
+   1,
+   1
+  ],
+  "S1": [
+   2,
+   8
+  ],
+  "S2": [
+   9,
+   24
+  ],
+  "S3": [
+   25,
+   55
+  ]
+ },
+ "draws_tried": 248,
+ "h01": [
+  "n00",
+  "n08",
+  "n16",
+  "n20"
+ ],
+ "quads": [
+  {
+   "id": "n00",
+   "stratum": "S0",
+   "cell": "MMMM",
+   "q": {
+    "a": 15,
+    "b": 31,
+    "c": 1,
+    "d": 5
+   },
+   "first": 1,
+   "T": [
+    9,
+    16,
+    22
+   ]
+  },
+  {
+   "id": "n01",
+   "stratum": "S0",
+   "cell": "MMMM",
+   "q": {
+    "a": 1,
+    "b": 51,
+    "c": 17,
+    "d": 55
+   },
+   "first": 1,
+   "T": [
+    15,
+    35,
+    54
+   ]
+  },
+  {
+   "id": "n02",
+   "stratum": "S0",
+   "cell": "MMMM",
+   "q": {
+    "a": 53,
+    "b": 41,
+    "c": 17,
+    "d": 1
+   },
+   "first": 1,
+   "T": [
+    9,
+    13,
+    38
+   ]
+  },
+  {
+   "id": "n03",
+   "stratum": "S0",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 28,
+    "b": 1,
+    "c": 9,
+    "d": 36
+   },
+   "first": 1,
+   "T": [
+    2,
+    13,
+    35
+   ]
+  },
+  {
+   "id": "n04",
+   "stratum": "S0",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 26,
+    "b": 47,
+    "c": 1,
+    "d": 50
+   },
+   "first": 1,
+   "T": [
+    23,
+    24,
+    38
+   ]
+  },
+  {
+   "id": "n05",
+   "stratum": "S0",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 30,
+    "b": 1,
+    "c": 9,
+    "d": 10
+   },
+   "first": 1,
+   "T": [
+    16,
+    18,
+    50
+   ]
+  },
+  {
+   "id": "n06",
+   "stratum": "S1",
+   "cell": "MMMM",
+   "q": {
+    "a": 49,
+    "b": 9,
+    "c": 5,
+    "d": 55
+   },
+   "first": 5,
+   "T": [
+    2,
+    11,
+    25
+   ]
+  },
+  {
+   "id": "n07",
+   "stratum": "S1",
+   "cell": "MMMM",
+   "q": {
+    "a": 41,
+    "b": 3,
+    "c": 37,
+    "d": 5
+   },
+   "first": 3,
+   "T": [
+    9,
+    49,
+    50
+   ]
+  },
+  {
+   "id": "n08",
+   "stratum": "S1",
+   "cell": "AMMA first A",
+   "q": {
+    "a": 24,
+    "b": 21,
+    "c": 17,
+    "d": 4
+   },
+   "first": 4,
+   "T": [
+    19,
+    40,
+    45
+   ]
+  },
+  {
+   "id": "n09",
+   "stratum": "S1",
+   "cell": "AMMA first A",
+   "q": {
+    "a": 14,
+    "b": 43,
+    "c": 21,
+    "d": 8
+   },
+   "first": 8,
+   "T": [
+    2,
+    41,
+    49
+   ]
+  },
+  {
+   "id": "n10",
+   "stratum": "S1",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 22,
+    "b": 7,
+    "c": 33,
+    "d": 48
+   },
+   "first": 7,
+   "T": [
+    1,
+    12,
+    50
+   ]
+  },
+  {
+   "id": "n11",
+   "stratum": "S1",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 50,
+    "b": 3,
+    "c": 19,
+    "d": 28
+   },
+   "first": 3,
+   "T": [
+    8,
+    32,
+    44
+   ]
+  },
+  {
+   "id": "n12",
+   "stratum": "S2",
+   "cell": "MMMM",
+   "q": {
+    "a": 49,
+    "b": 51,
+    "c": 19,
+    "d": 43
+   },
+   "first": 19,
+   "T": [
+    2,
+    16,
+    24
+   ]
+  },
+  {
+   "id": "n13",
+   "stratum": "S2",
+   "cell": "MMMM",
+   "q": {
+    "a": 53,
+    "b": 17,
+    "c": 47,
+    "d": 23
+   },
+   "first": 17,
+   "T": [
+    6,
+    14,
+    32
+   ]
+  },
+  {
+   "id": "n14",
+   "stratum": "S2",
+   "cell": "AMMA first A",
+   "q": {
+    "a": 12,
+    "b": 35,
+    "c": 25,
+    "d": 52
+   },
+   "first": 12,
+   "T": [
+    18,
+    21,
+    32
+   ]
+  },
+  {
+   "id": "n15",
+   "stratum": "S2",
+   "cell": "AMMA first A",
+   "q": {
+    "a": 14,
+    "b": 33,
+    "c": 49,
+    "d": 40
+   },
+   "first": 14,
+   "T": [
+    2,
+    4,
+    11
+   ]
+  },
+  {
+   "id": "n16",
+   "stratum": "S2",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 24,
+    "b": 45,
+    "c": 15,
+    "d": 38
+   },
+   "first": 15,
+   "T": [
+    21,
+    35,
+    51
+   ]
+  },
+  {
+   "id": "n17",
+   "stratum": "S2",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 36,
+    "b": 19,
+    "c": 35,
+    "d": 54
+   },
+   "first": 19,
+   "T": [
+    30,
+    40,
+    55
+   ]
+  },
+  {
+   "id": "n18",
+   "stratum": "S3",
+   "cell": "MMMM",
+   "q": {
+    "a": 33,
+    "b": 25,
+    "c": 29,
+    "d": 51
+   },
+   "first": 25,
+   "T": [
+    5,
+    22,
+    31
+   ]
+  },
+  {
+   "id": "n19",
+   "stratum": "S3",
+   "cell": "MMMM",
+   "q": {
+    "a": 31,
+    "b": 47,
+    "c": 55,
+    "d": 41
+   },
+   "first": 31,
+   "T": [
+    15,
+    16,
+    22
+   ]
+  },
+  {
+   "id": "n20",
+   "stratum": "S3",
+   "cell": "AMMA first A",
+   "q": {
+    "a": 36,
+    "b": 37,
+    "c": 27,
+    "d": 26
+   },
+   "first": 26,
+   "T": [
+    14,
+    16,
+    19
+   ]
+  },
+  {
+   "id": "n21",
+   "stratum": "S3",
+   "cell": "AMMA first A",
+   "q": {
+    "a": 32,
+    "b": 35,
+    "c": 49,
+    "d": 40
+   },
+   "first": 32,
+   "T": [
+    2,
+    5,
+    26
+   ]
+  },
+  {
+   "id": "n22",
+   "stratum": "S3",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 54,
+    "b": 43,
+    "c": 51,
+    "d": 46
+   },
+   "first": 43,
+   "T": [
+    14,
+    28,
+    47
+   ]
+  },
+  {
+   "id": "n23",
+   "stratum": "S3",
+   "cell": "AMMA first M",
+   "q": {
+    "a": 54,
+    "b": 43,
+    "c": 53,
+    "d": 50
+   },
+   "first": 43,
+   "T": [
+    15,
+    36,
+    37
+   ]
+  }
+ ]
+}

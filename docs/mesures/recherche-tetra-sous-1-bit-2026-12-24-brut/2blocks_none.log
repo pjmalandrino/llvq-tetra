@@ -1,0 +1,21 @@
+[    0.0] spec *=mq:tetrak3:pad, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; test split: 146 windows of 2048
+[    0.0] evaluation on 8 windows, 16384 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 620.52it/s]
+[    8.8] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.26 GB
+[    8.8] FP perplexity 11.006368
+[   25.1] block 0 q+k+v: q mq:tetrak3:pad E 0.0460 b/w 0.981 | k mq:tetrak3:pad E 0.0408 b/w 0.981 | v mq:tetrak3:pad E 0.1741 b/w 0.981 | 9.7 s
+[   42.7] block 0 o: o mq:tetrak3:pad E 0.0817 b/w 0.974 | 13.2 s
+[   58.7] block 0 gate+up: gate mq:tetrak3:pad E 0.0424 b/w 0.981 | up mq:tetrak3:pad E 0.1576 b/w 0.981 | 14.5 s
+[   88.4] block 0 down: down mq:tetrak3:pad E 0.1281 b/w 0.964 | 24.5 s
+[   90.0] block 0 done: |student - teacher|^2 / |teacher|^2 0.2764, clock {"teacher": 5.7, "capture": 11.3, "compress mq:tetrak3:pad": 61.9}, peak RSS 4.07 GB
+[  109.6] block 1 q+k+v: q mq:tetrak3:pad E 0.0567 b/w 0.981 | k mq:tetrak3:pad E 0.0455 b/w 0.981 | v mq:tetrak3:pad E 0.1512 b/w 0.981 | 11.1 s
+[  127.8] block 1 o: o mq:tetrak3:pad E 0.0766 b/w 0.974 | 12.7 s
+[  142.4] block 1 gate+up: gate mq:tetrak3:pad E 0.0255 b/w 0.981 | up mq:tetrak3:pad E 0.1581 b/w 0.981 | 13.2 s
+[  176.0] block 1 down: down mq:tetrak3:pad E 0.0954 b/w 0.964 | 27.9 s
+[  178.5] block 1 done: |student - teacher|^2 / |teacher|^2 0.2873, clock {"teacher": 13.4, "capture": 24.8, "compress mq:tetrak3:pad": 126.8}, peak RSS 4.15 GB
+[  308.3] compressed window 4/8: running ppl 43.6436, 32.4 s a window
+[  434.8] compressed window 8/8: running ppl 34.8676, 32.0 s a window
+[  434.8] perplexity 34.867595 on 8 windows (FP 11.006368)
+[  434.8] rates {"bpw_compressed": 0.9768, "bpw_compressed_code_only": 0.9643, "bpw_all_projections": 14.9269, "bpw_all_projections_code_only": 14.926, "whole_model_bpp_embed16": 15.2071, "whole_model_bpp_embed4.5": 12.2054}
+[  434.8] E_fit {"q": 0.05138, "k": 0.04314, "v": 0.16267, "o": 0.07916, "gate": 0.03396, "up": 0.15786, "down": 0.11171}
+[  434.8] seconds {"teacher": 13.4, "capture": 24.8, "compress mq:tetrak3:pad": 126.8, "evaluation": 256.3, "total": 434.8}, peak RSS 4.15 GB

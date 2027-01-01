@@ -1,0 +1,11 @@
+Sun Dec 27 16:31:08 CET 2026
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1065.90it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[    5] group 1 streams 1
+[   11] group 17 streams 1
+[   18] group 33 streams 1
+[   23] group 49 streams 1
+[   29] s one1 plain 1.9362866 [2.6661, 1.6676, 2.0043, 1.4952, 1.9733, 1.8283, 1.7271, 2.1282]
+[   29] GATE s one1 mlp identity over plain -9.00e-08
+[   29] DONE 24 s
+rc=0 Sun Dec 27 16:31:45 CET 2026

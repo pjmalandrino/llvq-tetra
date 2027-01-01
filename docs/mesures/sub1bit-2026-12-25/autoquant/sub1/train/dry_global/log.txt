@@ -1,0 +1,20 @@
+[    9.3] teacher states of 32 windows in 2.3 s
+[    9.6] 358 tensors of 28 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/arms/S2_s0/recon
+[   11.1] before window 4/20: running ppl 22.3119, 0.4 s a window
+[   12.7] before window 8/20: running ppl 20.4267, 0.4 s a window
+[   14.3] before window 12/20: running ppl 22.4997, 0.4 s a window
+[   15.8] before window 16/20: running ppl 24.9501, 0.4 s a window
+[   17.4] before window 20/20: running ppl 25.8913, 0.4 s a window
+[   17.4] perplexity before 25.891325
+[   17.4] 28 coded blocks, 544768 scale values, 115712 norm values
+[   19.8] step 0: held-out KL 0.70667
+[   22.8] step 2: train KL 0.72834 (mean of the last 2 steps), held-out KL 0.68675, 0.30 s a step, peak RSS 3.01 GB, GPU 6.74 GB
+[   25.8] step 4: train KL 0.49970 (mean of the last 2 steps), held-out KL 0.68217, 0.30 s a step, peak RSS 3.01 GB, GPU 6.74 GB
+[   27.4] after window 4/20: running ppl 21.5735, 0.4 s a window
+[   29.1] after window 8/20: running ppl 19.8321, 0.4 s a window
+[   30.8] after window 12/20: running ppl 21.8083, 0.4 s a window
+[   32.5] after window 16/20: running ppl 24.1764, 0.4 s a window
+[   34.2] after window 20/20: running ppl 25.1162, 0.4 s a window
+[   34.2] perplexity 25.891325 -> 25.116220 on 20 windows (FP 11.817640); held-out KL 0.70667 -> 0.68217
+[   34.2] rates {"source_spec": "*=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons,v=value-channels,o=value-channels", "source_train": "comp", "scales_already_billed": true, "bits_added": 0, "convention": "s1: 0 where the compressor already charges a row scale or stores 16-bit entries, else 16 bits an output row; s2 of o: 16 bits an input column, 0 under bin, which charges it, and where the entries are 16-bit; s2 of q,k,v and of gate,up: 0, folded into the norm weight; s2 of down: 0, folded into the rows of up; norms: 16 bits, already in the whole-model count", "bpw_compressed": 0.9698881603422619, "bpw_compressed_code_only": 0.9567400251116072, "bpw_all_projections": 0.9698881603422619, "bpw_all_projections_code_only": 0.9567400251116072, "whole_model_bpp_embed16": 4.895692542902788, "whole_model_bpp_embed4.5": 1.8941911600501606}
+[   34.2] 0.303 s a step, total 34.2 s, peak RSS 3.01 GB

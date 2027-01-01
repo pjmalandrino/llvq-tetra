@@ -1,0 +1,43 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1165.95it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   59] FP nll 2.479490268230438 ppl 11.817099014793255
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2741.08it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  146] q CN_s0 ppl 31.01 | excess 0.983 KL 1.016 | C 4.850 C^ 4.201 C-C^ 0.649 G 0.512 | quad 0.905 along/token 0.340 V 4.793 lamF 0.243 | exact lam 0.221 rest 0.879 L(lam)=KL-rest 0.136 | H 2.469 Hq 2.692
+[  165]    exact split, true KL: unigram path takes 0.134 (lam 0.221); pure temperature path 0.009 (lam 0.057, lamF 0.062)
+[  182]    directions ['unigram', 'own mean', 'other token', 'temperature', 'permuted uni', 'random dir']
+[  182]        quad 0.9045134849846364
+[  182]        per_token [0.376, 0.376, 0.321, 0.21, 0.182, 0.187]
+[  182]        one_coef [0.157, 0.133, 0.086, 0.01, 0.004, 0.0]
+[  182]        added_to_temp [0.265, 0.265, 0.214, 0.0, 0.069, 0.137]
+[  233]    excess after raw 0.9833 (+0.0%) a 0.9405 (+4.4%) b 0.9387 (+4.5%) c 0.9566 (+2.7%) d 1.0083 (-2.5%) | tau,beta {'a0': [0.8602, 0.0], 'b0': [0.8457, 0.0291], 'c0': [0.877, 0.123], 'a1': [0.9061, 0.0], 'b1': [0.8844, 0.0456], 'c1': [0.9062, 0.0938]}
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3824.01it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  317] q CN_s0_g2048 ppl 22.83 | excess 0.668 KL 0.701 | C 4.850 C^ 4.131 C-C^ 0.719 G 0.128 | quad 0.577 along/token 0.216 V 4.793 lamF 0.208 | exact lam 0.208 rest 0.583 L(lam)=KL-rest 0.118 | H 2.469 Hq 3.192
+[  336]    exact split, true KL: unigram path takes 0.168 (lam 0.208); pure temperature path 0.057 (lam 0.112, lamF 0.122)
+[  353]    directions ['unigram', 'own mean', 'other token', 'temperature', 'permuted uni', 'random dir']
+[  353]        quad 0.5768759548664093
+[  353]        per_token [0.374, 0.358, 0.3, 0.235, 0.19, 0.159]
+[  353]        one_coef [0.179, 0.153, 0.099, 0.061, 0.032, 0.0]
+[  353]        added_to_temp [0.215, 0.206, 0.172, 0.0, 0.061, 0.12]
+[  412]    excess after raw 0.6682 (+0.0%) a 0.6689 (-0.1%) b 0.6664 (+0.3%) c 0.6666 (+0.2%) d 0.7170 (-7.3%) | tau,beta {'a0': [0.9978, 0.0], 'b0': [0.9799, 0.0326], 'c0': [0.9749, 0.0251], 'a1': [1.0171, 0.0], 'b1': [0.99, 0.0517], 'c1': [0.9735, 0.0265]}
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2256.42it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  495] q E0 ppl 82.56 | excess 1.935 KL 1.971 | C 4.850 C^ 2.486 C-C^ 2.364 G -0.251 | quad 1.536 along/token 1.067 V 4.793 lamF 0.598 | exact lam 0.557 rest 0.869 L(lam)=KL-rest 1.102 | H 2.469 Hq 4.175
+[  517]    exact split, true KL: unigram path takes 0.559 (lam 0.557); pure temperature path 0.181 (lam 0.302, lamF 0.280)
+[  533]    directions ['unigram', 'own mean', 'other token', 'temperature', 'permuted uni', 'random dir']
+[  533]        quad 1.5362082131206989
+[  533]        per_token [0.695, 0.695, 0.534, 0.304, 0.23, 0.196]
+[  533]        one_coef [0.559, 0.563, 0.374, 0.12, 0.065, 0.0]
+[  533]        added_to_temp [0.441, 0.44, 0.315, 0.0, 0.052, 0.154]
+[  584]    excess after raw 1.9349 (+0.0%) a 1.9325 (+0.1%) b 1.9189 (+0.8%) c 1.9273 (+0.4%) d 1.8455 (+4.6%) | tau,beta {'a0': [0.9644, 0.0], 'b0': [1.0245, -0.0799], 'c0': [1.0547, -0.0547], 'a1': [0.9812, 0.0], 'b1': [1.0485, -0.0889], 'c1': [1.0724, -0.0724]}
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3191.20it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  677] q SEQ ppl 39.78 | excess 1.207 KL 1.241 | C 4.850 C^ 3.679 C-C^ 1.171 G 0.214 | quad 1.031 along/token 0.487 V 4.793 lamF 0.352 | exact lam 0.331 rest 0.917 L(lam)=KL-rest 0.324 | H 2.469 Hq 3.201
+[  697]    exact split, true KL: unigram path takes 0.261 (lam 0.331); pure temperature path 0.045 (lam 0.128, lamF 0.146)
+[  713]    directions ['unigram', 'own mean', 'other token', 'temperature', 'permuted uni', 'random dir']
+[  713]        quad 1.0312027793377638
+[  713]        per_token [0.473, 0.463, 0.377, 0.245, 0.196, 0.178]
+[  713]        one_coef [0.289, 0.263, 0.174, 0.049, 0.023, 0.0]
+[  713]        added_to_temp [0.303, 0.294, 0.227, 0.0, 0.061, 0.133]
+[  768]    excess after raw 1.2071 (+0.0%) a 1.1917 (+1.3%) b 1.1916 (+1.3%) c 1.2027 (+0.4%) d 1.2342 (-2.2%) | tau,beta {'a0': [0.918, 0.0], 'b0': [0.9137, 0.0072], 'c0': [0.9396, 0.0604], 'a1': [0.9446, 0.0], 'b1': [0.9429, 0.003], 'c1': [0.9623, 0.0377]}

@@ -1,0 +1,25 @@
+[   18] stencil: gaps of 'TJ 180 = -DIRECT' and 'TJ 45 linear' at h 0.2 ['3.2e-07', '1.3e-07'] at h / 2 ['9.5e-07', '1.2e-06'] rms DIRECT a window 5.4e-04
+[   22] gate S skew and orthogonal 2.38e-07
+[   22] gate token norm kept, relative 2.38e-07
+[   22] gate base against frozen.py, NL and FIXED 2.29e-11
+[   22] gate TJ 0 = DIRECT 3.86e-08
+[   22] gate TJ identities at h / 2, over rms DIRECT, times 1e-3 2.14e-06
+[   22] gate FJ 0 = real, corners 0.00e+00
+[   22] gate off has no DIRECT 5.28e-07
+[   22] mutant gap (must be large) 1.21e-03
+[   22] GATE PASS []
+[   33] tan q12s windows 4 11 s
+[   52] tan q08s windows 4 29 s
+[   52] DONE tan
+[   64] src q12s windows 4 12 s
+[   86] src q08s windows 4 34 s
+[   86] DONE src
+[  106] fin q12s windows 4 19 s
+[  134] fin q08s windows 4 48 s
+[  134] DONE fin
+[  134] tan {'ids': (2,), 'cols': (7,), 'fin': (13,), 'fcut': (2,), 'O': (2, 4, 4, 256, 7)} NaN left {'O': 0}
+[  134] src {'ids': (2,), 'cols': (10,), 'fin': (13,), 'fcut': (2,), 'O': (2, 4, 4, 256, 10)} NaN left {'O': 0}
+[  134] fin {'ids': (2,), 'cols': (4,), 'fin': (13,), 'fcut': (2,), 'K': (2, 13, 4, 4, 256), 'O': (2, 2, 4, 4, 256, 4)} NaN left {'K': 0, 'O': 0}
+[  134] tan and src share their base columns, gap 0.0
+[  134] fin, setting 'real': C against GN + F + D of tan (1e-6) [348.5, -148.7] [348.4, -148.6]
+[  134] fin, FJ 90 cuts against their corners (1e-6) [[348.6, 243.6], [-139.0, 201.4]] [[348.7, 243.6], [-137.7, 202.3]]

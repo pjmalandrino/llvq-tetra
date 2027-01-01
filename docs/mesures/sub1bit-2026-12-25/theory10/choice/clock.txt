@@ -1,0 +1,15 @@
+Mon Dec 28 22:34:40 CET 2026 LINES-CHOICE.md and PREDICT-CHOICE.md hashed f7ec0f3d6ed88d03 c3335eca40f88bc7 
+Mon Dec 28 22:41:04 CET 2026 lots.json written d064f00006e9b47b
+Tue Dec 29 01:46:36 CET 2026 lock taken by 56722 for: check
+Tue Dec 29 01:47:28 CET 2026 lock released by 56722
+Tue Dec 29 01:47:45 CET 2026 code check passed (log/check.log 2098d329c75335d4); choice.py 32dbdede00c538e2 run.sh def4a65399463d0a
+Tue Dec 29 01:47:46 CET 2026 lock taken by 24285 for: fit step0 propose verify evaluate
+Tue Dec 29 01:48:38 CET 2026 fit done; cm_maps.pt and singles_exact.npz written d2cc23c36f7f617d
+Tue Dec 29 01:51:30 CET 2026 step0.npz written c6906df08554c599
+Tue Dec 29 02:00:34 CET 2026 DECISIONS-A.json written 8a7480865314c1ff
+Tue Dec 29 02:03:54 CET 2026 DECISIONS.json written 40092fd6b2bf5e48
+Tue Dec 29 02:04:07 CET 2026 EVALUATE opened
+Tue Dec 29 02:17:00 CET 2026 eval.npz written a12893c9d30f59ce
+Tue Dec 29 02:17:01 CET 2026 lock released by 24285
+Tue Dec 29 02:20:17 CET 2026 RESULTS.md written fb72e90c90e0f7ff
+Tue Dec 29 02:20:32 CET 2026 RESULTS.md final 5314b4b8969760fd

@@ -1,0 +1,39 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1011.45it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3643.52it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+[    25] Qwen/Qwen3-1.7B-Base loaded, 28 blocks, hidden 2048, MLP 6144, heads 16/8 of 128; 8 windows for the moments, 2 train windows for the KL; peak RSS 7.46 GB
+[    38] block 0 mlp: moments in 1.2 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.805 of the energy
+[   144] saved 0 mlp
+[   152] block 0 attn: moments in 8.3 s; heads [2, 3, 4, 5, 7, 12, 13] on key-value heads [1, 2, 3, 6], 0.731 of the energy; cap 12526464 bits
+[   164] saved 0 attn
+[   164] block 0 done in 129 s; peak RSS 11.17 GB
+[   167] block 1 mlp: moments in 1.3 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.903 of the energy
+[   272] saved 1 mlp
+[   279] block 1 attn: moments in 7.8 s; heads [0, 2, 3, 6, 7, 14, 15] on key-value heads [0, 1, 3, 7], 0.640 of the energy; cap 12526464 bits
+[   294] saved 1 attn
+[   294] block 1 done in 130 s; peak RSS 11.49 GB
+[   297] block 2 mlp: moments in 1.4 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.781 of the energy
+[   397] saved 2 mlp
+[   407] block 2 attn: moments in 9.5 s; heads [4, 5, 9, 12, 13, 14, 15] on key-value heads [2, 4, 6, 7], 0.596 of the energy; cap 12526464 bits
+[   419] saved 2 attn
+[   419] block 2 done in 125 s; peak RSS 11.49 GB
+[   421] block 3 mlp: moments in 1.4 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.792 of the energy
+[   519] saved 3 mlp
+[   527] block 3 attn: moments in 8.3 s; heads [2, 3, 5, 6, 7, 10, 11] on key-value heads [1, 2, 3, 5], 0.567 of the energy; cap 12526464 bits
+[   539] saved 3 attn
+[   539] block 3 done in 120 s; peak RSS 11.56 GB
+[   542] block 4 mlp: moments in 1.4 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.797 of the energy
+[   638] saved 4 mlp
+[   646] block 4 attn: moments in 8.2 s; heads [1, 4, 5, 10, 11, 12, 13] on key-value heads [0, 2, 5, 6], 0.657 of the energy; cap 12526464 bits
+[   657] saved 4 attn
+[   657] block 4 done in 119 s; peak RSS 11.84 GB
+[   660] block 5 mlp: moments in 1.4 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.710 of the energy
+[   755] saved 5 mlp
+[   763] block 5 attn: moments in 7.9 s; heads [1, 4, 5, 8, 9, 14, 15] on key-value heads [0, 2, 4, 7], 0.649 of the energy; cap 12526464 bits
+[   775] saved 5 attn
+[   775] block 5 done in 117 s; peak RSS 12.14 GB
+[   778] block 6 mlp: moments in 1.3 s; product r816 + 0 of 6144, mixed r192 + 2472 of 6144, neurons r0 + 2976 of 6144; cap 37082208 bits; the top half of the neurons has 0.746 of the energy
+[   874] saved 6 mlp
+[   880] block 6 attn: moments in 6.0 s; heads [0, 1, 4, 5, 7, 14, 15] on key-value heads [0, 2, 3, 7], 0.622 of the energy; cap 12526464 bits
+[   892] saved 6 attn
+[   892] block 6 done in 117 s; peak RSS 12.44 GB

@@ -1,0 +1,31 @@
+[    0.0] spec *=mq:tetrak3:pad, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; test split: 146 windows of 2048
+[    0.0] evaluation on 8 windows, 16384 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 474.79it/s]
+[   10.1] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.26 GB
+[   10.1] FP perplexity 11.006368
+[   92.3] block 0 phase 0 float: train 0.00000 -> 0.00000 / 0.00000 -> 0.00000, held out 0.00000 -> 0.00000 / 0.00000 -> 0.00000 (all positions / without the first), 3.55 s a step
+[  105.8] block 0 q+k+v: q mq:tetrak3:pad E 0.0460 b/w 0.981 | k mq:tetrak3:pad E 0.0408 b/w 0.981 | v mq:tetrak3:pad E 0.1741 b/w 0.981 | 12.5 s
+[  204.0] block 0 phase q+k+v: train 0.12856 -> 0.08712 / 0.12858 -> 0.08714, held out 0.13284 -> 0.10366 / 0.13281 -> 0.10363 (all positions / without the first), 3.38 s a step
+[  218.5] block 0 o: o mq:tetrak3:pad E 0.0814 b/w 0.974 | 8.9 s
+[  289.3] block 0 phase o: train 0.14914 -> 0.11842 / 0.14911 -> 0.11839, held out 0.16638 -> 0.14398 / 0.16633 -> 0.14392 (all positions / without the first), 2.49 s a step
+[  306.7] block 0 gate+up: gate mq:tetrak3:pad E 0.0424 b/w 0.981 | up mq:tetrak3:pad E 0.1552 b/w 0.981 | 13.4 s
+[  381.6] block 0 phase gate+up: train 0.17578 -> 0.15530 / 0.17574 -> 0.15525, held out 0.19753 -> 0.18090 / 0.19747 -> 0.18083 (all positions / without the first), 2.49 s a step
+[  417.4] block 0 down: down mq:tetrak3:pad E 0.1073 b/w 0.964 | 24.5 s
+[  483.9] block 0 phase down: train 0.18095 -> 0.17648 / 0.18089 -> 0.17641, held out 0.20441 -> 0.20036 / 0.20434 -> 0.20029 (all positions / without the first), 2.17 s a step
+[  489.5] block 0 done: |student - teacher|^2 / |teacher|^2 0.1825, clock {"teacher": 8.7, "losses": 74.6, "train": 309.4, "capture": 25.2, "compress mq:tetrak3:pad": 59.4}, peak RSS 3.94 GB
+[  549.6] block 1 phase 0 float: train 0.14246 -> 0.12301 / 0.14193 -> 0.12270, held out 0.16195 -> 0.14952 / 0.16126 -> 0.14888 (all positions / without the first), 2.49 s a step
+[  562.0] block 1 q+k+v: q mq:tetrak3:pad E 0.0545 b/w 0.981 | k mq:tetrak3:pad E 0.0448 b/w 0.981 | v mq:tetrak3:pad E 0.1380 b/w 0.981 | 11.7 s
+[  643.3] block 1 phase q+k+v: train 0.13496 -> 0.11667 / 0.13461 -> 0.11655, held out 0.16000 -> 0.14972 / 0.15938 -> 0.14917 (all positions / without the first), 2.79 s a step
+[  662.9] block 1 o: o mq:tetrak3:pad E 0.0748 b/w 0.974 | 14.5 s
+[  746.8] block 1 phase o: train 0.12202 -> 0.11045 / 0.12181 -> 0.11034, held out 0.15398 -> 0.14857 / 0.15338 -> 0.14802 (all positions / without the first), 2.91 s a step
+[  768.6] block 1 gate+up: gate mq:tetrak3:pad E 0.0282 b/w 0.981 | up mq:tetrak3:pad E 0.1582 b/w 0.981 | 15.3 s
+[  845.2] block 1 phase gate+up: train 0.15472 -> 0.14144 / 0.15443 -> 0.14118, held out 0.18532 -> 0.17518 / 0.18472 -> 0.17457 (all positions / without the first), 2.59 s a step
+[  884.3] block 1 down: down mq:tetrak3:pad E 0.1090 b/w 0.964 | 29.3 s
+[  961.0] block 1 phase down: train 0.15832 -> 0.15655 / 0.15799 -> 0.15623, held out 0.18893 -> 0.18730 / 0.18832 -> 0.18669 (all positions / without the first), 2.51 s a step
+[  966.8] block 1 done: |student - teacher|^2 / |teacher|^2 0.1643, clock {"teacher": 15.2, "losses": 147.9, "train": 608.5, "capture": 50.8, "compress mq:tetrak3:pad": 130.2}, peak RSS 3.94 GB
+[ 1065.0] compressed window 4/8: running ppl 21.3047, 24.5 s a window
+[ 1193.9] compressed window 8/8: running ppl 19.1133, 28.4 s a window
+[ 1193.9] perplexity 19.113294 on 8 windows (FP 11.006368)
+[ 1193.9] rates {"bpw_compressed": 0.9789, "bpw_compressed_code_only": 0.9643, "bpw_all_projections": 14.9271, "bpw_all_projections_code_only": 14.926, "whole_model_bpp_embed16": 15.2072, "whole_model_bpp_embed4.5": 12.2055}
+[ 1193.9] E_fit {"q": 0.05026, "k": 0.04279, "v": 0.15605, "o": 0.07808, "gate": 0.03528, "up": 0.15666, "down": 0.10819}
+[ 1193.9] seconds {"teacher": 15.2, "losses": 147.9, "train": 608.5, "capture": 50.8, "compress mq:tetrak3:pad": 130.2, "evaluation": 227.1, "total": 1193.9}, peak RSS 3.94 GB

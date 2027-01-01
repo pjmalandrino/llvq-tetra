@@ -1,0 +1,16 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:  76%|███████▌  | 236/310 [00:00<00:00, 2348.04it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 2354.80it/s]
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:  50%|████▉     | 154/310 [00:00<00:00, 1532.93it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 1723.36it/s]
+16:03:04 block 0 streams 37 s, drift 0.1910
+16:03:26 block 0 coder 60 s; rows of my .01 call equal to the state's: gate 1.000 up 0.999; distortion over .01 {'gate': [1.0], 'up': [1.0]}
+16:03:34 block 0 Gram 68 s
+16:03:36 block 0 CHECK recipe solve held-out loss 0.57768 -> 0.34394, ridge 0.1
+16:04:24 block 1 streams 47 s, drift 0.1901
+16:04:47 block 1 coder 70 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0], 'up': [1.0]}
+16:04:55 block 1 Gram 79 s
+16:04:57 block 1 CHECK recipe solve held-out loss 0.34869 -> 0.24178, ridge 0.01
+16:05:40 block 2 streams 43 s, drift 0.0173
+16:06:22 block 3 streams 42 s, drift 0.0178
+16:06:44 block 3 coder 64 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0], 'up': [1.0]}
+16:06:51 block 3 Gram 71 s
+16:06:52 block 3 CHECK recipe solve held-out loss 0.20154 -> 0.16551, ridge 0.1
+16:06:52 done

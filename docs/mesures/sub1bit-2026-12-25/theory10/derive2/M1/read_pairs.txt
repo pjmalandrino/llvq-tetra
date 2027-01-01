@@ -1,0 +1,101 @@
+80 quadruplets, 320 pairs a kind, centre node. Units 1e-3 nat. Brackets leave one net out. pairs are BARE (before gate signs)
+
+[1] quadruplet level
+kind         rms F    rms D   size F   size D | coherence D   coherence F
+sign         23.85    36.33    215.0    229.3 |   0.16 [ 0.15, 0.17]     0.11 [ 0.10, 0.12]
+lowrank      23.35    32.20    187.0    190.7 |   0.17 [ 0.15, 0.18]     0.12 [ 0.12, 0.14]
+mask         31.30    40.49    371.3    326.2 |   0.12 [ 0.12, 0.13]     0.08 [ 0.08, 0.09]
+shrink      144.27   128.06    373.5    326.8 |   0.39 [ 0.37, 0.40]     0.39 [ 0.37, 0.40]
+proj         31.59    49.76    316.6    307.8 |   0.16 [ 0.16, 0.17]     0.10 [ 0.10, 0.10]
+noise         8.63     7.69    154.6    124.9 |   0.06 [ 0.06, 0.06]     0.06 [ 0.05, 0.06]
+skew         17.10    15.11    224.5    188.9 |   0.08 [ 0.07, 0.08]     0.08 [ 0.07, 0.08]
+reflect      14.94    14.63    235.2    197.5 |   0.07 [ 0.07, 0.08]     0.06 [ 0.06, 0.07]
+xsign        12.68    13.42     91.3     71.6 |   0.19 [ 0.18, 0.19]     0.14 [ 0.13, 0.15]
+xlowrank      5.45     4.63     50.5     45.3 |   0.10 [ 0.10, 0.11]     0.11 [ 0.10, 0.12]
+xmask        12.81    13.01     97.1     77.5 |   0.17 [ 0.16, 0.17]     0.13 [ 0.12, 0.14]
+expand       20.88    21.14     70.9     58.3 |   0.36 [ 0.35, 0.37]     0.29 [ 0.29, 0.30]
+xproj        20.32    19.71    135.2    105.6 |   0.19 [ 0.18, 0.19]     0.15 [ 0.14, 0.16]
+
+[2] pair level, real J_E: share of pairs with a NEGATIVE mean; signed mean over pairs / rms of pair means; rms mean / size (coherence)
+sign      neg share   0.75 [ 0.74, 0.76] | signed  -0.58 [-0.60,-0.57] | coherence   0.31 [ 0.30, 0.31] | mean  -23.26
+lowrank   neg share   0.73 [ 0.70, 0.75] | signed  -0.54 [-0.55,-0.52] | coherence   0.31 [ 0.30, 0.32] | mean  -17.42
+mask      neg share   0.75 [ 0.73, 0.77] | signed  -0.57 [-0.59,-0.56] | coherence   0.25 [ 0.25, 0.26] | mean  -26.56
+shrink    neg share   0.45 [ 0.43, 0.46] | signed  -0.24 [-0.27,-0.21] | coherence   0.41 [ 0.40, 0.42] | mean  -19.14
+proj      neg share   0.69 [ 0.67, 0.71] | signed  -0.56 [-0.58,-0.55] | coherence   0.32 [ 0.31, 0.33] | mean  -31.20
+noise     neg share   0.56 [ 0.53, 0.58] | signed  -0.30 [-0.34,-0.27] | coherence   0.07 [ 0.07, 0.07] | mean   -1.32
+skew      neg share   0.67 [ 0.66, 0.69] | signed  -0.37 [-0.41,-0.35] | coherence   0.10 [ 0.09, 0.10] | mean   -3.44
+reflect   neg share   0.56 [ 0.53, 0.58] | signed  -0.26 [-0.30,-0.22] | coherence   0.09 [ 0.08, 0.09] | mean   -2.24
+xsign     neg share   0.21 [ 0.20, 0.22] | signed   0.52 [ 0.50, 0.53] | coherence   0.27 [ 0.27, 0.28] | mean    6.04
+xlowrank  neg share   0.24 [ 0.23, 0.25] | signed   0.58 [ 0.57, 0.60] | coherence   0.20 [ 0.20, 0.21] | mean    2.99
+xmask     neg share   0.24 [ 0.23, 0.26] | signed   0.52 [ 0.50, 0.54] | coherence   0.25 [ 0.25, 0.26] | mean    5.92
+expand    neg share   0.50 [ 0.48, 0.51] | signed   0.32 [ 0.30, 0.34] | coherence   0.37 [ 0.36, 0.39] | mean    4.64
+xproj     neg share   0.19 [ 0.17, 0.20] | signed   0.51 [ 0.49, 0.53] | coherence   0.27 [ 0.26, 0.27] | mean    8.41
+
+[3] split of the pair mean over the COTANGENT (real J_E): slope of each part on the total (parts sum to 1), share of negative means, coherence
+sign      own slope  0.12 neg 0.62 coh 0.16 | up slope  0.92 neg 0.96 coh 0.52 | rest slope -0.04 neg 0.30 coh 0.09
+lowrank   own slope  0.22 neg 0.62 coh 0.24 | up slope  0.74 neg 0.95 coh 0.48 | rest slope  0.04 neg 0.38 coh 0.07
+mask      own slope  0.13 neg 0.63 coh 0.12 | up slope  0.97 neg 0.93 coh 0.42 | rest slope -0.11 neg 0.35 coh 0.10
+shrink    own slope -0.17 neg 0.29 coh 0.28 | up slope  0.85 neg 0.98 coh 0.61 | rest slope  0.32 neg 0.10 coh 0.39
+proj      own slope  0.15 neg 0.60 coh 0.19 | up slope  0.85 neg 0.95 coh 0.50 | rest slope  0.00 neg 0.32 coh 0.08
+noise     own slope  0.66 neg 0.66 coh 0.18 | up slope -0.01 neg 0.48 coh 0.05 | rest slope  0.35 neg 0.45 coh 0.05
+skew      own slope  0.78 neg 0.68 coh 0.26 | up slope  0.03 neg 0.48 coh 0.05 | rest slope  0.19 neg 0.53 coh 0.05
+reflect   own slope  0.61 neg 0.68 coh 0.22 | up slope  0.09 neg 0.42 coh 0.07 | rest slope  0.30 neg 0.49 coh 0.06
+xsign     own slope -0.11 neg 0.73 coh 0.13 | up slope  0.99 neg 0.17 coh 0.41 | rest slope  0.13 neg 0.48 coh 0.12
+xlowrank  own slope -0.18 neg 0.66 coh 0.14 | up slope  1.10 neg 0.23 coh 0.42 | rest slope  0.08 neg 0.43 coh 0.07
+xmask     own slope -0.06 neg 0.64 coh 0.08 | up slope  0.95 neg 0.15 coh 0.37 | rest slope  0.11 neg 0.47 coh 0.10
+expand    own slope -0.16 neg 0.62 coh 0.21 | up slope  0.91 neg 0.22 coh 0.42 | rest slope  0.25 neg 0.54 coh 0.36
+xproj     own slope -0.13 neg 0.68 coh 0.15 | up slope  0.99 neg 0.15 coh 0.35 | rest slope  0.15 neg 0.44 coh 0.11
+
+[4] split over the OPERATOR (all cotangent): slope on the A term's mean (neg + pos + skew = 1), coherence; and A against the real term
+sign      A neg slope  1.03 coh 0.36 size/|A| 0.96 | A pos slope -0.06 coh 0.14 size/|A| 0.15 | A skew slope  0.02 coh 0.05 size/|A| 0.49 | A vs real: R1 0.99 rms ratio 0.99 coh 0.33
+lowrank   A neg slope  1.00 coh 0.31 size/|A| 1.00 | A pos slope -0.00 coh 0.10 size/|A| 0.00 | A skew slope  0.00 coh 0.06 size/|A| 0.01 | A vs real: R1 1.00 rms ratio 0.98 coh 0.31
+mask      A neg slope  1.09 coh 0.28 size/|A| 1.09 | A pos slope -0.10 coh 0.18 size/|A| 0.16 | A skew slope  0.01 coh 0.04 size/|A| 0.44 | A vs real: R1 0.99 rms ratio 0.99 coh 0.28
+shrink    A neg slope  1.00 coh 0.41 size/|A| 1.00 | A pos slope  0.00 coh 1.00 size/|A| 0.00 | A skew slope -0.00 coh 0.05 size/|A| 0.00 | A vs real: R1 1.00 rms ratio 0.99 coh 0.41
+proj      A neg slope  1.00 coh 0.32 size/|A| 1.00 | A pos slope -0.00 coh 0.05 size/|A| 0.00 | A skew slope  0.00 coh 0.05 size/|A| 0.03 | A vs real: R1 1.00 rms ratio 0.99 coh 0.32
+noise     A neg slope  1.79 coh 0.30 size/|A| 0.74 | A pos slope -1.29 coh 0.27 size/|A| 0.73 | A skew slope  0.51 coh 0.06 size/|A| 0.85 | A vs real: R1 0.81 rms ratio 0.86 coh 0.07
+skew      A neg slope  0.07 coh 0.23 size/|A| 0.04 | A pos slope -0.05 coh 0.20 size/|A| 0.03 | A skew slope  0.98 coh 0.10 size/|A| 0.99 | A vs real: R1 1.00 rms ratio 1.00 coh 0.10
+reflect   A neg slope  2.37 coh 0.37 size/|A| 0.90 | A pos slope -1.39 coh 0.34 size/|A| 0.86 | A skew slope  0.01 coh 0.05 size/|A| 0.04 | A vs real: R1 1.00 rms ratio 0.99 coh 0.09
+xsign     A neg slope -0.08 coh 0.17 size/|A| 0.15 | A pos slope  1.11 coh 0.33 size/|A| 0.98 | A skew slope -0.02 coh 0.05 size/|A| 0.46 | A vs real: R1 0.99 rms ratio 1.00 coh 0.29
+xlowrank  A neg slope -0.00 coh 0.14 size/|A| 0.00 | A pos slope  1.00 coh 0.20 size/|A| 1.00 | A skew slope -0.00 coh 0.06 size/|A| 0.01 | A vs real: R1 1.00 rms ratio 0.97 coh 0.20
+xmask     A neg slope -0.14 coh 0.22 size/|A| 0.18 | A pos slope  1.14 coh 0.28 size/|A| 1.12 | A skew slope  0.00 coh 0.04 size/|A| 0.43 | A vs real: R1 0.99 rms ratio 1.01 coh 0.28
+expand    A neg slope  0.00 coh 1.00 size/|A| 0.00 | A pos slope  1.00 coh 0.37 size/|A| 1.00 | A skew slope -0.00 coh 0.05 size/|A| 0.00 | A vs real: R1 1.00 rms ratio 0.99 coh 0.37
+xproj     A neg slope -0.00 coh 0.07 size/|A| 0.00 | A pos slope  1.00 coh 0.27 size/|A| 1.00 | A skew slope -0.00 coh 0.06 size/|A| 0.02 | A vs real: R1 1.00 rms ratio 0.99 coh 0.27
+
+[5] descriptors of the coded groups (medians over 80 groups)
+kind          neg     pos    skew   normA    cosF    cosH    hneg    hpos      R2   evmin   evmax
+sign         0.54    0.07    0.39    0.71   -0.63   -0.39    0.65    0.03    0.93   -1.31    0.53
+lowrank      1.00    0.00    0.00    0.74   -0.56   -0.29    0.63    0.05    1.00   -1.00    0.00
+mask         0.68    0.04    0.28    0.71   -0.62   -0.39    0.77    0.02    0.93   -1.00    0.00
+shrink       1.00    0.00    0.00    0.56   -1.00   -0.62    0.86    0.00    1.00   -0.60   -0.60
+proj         0.99    0.00    0.01    0.55   -0.60   -0.37    0.72    0.03    1.00   -1.00    0.00
+noise        0.25    0.26    0.49    0.80    0.00   -0.00    0.25    0.25    0.87   -1.23    1.14
+skew         0.01    0.01    0.98    0.56   -0.00    0.00    0.18    0.19    1.00   -0.00    0.00
+reflect      0.49    0.49    0.02    0.56   -0.00    0.00    0.32    0.33    1.00   -0.60    0.60
+xsign        0.07    0.54    0.39    0.71    0.63    0.39    0.03    0.65    0.93   -0.53    1.31
+xlowrank     0.00    1.00    0.00    0.74    0.56    0.29    0.05    0.63    1.00   -0.00    1.00
+xmask        0.04    0.68    0.28    0.71    0.62    0.39    0.02    0.77    0.93   -0.00    1.00
+expand       0.00    1.00    0.00    0.56    1.00    0.62    0.00    0.86    1.00    0.60    0.60
+xproj        0.00    0.99    0.01    0.55    0.60    0.37    0.03    0.72    1.00   -0.00    1.00
+
+[6] does a descriptor RANK the coherence of DIRECT?
+  neg           across 13 kinds: spearman +0.04 | across nets inside a kind: median +0.13, range [-0.32, +0.66]
+  max(neg,pos)  across 13 kinds: spearman +0.69 | across nets inside a kind: median +0.03, range [-0.83, +0.27]
+  neg+pos-.5    across 13 kinds: spearman +0.58 | across nets inside a kind: median -0.08, range [-0.75, +0.27]
+  |cosF|        across 13 kinds: spearman +0.87 | across nets inside a kind: median -0.14, range [-0.47, +0.58]
+  |cosH|        across 13 kinds: spearman +0.82 | across nets inside a kind: median -0.09, range [-0.60, +0.60]
+  R2            across 13 kinds: spearman +0.25 | across nets inside a kind: median -0.03, range [-0.55, +0.33]
+  normA         across 13 kinds: spearman -0.23 | across nets inside a kind: median +0.09, range [-0.50, +0.70]
+  pair level inside a kind: spearman of the downstream group's neg share with the pair's coherence |mean|/size, then of the upstream group's cosH
+   sign      +0.60  +0.41
+   lowrank   +0.42  +0.41
+   mask      +0.60  +0.34
+   shrink    -0.02  +0.22
+   proj      +0.48  +0.29
+   noise     -0.04  -0.02
+   skew      -0.09  -0.04
+   reflect   +0.19  -0.08
+   xsign     -0.57  -0.28
+   xlowrank  -0.47  -0.29
+   xmask     -0.48  -0.26
+   expand    -0.13  -0.13
+   xproj     -0.52  -0.18

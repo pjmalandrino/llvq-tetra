@@ -1,0 +1,7 @@
+G against the projector: worst relative gap 5.7e-13
+G against J(others) - J(others + candidate): worst relative gap 6.3e-13
+swap: G difference against J difference: worst relative gap 2.5e-13
+switch, fit loss: worst relative gap 1.3e-13
+switch, held-out loss: worst relative gap 1.1e-15
+held-out loss by Gram against by residual: worst relative gap 3.4e-14
+the sweep equals the brute-force sweep (exact refit for every candidate), lam 0 and .7; dead candidate G = 0. PASS

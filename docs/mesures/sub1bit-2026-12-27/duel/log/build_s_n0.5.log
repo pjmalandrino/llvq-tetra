@@ -1,0 +1,166 @@
+Sun Dec 27 04:55:49 CET 2026
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 766.54it/s]
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3081.13it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[     5] HuggingFaceTB/SmolLM2-360M loaded, 32 blocks, hidden 960, MLP 2560, heads 15/5 of 64; 32 windows for the moments, 2 train windows for the KL; peak RSS 1.89 GB, GPU 1.52 GB
+[     6] block 0 mlp: moments in 1.0 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.857 of the energy
+[    13] saved 0 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 7.2)]
+[    16] block 0 attn: moments in 2.7 s; heads [0, 1, 2] on key-value heads [0], 0.481 of the energy; cap 1116544 bits
+[    17] saved 0 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.1)]
+[    17] block 0 done in 12 s; peak RSS 1.89 GB, GPU 5.08 GB
+[    17] block 1 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.654 of the energy
+[    24] saved 1 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[    27] block 1 attn: moments in 2.7 s; heads [2, 6] on key-value heads [0, 2], 0.366 of the energy; cap 1116544 bits
+[    28] saved 1 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[    28] block 1 done in 11 s; peak RSS 1.89 GB, GPU 4.84 GB
+[    28] block 2 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.669 of the energy
+[    35] saved 2 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[    38] block 2 attn: moments in 2.8 s; heads [8, 9] on key-value heads [2, 3], 0.273 of the energy; cap 1116544 bits
+[    39] saved 2 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[    39] block 2 done in 11 s; peak RSS 1.89 GB, GPU 4.87 GB
+[    39] block 3 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.669 of the energy
+[    46] saved 3 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[    49] block 3 attn: moments in 2.7 s; heads [4, 13] on key-value heads [1, 4], 0.344 of the energy; cap 1116544 bits
+[    50] saved 3 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[    50] block 3 done in 11 s; peak RSS 2.01 GB, GPU 5.88 GB
+[    51] block 4 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.659 of the energy
+[    57] saved 4 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[    60] block 4 attn: moments in 2.7 s; heads [12, 13, 14] on key-value heads [4], 0.314 of the energy; cap 1116544 bits
+[    61] saved 4 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[    61] block 4 done in 11 s; peak RSS 2.02 GB, GPU 5.95 GB
+[    62] block 5 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.637 of the energy
+[    68] saved 5 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.7)]
+[    71] block 5 attn: moments in 2.7 s; heads [6, 7, 8] on key-value heads [2], 0.292 of the energy; cap 1116544 bits
+[    72] saved 5 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[    72] block 5 done in 11 s; peak RSS 2.06 GB, GPU 5.85 GB
+[    73] block 6 mlp: moments in 0.5 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.674 of the energy
+[    80] saved 6 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.7)]
+[    82] block 6 attn: moments in 2.7 s; heads [12, 13, 14] on key-value heads [4], 0.314 of the energy; cap 1116544 bits
+[    83] saved 6 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[    83] block 6 done in 11 s; peak RSS 2.09 GB, GPU 4.77 GB
+[    84] block 7 mlp: moments in 0.5 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.696 of the energy
+[    91] saved 7 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[    93] block 7 attn: moments in 2.7 s; heads [9, 10, 11] on key-value heads [3], 0.265 of the energy; cap 1116544 bits
+[    95] saved 7 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[    95] block 7 done in 11 s; peak RSS 2.10 GB, GPU 5.85 GB
+[    95] block 8 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.701 of the energy
+[   102] saved 8 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   105] block 8 attn: moments in 2.7 s; heads [9, 10, 11] on key-value heads [3], 0.469 of the energy; cap 1116544 bits
+[   106] saved 8 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   106] block 8 done in 11 s; peak RSS 2.11 GB, GPU 5.98 GB
+[   106] block 9 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.694 of the energy
+[   113] saved 9 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   116] block 9 attn: moments in 2.7 s; heads [6, 7, 8] on key-value heads [2], 0.412 of the energy; cap 1116544 bits
+[   117] saved 9 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   117] block 9 done in 11 s; peak RSS 2.12 GB, GPU 6.92 GB
+[   117] block 10 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.685 of the energy
+[   124] saved 10 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   127] block 10 attn: moments in 2.6 s; heads [3, 4, 5] on key-value heads [1], 0.300 of the energy; cap 1116544 bits
+[   128] saved 10 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   128] block 10 done in 11 s; peak RSS 2.14 GB, GPU 4.77 GB
+[   129] block 11 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.721 of the energy
+[   135] saved 11 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   138] block 11 attn: moments in 2.6 s; heads [12, 13, 14] on key-value heads [4], 0.263 of the energy; cap 1116544 bits
+[   139] saved 11 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   139] block 11 done in 11 s; peak RSS 2.16 GB, GPU 5.85 GB
+[   140] block 12 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.748 of the energy
+[   146] saved 12 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   149] block 12 attn: moments in 2.6 s; heads [3, 4, 5] on key-value heads [1], 0.287 of the energy; cap 1116544 bits
+[   150] saved 12 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   150] block 12 done in 11 s; peak RSS 2.20 GB, GPU 6.02 GB
+[   151] block 13 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.900 of the energy
+[   157] saved 13 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   160] block 13 attn: moments in 2.6 s; heads [12, 13, 14] on key-value heads [4], 0.228 of the energy; cap 1116544 bits
+[   161] saved 13 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   161] block 13 done in 11 s; peak RSS 2.23 GB, GPU 6.92 GB
+[   162] block 14 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.728 of the energy
+[   168] saved 14 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   171] block 14 attn: moments in 2.5 s; heads [6, 7, 8] on key-value heads [2], 0.314 of the energy; cap 1116544 bits
+[   172] saved 14 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   172] block 14 done in 11 s; peak RSS 2.23 GB, GPU 4.77 GB
+[   173] block 15 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.724 of the energy
+[   179] saved 15 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   182] block 15 attn: moments in 2.6 s; heads [12, 13, 14] on key-value heads [4], 0.313 of the energy; cap 1116544 bits
+[   183] saved 15 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   183] block 15 done in 11 s; peak RSS 2.25 GB, GPU 5.85 GB
+[   184] block 16 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.736 of the energy
+[   190] saved 16 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   193] block 16 attn: moments in 2.5 s; heads [2, 7] on key-value heads [0, 2], 0.390 of the energy; cap 1116544 bits
+[   194] saved 16 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   194] block 16 done in 11 s; peak RSS 2.25 GB, GPU 6.02 GB
+[   195] block 17 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.750 of the energy
+[   201] saved 17 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   204] block 17 attn: moments in 2.5 s; heads [7, 9] on key-value heads [2, 3], 0.335 of the energy; cap 1116544 bits
+[   205] saved 17 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   205] block 17 done in 11 s; peak RSS 2.26 GB, GPU 6.92 GB
+[   205] block 18 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.751 of the energy
+[   212] saved 18 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.7)]
+[   215] block 18 attn: moments in 2.5 s; heads [3, 4, 5] on key-value heads [1], 0.492 of the energy; cap 1116544 bits
+[   216] saved 18 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   216] block 18 done in 11 s; peak RSS 2.26 GB, GPU 4.77 GB
+[   216] block 19 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.738 of the energy
+[   223] saved 19 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   226] block 19 attn: moments in 2.5 s; heads [0, 1, 2] on key-value heads [0], 0.259 of the energy; cap 1116544 bits
+[   227] saved 19 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   227] block 19 done in 11 s; peak RSS 2.26 GB, GPU 5.85 GB
+[   227] block 20 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.766 of the energy
+[   234] saved 20 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   237] block 20 attn: moments in 2.5 s; heads [0, 1, 2] on key-value heads [0], 0.477 of the energy; cap 1116544 bits
+[   238] saved 20 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   238] block 20 done in 11 s; peak RSS 2.26 GB, GPU 5.98 GB
+[   238] block 21 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.781 of the energy
+[   245] saved 21 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   247] block 21 attn: moments in 2.5 s; heads [3, 4, 5] on key-value heads [1], 0.285 of the energy; cap 1116544 bits
+[   249] saved 21 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   249] block 21 done in 11 s; peak RSS 2.26 GB, GPU 6.92 GB
+[   249] block 22 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.806 of the energy
+[   256] saved 22 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   258] block 22 attn: moments in 2.5 s; heads [2, 4] on key-value heads [0, 1], 0.404 of the energy; cap 1116544 bits
+[   260] saved 22 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   260] block 22 done in 11 s; peak RSS 2.26 GB, GPU 4.87 GB
+[   260] block 23 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.816 of the energy
+[   267] saved 23 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.7)]
+[   269] block 23 attn: moments in 2.5 s; heads [9, 10, 11] on key-value heads [3], 0.276 of the energy; cap 1116544 bits
+[   270] saved 23 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   270] block 23 done in 11 s; peak RSS 2.26 GB, GPU 5.85 GB
+[   271] block 24 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.807 of the energy
+[   278] saved 24 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   280] block 24 attn: moments in 2.5 s; heads [6, 7, 8] on key-value heads [2], 0.428 of the energy; cap 1116544 bits
+[   281] saved 24 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   281] block 24 done in 11 s; peak RSS 2.27 GB, GPU 5.98 GB
+[   282] block 25 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.786 of the energy
+[   289] saved 25 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   291] block 25 attn: moments in 2.5 s; heads [3, 4, 5] on key-value heads [1], 0.378 of the energy; cap 1116544 bits
+[   292] saved 25 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   292] block 25 done in 11 s; peak RSS 2.27 GB, GPU 6.92 GB
+[   293] block 26 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.794 of the energy
+[   299] saved 26 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   302] block 26 attn: moments in 2.5 s; heads [2, 10] on key-value heads [0, 3], 0.230 of the energy; cap 1116544 bits
+[   303] saved 26 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   303] block 26 done in 11 s; peak RSS 2.28 GB, GPU 4.77 GB
+[   303] block 27 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.763 of the energy
+[   310] saved 27 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   313] block 27 attn: moments in 2.4 s; heads [6, 7, 8] on key-value heads [2], 0.388 of the energy; cap 1116544 bits
+[   314] saved 27 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   314] block 27 done in 11 s; peak RSS 2.29 GB, GPU 5.85 GB
+[   314] block 28 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.752 of the energy
+[   321] saved 28 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   324] block 28 attn: moments in 2.4 s; heads [9, 10, 11] on key-value heads [3], 0.558 of the energy; cap 1116544 bits
+[   325] saved 28 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   325] block 28 done in 11 s; peak RSS 2.29 GB, GPU 6.02 GB
+[   325] block 29 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.749 of the energy
+[   332] saved 29 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   334] block 29 attn: moments in 2.4 s; heads [12, 13, 14] on key-value heads [4], 0.586 of the energy; cap 1116544 bits
+[   336] saved 29 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   336] block 29 done in 11 s; peak RSS 2.30 GB, GPU 6.92 GB
+[   336] block 30 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.810 of the energy
+[   343] saved 30 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.7)]
+[   345] block 30 attn: moments in 2.4 s; heads [3, 4, 5] on key-value heads [1], 0.316 of the energy; cap 1116544 bits
+[   347] saved 30 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   347] block 30 done in 11 s; peak RSS 2.30 GB, GPU 4.91 GB
+[   347] block 31 mlp: moments in 0.4 s; product r168 + 0 of 2560, mixed r24 + 480 of 2560, neurons r0 + 576 of 2560; cap 3360384 bits; the top half of the neurons has 0.975 of the energy
+[   354] saved 31 mlp [('neurons', 3358560, {'rank': 0, 'kept': 576}, 6.8)]
+[   356] block 31 attn: moments in 2.5 s; heads [0, 1, 2] on key-value heads [0], 0.250 of the energy; cap 1116544 bits
+[   357] saved 31 attn [('product', 1116544, {'rank': '120/48/48/120', 'kept': 0}, 1.2)]
+[   357] block 31 done in 11 s; peak RSS 2.30 GB, GPU 5.85 GB
+rc=0 Sun Dec 27 05:01:52 CET 2026

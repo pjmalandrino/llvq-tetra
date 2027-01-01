@@ -1,0 +1,52 @@
+cap 427198208 bits, unused 54912
+2026-12-31 21:59:35 load 1.77
+2026-12-31 21:59:35 lock taken by 28218
+2026-12-31 21:59:35 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/recipe_alloc.py --alloc /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s3x/s3rob/S3_ROBUST.json --channels --model Qwen/Qwen3-0.6B-Base --revision da87bfb608c14b7cf20ba1ce41287e8de496c0cd --device mps --threads 4 --cache /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/cache --eval-split validation --save-recon --bpw 0.973 --product-word 48 --metric --ls-down --dose --fp-ppl --loss-windows 2 --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 --calib 128 --holdout 4 --steps0 0 --steps 0 --eval-windows 20 --seed 0 --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/arms/S3ROB_s0
+2026-12-31 22:37:30 END rc=0 wall 2275 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/arms/S3ROB_s0.log
+[ 2270.9] perplexity 26.210144 on 20 windows (FP 11.817640)
+2026-12-31 22:37:30 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval_lots.py S3ROB_s0=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/arms/S3ROB_s0
+2026-12-31 22:39:37 END rc=0 wall 127 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval/S3ROB_s0.log
+{
+ "name": "S3ROB_s0",
+ "run": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/arms/S3ROB_s0",
+ "label": "measured",
+ "dtype": "float32",
+ "arc": {
+  "questions": 300,
+  "letter_kl": 0.666858141084385,
+  "accuracy": 0.20333333333333334,
+  "accuracy_original": 0.62,
+  "letter_agreement": 0.19
+ },
+ "V20": {
+  "windows": 20,
+  "kl": 0.8402628571584779,
+  "top1": 0.590962383976551,
+  "ce": 3.266146503824735,
+  "ppl": 26.210143801282175,
+  "ce_original": 2.4695933224241964,
+  "ppl_original": 11.817639905125596,
+  "sha256": "0c12ac7db688f4e2d8e1874cf6458cb5b5077cd5e655aaf1b1a8532a4171f995"
+ },
+ "F": {
+  "windows": 44,
+  "kl": 0.8472131142828823,
+  "top1": 0.5844139983123862,
+  "ce": 3.351038342155735,
+  "ppl": 28.53234460415707,
+  "ce_original": 2.5323067363013902,
+  "ppl_original": 12.58249718948519,
+  "sha256": "72b430790a0f164a1bdd06327c2cd005d98d75b574d9e4e4a6d1c7c5e36e773c"
+ },
+ "C4": {
+  "windows": 44,
+  "kl": 1.5358256281179274,
+  "top1": 0.41503086556823726,
+  "ce": 4.5588435601779365,
+  "ppl": 95.47300717745848,
+  "ce_original": 3.047347735750382,
+  "ppl_original": 21.059415151799215,
+  "sha256": "60f7bccd27d53d53583397d1adb17952aa6286faf0b20c7355108d8508b0c534"
+ }
+}2026-12-31 22:39:37 lock released after 2402 s
+S3ROB rc=0 Thu Dec 31 22:39:37 CET 2026

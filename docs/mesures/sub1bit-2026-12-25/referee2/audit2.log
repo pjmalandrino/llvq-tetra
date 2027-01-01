@@ -1,0 +1,13 @@
+Q06 1.0: products S 2.195 A0 0.3222 max 0.322 rule 1.760 ; x0.813 (ratio seen on Q06 products) 1.523 ; neurons S-A0 1.195
+Q17 1.0: products S 1.745 A0 0.1499 max 0.223 rule 1.500 ; x0.813 (ratio seen on Q06 products) 1.298 ; neurons S-A0 1.025
+SM 1.0: products S 2.406 A0 0.0013 max 0.528 rule 2.260 ; x0.813 (ratio seen on Q06 products) 1.955 ; neurons S-A0 1.522
+Ll 1.0: products S 2.365 A0 0.0288 max 0.300 rule 2.196 ; x0.813 (ratio seen on Q06 products) 1.900 ; neurons S-A0 1.507
+Pl 1.0: products S 1.960 A0 0.0004 max 0.298 rule 1.842 ; x0.813 (ratio seen on Q06 products) 1.594 ; neurons S-A0 1.144
+c at 1.0: [0.925, 0.952, 0.941, 0.923, 1.005] mean 0.949 sd 0.034
+zero-step-route ratios ['Q06 1.0', 'Q17 1.0', 'Ll 1.0', 'Pl 1.0'] [0.772, 0.748, 0.762, 0.728] mean 0.752
+Q06 1.0 final over 0.72*0.94*(S-A0): +5.4%
+Q17 1.0 final over 0.72*0.94*(S-A0): +5.3%
+Ll 1.0 final over 0.72*0.94*(S-A0): +3.9%
+Pl 1.0 final over 0.72*0.94*(S-A0): +8.1%
+split: 1.7B L falls 14% N falls 26% ; proportional null N share 83%
+split: CN_s0 L falls 16% N falls 33% ; proportional null N share 86%

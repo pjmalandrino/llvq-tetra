@@ -1,0 +1,8 @@
+18 panels, real sizes. errors as rms over rms E: tangent, adjoint | share of draws of the world where D1 is separated to the planted side, separated to the wrong side, D2 separated, D3 separated
+  0.8 0.1 independent    | 1.00 0.00 1.00 0.00
+  0.8 0.4 independent    | 0.80 0.00 1.00 0.00
+  0.6 0.3 independent    | 0.60 0.00 0.97 0.00
+  0.4 0.1 independent    | 0.80 0.00 0.92 0.00
+  0.5 0.5 independent    | 0.05 0.02 1.00 0.00
+  0.6 0.6 opposite signs | 0.13 0.02 0.00 0.98
+  0.8 0.4 opposite signs | 0.90 0.00 0.87 0.03

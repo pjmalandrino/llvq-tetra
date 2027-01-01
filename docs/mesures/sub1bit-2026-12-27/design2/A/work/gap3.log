@@ -1,0 +1,23 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1115.85it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3623.07it/s]
+[     8] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 3.02 GB
+[    79] block 3: k 1488, cap 9337760
+[   181] orac step 100: train 0.1127, held-out 0.1129 (start 0.1164), 8 s
+[   190] orac step 200: train 0.1059, held-out 0.1116 (start 0.1164), 17 s
+[   199] orac step 300: train 0.1010, held-out 0.1109 (start 0.1164), 26 s
+[   208] orac step 400: train 0.0957, held-out 0.1105 (start 0.1164), 35 s
+[   216] orac step 500: train 0.0970, held-out 0.1104 (start 0.1164), 43 s
+[   227] orac step 600: train 0.0953, held-out 0.1103 (start 0.1164), 53 s
+[   234] orac step 700: train 0.0936, held-out 0.1102 (start 0.1164), 60 s
+[   240] orac step 800: train 0.0924, held-out 0.1102 (start 0.1164), 66 s
+[   304] mix: 1824 kept, 9322496 bits of 9337760 (estimate 9322528)
+[   346] wfdall: 1104 kept, 1104 refined, 9160768 bits of 9337760
+[   810] block 3 mlp  neurons float  KL 0.0332 +- 0.0036  E 0.1701  0.9825 b/w  rank 0 kept 1488  2.6 + 58.0 s
+[   810] block 3 mlp  neurons coded  KL 0.0463 +- 0.0049  E 0.2413  0.9825 b/w  rank 0 kept 1488  43.2 + 58.0 s
+[   810] block 3 mlp  obs     float  KL 0.0311 +- 0.0030  E 0.1632  0.9825 b/w  rank 0 kept 1488  2.8 + 58.0 s
+[   810] block 3 mlp  obs     coded  KL 0.0435 +- 0.0038  E 0.2368  0.9825 b/w  rank 0 kept 1488  43.5 + 58.0 s
+[   810] block 3 mlp  orac    float  KL 0.0312 +- 0.0038  E 0.1452  0.9825 b/w  rank 0 kept 1488  0.0 + 58.0 s
+[   810] block 3 mlp  orac    coded  KL 0.0471 +- 0.0049  E 0.2226  0.9825 b/w  rank 0 kept 1488  40.5 + 58.0 s
+[   810] block 3 mlp  mix     coded  KL 0.0451 +- 0.0049  E 0.2301  0.9878 b/w  rank 0 kept 1824  23.6 + 58.0 s
+[   810] block 3 mlp  wfdall  coded  KL 0.0548 +- 0.0051  E 0.2709  0.9707 b/w  rank 1104 kept 1104  42.4 + 58.0 s
+[   810] block 3 done in 739 s; peak RSS 8.12 GB

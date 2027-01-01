@@ -1,0 +1,3 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 692.36it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   23] q E0 -> SEQ Fisher energies before 3.071 after 2.159 inner 2.044 moved 1.142 | moved over (before - after) 1.25 (1 for a projection) | after = beta before + new: beta 0.666, new part energy 0.799, cosine 0.794

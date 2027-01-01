@@ -1,0 +1,18 @@
+Sun Dec 27 07:11:13 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1003.54it/s]
+unsloth/Llama-3.2-1B: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 16 blocks, largest relative difference 7.0e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3747.70it/s]
+unsloth/Llama-3.2-1B: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 16 blocks, largest relative difference 7.0e-07
+[   64] l_g3i0 set; weights sha256 c3e6cee477cf5d47 ceiling 11.646
+[  231] S' 0.4574 largest 0.1913 3
+[  370] fit3
+[  539] fit4
+[  550] K0 [0.562]
+[  583] added [0.9721, 0.97]
+[  615] v1 [0.6468, 0.6439]
+[  647] F [0.7166, 0.7248]
+[  679] v3 [0.733, 0.7314]
+[  723] v4 [0.9899, 0.792]
+[  746] train assembly 0.6791
+[  917] JOINT l_g3i0 0.7518 J/2 5.823 SCORED {'Sp': '-39.2 %', 'K0': '-25.2 %', 'added': '+29.2 %', 'v1': '-14.2 %', 'F': '-4.1 %', 'v3': '-2.6 %', 'v4': '+18.5 %'} train -9.7 % peak MPS GB 40.1
+rc=0 Sun Dec 27 07:26:36 CET 2026

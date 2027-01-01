@@ -1,0 +1,17 @@
+mutant applied at 1 site: lines["first"]["first position"] -= recipe.F16 * (channels - r["c"]) -> pass
+FAIL uniform total | observed 427415808 | wanted 427198208
+FAIL uniform exit code | observed 1 | wanted 0
+FAIL nu_edge total | observed 425872128 | wanted 425648768
+FAIL nu_draw1 total | observed 426345984 | wanted 426149504
+FAIL nu_draw2 total | observed 424895808 | wanted 424693568
+FAIL uniform table: ten account lines equal to HAND's log | observed False | wanted True
+RED
+mutant applied at 1 site: *shapes[t], r["n"], math.ceil( -> *shapes[t], table[0]["n"], math.ceil(
+FAIL nu_edge total | observed 493720448 | wanted 425648768
+FAIL nu_edge exit code | observed 1 | wanted 0
+FAIL nu_draw1 total | observed 377185664 | wanted 426149504
+FAIL nu_draw2 total | observed 377819648 | wanted 424693568
+RED
+mutant applied at 1 site:     if got > CAP: ->     if got > 2 * CAP:
+FAIL over (427945088 bits) refused | observed (False, False) | wanted (True, True)
+RED

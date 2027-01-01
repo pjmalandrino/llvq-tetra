@@ -1,0 +1,98 @@
+
+### REAL
+panel           groups     KL      GN   fixed    se  direct    se  |D/F| win rms D/F pos rms D pos rms F ratio
+q08s  [14, 17, 45, 54]   2.17    0.07    0.27  1.06   11.48  1.90  42.88        3.32      78.0      44.4  1.76
+q04h  [31, 37, 41, 43]   1.15    1.30    1.24  0.64   -5.71  1.03   4.60        2.51      59.9      39.3  1.52
+q07s   [1, 29, 33, 45]   2.15   -6.71    2.68  1.05   -3.16  1.76   1.18        1.54      87.1      67.2  1.30
+q09h   [2, 23, 24, 45]   1.07    0.43    0.14  0.83   -5.64  1.60  41.18        2.60      61.8      65.6  0.94
+q12s  [34, 35, 43, 48]   2.17   -0.87   -0.18  0.34    6.53  1.36  36.12        6.33      54.0      21.2  2.54
+q15h   [2, 21, 23, 48]   1.19   -1.22    1.49  0.74   -5.59  1.94   3.77        2.89      68.3      62.7  1.09
+q15s   [2, 21, 23, 48]   2.13   -0.88    0.86  0.95   -5.11  1.38   5.94        1.96      72.4      72.4  1.00
+q11s  [19, 28, 44, 49]   2.17   -0.32   -1.12  0.54   -2.89  0.87   2.58        1.88      53.2      32.6  1.63
+q14s  [21, 32, 41, 44]   2.18    2.40    1.27  0.45   -5.62  1.61   4.41        3.89      58.0      25.7  2.26
+q13s    [5, 7, 18, 54]   2.14    0.30    1.30  0.95    5.47  2.06   4.21        2.47      95.7      87.9  1.09
+q07h   [1, 29, 33, 45]   1.11   -8.82    3.28  1.35   -4.14  2.14   1.26        1.50     108.5     125.7  0.86
+q03s  [19, 21, 23, 45]   2.06    0.06   -0.23  0.85    2.82  1.94  12.27        2.43      92.4      45.8  2.02
+rms panels: fixed 1.51 direct 5.78; pos rms ratio pooled 1.19; panels with fixed beyond 2 se: 5, direct: 9
+noise-corrected rms fixed 1.24; without q07 fixed 0.96 direct 6.12
+sample-free pairs: r(direct, GN) 0.14, r(fixed, GN) -0.69, r(fixed, direct) -0.34
+target log |D/F|: spearman, [min, max] leaving one quadruplet out, permutation p (two-sided)
+   earliest group                                             +0.44 [+0.03, +0.65] p 0.15
+   earliest pair's downstream group                           -0.20 [-0.38, +0.04] p 0.52
+   deepest group                                              +0.13 [-0.15, +0.27] p 0.68
+   gap of ordered pairs (mean)                                -0.34 [-0.42, -0.16] p 0.30
+   restored context count                                     -0.22 [-0.35, +0.01] p 0.49
+   KL at node                                                 +0.08 [-0.14, +0.32] p 0.80
+   |GN|                                                       -0.60 [-0.74, -0.32] p 0.04
+   number of MLPs                                             -0.59 [-0.79, -0.46] p 0.05
+   GN share |GN|/(|GN|+|NL|) (uses NL, not a predictor)       -0.71 [-0.82, -0.49] p 0.01
+target |F|: spearman, [min, max] leaving one quadruplet out, permutation p (two-sided)
+   earliest group                                             -0.46 [-0.71, -0.08] p 0.14
+   earliest pair's downstream group                           +0.07 [-0.19, +0.29] p 0.84
+   deepest group                                              -0.13 [-0.28, +0.18] p 0.70
+   gap of ordered pairs (mean)                                +0.42 [+0.25, +0.51] p 0.18
+   restored context count                                     +0.26 [+0.08, +0.45] p 0.43
+   KL at node                                                 -0.08 [-0.40, +0.09] p 0.82
+   |GN|                                                       +0.66 [+0.42, +0.81] p 0.02
+   number of MLPs                                             +0.52 [+0.38, +0.81] p 0.08
+   GN share |GN|/(|GN|+|NL|) (uses NL, not a predictor)       +0.71 [+0.50, +0.85] p 0.01
+target log pos-rms ratio: spearman, [min, max] leaving one quadruplet out, permutation p (two-sided)
+   earliest group                                             +0.80 [+0.74, +0.83] p 0.00
+   earliest pair's downstream group                           +0.27 [+0.09, +0.44] p 0.40
+   deepest group                                              -0.06 [-0.19, +0.13] p 0.84
+   gap of ordered pairs (mean)                                -0.75 [-0.81, -0.72] p 0.01
+   restored context count                                     -0.52 [-0.61, -0.40] p 0.09
+   KL at node                                                 +0.73 [+0.66, +0.85] p 0.01
+   |GN|                                                       -0.29 [-0.48, -0.02] p 0.37
+   number of MLPs                                             -0.08 [-0.28, +0.13] p 0.81
+   GN share |GN|/(|GN|+|NL|) (uses NL, not a predictor)       -0.22 [-0.39, +0.04] p 0.49
+split-half spearman of log |D/F| itself (ceiling): 0.34 ; of |F|: 0.12 ; of pos-rms ratio: 0.83
+
+### MAP
+panel           groups     KL      GN   fixed    se  direct    se  |D/F| win rms D/F pos rms D pos rms F ratio
+q08s  [14, 17, 45, 54]   2.29    0.25   -0.10  0.55    4.48  1.46  46.17        3.37      45.6      27.9  1.63
+q04h  [31, 37, 41, 43]   1.29    2.65   -0.15  0.69   -2.29  0.77  15.21        1.40      47.5      49.8  0.95
+q07s   [1, 29, 33, 45]   2.27   -5.91    2.45  0.69   -2.25  0.84   0.92        1.09      46.2      40.6  1.14
+q09h   [2, 23, 24, 45]   1.21    0.28   -1.24  0.63   -7.07  1.23   5.72        3.13      52.6      68.4  0.77
+q12s  [34, 35, 43, 48]   2.28   -0.25    0.53  0.39    3.85  0.99   7.26        3.42      44.8      27.6  1.62
+q15h   [2, 21, 23, 48]   1.34   -1.05    1.13  0.86   -3.25  1.46   2.89        1.86      47.7      61.6  0.77
+q15s   [2, 21, 23, 48]   2.26   -1.03    0.37  0.50   -0.28  0.63   0.74        1.26      32.9      33.8  0.97
+q11s  [19, 28, 44, 49]   2.26   -0.55   -0.54  0.39   -0.26  0.58   0.48        1.41      34.7      24.0  1.45
+q14s  [21, 32, 41, 44]   2.31    1.57   -0.19  0.51   -3.96  0.84  20.86        2.58      39.3      24.2  1.63
+q13s    [5, 7, 18, 54]   2.24    1.69    1.17  0.77   -0.38  1.11   0.32        1.34      50.7      47.7  1.06
+q07h   [1, 29, 33, 45]   1.18   -6.62    3.29  1.39   -0.74  1.30   0.23        0.80      83.9     195.9  0.43
+q03s  [19, 21, 23, 45]   2.23    0.19   -0.17  0.62    1.50  1.13   8.71        1.91      56.5      37.7  1.50
+rms panels: fixed 1.35 direct 3.22; pos rms ratio pooled 0.72; panels with fixed beyond 2 se: 2, direct: 7
+noise-corrected rms fixed 1.14; without q07 fixed 0.71 direct 3.45
+sample-free pairs: r(direct, GN) -0.00, r(fixed, GN) -0.80, r(fixed, direct) 0.11
+target log |D/F|: spearman, [min, max] leaving one quadruplet out, permutation p (two-sided)
+   earliest group                                             +0.57 [+0.47, +0.66] p 0.05
+   earliest pair's downstream group                           +0.13 [-0.02, +0.46] p 0.70
+   deepest group                                              -0.33 [-0.64, -0.19] p 0.29
+   gap of ordered pairs (mean)                                -0.69 [-0.79, -0.63] p 0.01
+   restored context count                                     -0.28 [-0.36, -0.06] p 0.37
+   KL at node                                                 +0.43 [+0.26, +0.55] p 0.16
+   |GN|                                                       -0.45 [-0.64, -0.20] p 0.15
+   number of MLPs                                             -0.30 [-0.52, -0.09] p 0.34
+   GN share |GN|/(|GN|+|NL|) (uses NL, not a predictor)       -0.62 [-0.70, -0.50] p 0.04
+target |F|: spearman, [min, max] leaving one quadruplet out, permutation p (two-sided)
+   earliest group                                             -0.75 [-0.84, -0.58] p 0.01
+   earliest pair's downstream group                           +0.04 [-0.25, +0.25] p 0.90
+   deepest group                                              -0.04 [-0.26, +0.21] p 0.91
+   gap of ordered pairs (mean)                                +0.57 [+0.48, +0.70] p 0.06
+   restored context count                                     +0.35 [+0.15, +0.44] p 0.26
+   KL at node                                                 -0.43 [-0.60, -0.28] p 0.17
+   |GN|                                                       +0.49 [+0.12, +0.68] p 0.11
+   number of MLPs                                             +0.19 [-0.20, +0.42] p 0.55
+   GN share |GN|/(|GN|+|NL|) (uses NL, not a predictor)       +0.36 [-0.02, +0.58] p 0.26
+target log pos-rms ratio: spearman, [min, max] leaving one quadruplet out, permutation p (two-sided)
+   earliest group                                             +0.59 [+0.49, +0.76] p 0.05
+   earliest pair's downstream group                           -0.06 [-0.20, +0.23] p 0.87
+   deepest group                                              +0.21 [+0.03, +0.42] p 0.51
+   gap of ordered pairs (mean)                                -0.46 [-0.69, -0.36] p 0.13
+   restored context count                                     -0.77 [-0.83, -0.70] p 0.01
+   KL at node                                                 +0.88 [+0.85, +0.94] p 0.00
+   |GN|                                                       -0.50 [-0.64, -0.37] p 0.10
+   number of MLPs                                             -0.18 [-0.38, +0.06] p 0.57
+   GN share |GN|/(|GN|+|NL|) (uses NL, not a predictor)       -0.34 [-0.66, -0.24] p 0.28
+real against map, log |D/F| spearman 0.65 ; pos-rms ratio 0.87

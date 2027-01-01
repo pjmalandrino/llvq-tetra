@@ -1,0 +1,6 @@
+init | with groups 0 or 1: n 489 total neg 0.99 coh 0.27, up neg 1.00 | without: n 471 total neg 0.79 coh 0.10, up neg 1.00
+   by distance {1: 'n 219 total neg 0.81 coh 0.32, up neg 1.00', 2: 'n 189 total neg 0.85 coh 0.23, up neg 1.00', 3: 'n 186 total neg 0.85 coh 0.25, up neg 1.00', 4: 'n 123 total neg 0.95 coh 0.21, up neg 1.00', 5: 'n 99 total neg 0.98 coh 0.21, up neg 1.00', 6: 'n 84 total neg 1.00 coh 0.21, up neg 1.00', 7: 'n 60 total neg 1.00 coh 0.19, up neg 1.00'}
+   downstream attention n 408 total neg 0.86 coh 0.22, up neg 1.00 | MLP n 552 total neg 0.91 coh 0.25, up neg 1.00
+trained | with groups 0 or 1: n 489 total neg 0.81 coh 0.30, up neg 0.92 | without: n 471 total neg 0.68 coh 0.17, up neg 0.98
+   by distance {1: 'n 219 total neg 0.66 coh 0.34, up neg 0.92', 2: 'n 189 total neg 0.75 coh 0.24, up neg 0.93', 3: 'n 186 total neg 0.70 coh 0.27, up neg 0.95', 4: 'n 123 total neg 0.82 coh 0.30, up neg 0.97', 5: 'n 99 total neg 0.77 coh 0.26, up neg 0.96', 6: 'n 84 total neg 0.73 coh 0.32, up neg 0.99', 7: 'n 60 total neg 1.00 coh 0.26, up neg 1.00'}
+   downstream attention n 408 total neg 0.56 coh 0.05, up neg 0.88 | MLP n 552 total neg 0.88 coh 0.29, up neg 1.00

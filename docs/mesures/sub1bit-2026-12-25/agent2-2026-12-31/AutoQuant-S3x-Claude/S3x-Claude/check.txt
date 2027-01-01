@@ -1,0 +1,32 @@
+seconds solver only 0.9224
+independent DP ok S1 1.0008916754064454
+independent DP ok S3 1.919893488238737
+independent DP ok REP 2.539900480219772
+HAND 427198208 unused bytes 0 bits/matrix weight 0.97001895
+S1 427131008 unused bytes 8400 bits/matrix weight 0.96986636
+S2 427140608 unused bytes 7200 bits/matrix weight 0.96988816
+S3 427124672 unused bytes 9192 bits/matrix weight 0.96985198
+X 427144448 unused bytes 6720 bits/matrix weight 0.96989688
+S2vo 427194368 unused bytes 480 bits/matrix weight 0.97001023
+PAIRvo 427192448 unused bytes 720 bits/matrix weight 0.97000587
+SOLOvo 427188608 unused bytes 1200 bits/matrix weight 0.96999715
+ORIGvo 427194368 unused bytes 480 bits/matrix weight 0.97001023
+FROZENvo 427194368 unused bytes 480 bits/matrix weight 0.97001023
+S3_REP 427145216 unused bytes 6624 bits/matrix weight 0.96989862
+S3_ROBUST 427143296 unused bytes 6864 bits/matrix weight 0.96989426
+S3_geom 427140416 unused bytes 7224 bits/matrix weight 0.96988772
+S3_swap 427124672 unused bytes 9192 bits/matrix weight 0.96985198
+FROZEN v ORIG, changed 6
+S3 to ROBUST [ 3 10  7]
+S2 to ROBUST [ 1 16 11]
+HAND to ROBUST [28 21 19]
+S3_REP to ROBUST [0 9 9]
+target MLP levels, price neutral permutations
+1128 1848 298560
+1128 1800 0
+1080 1848 0
+fewest MLP moves exactly neutral starting at HAND (9, 6, 1, 2)
+tight cap S3 427124672 spent 426995456 moves from ROBUST 6 fractions with original denominators {'S1': 0.9554534900870271, 'S3': 0.9499841988337462, 'REP': 0.9472928719208249}
+tight cap S2 427140608 spent 426995456 moves from ROBUST 6 fractions with original denominators {'S1': 0.9554534900870271, 'S3': 0.9499841988337462, 'REP': 0.9472928719208249}
+Zero-gain scenarios explicitly rejected 2
+PASS 150 single scenario, 20 robust vs exhaustive, all prices equal -> HAND

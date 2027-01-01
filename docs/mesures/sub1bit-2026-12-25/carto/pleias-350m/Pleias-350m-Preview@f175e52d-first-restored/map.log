@@ -1,0 +1,41 @@
+[     7] PleIAs/Pleias-350m-Preview loaded, 26 blocks, hidden 1024, MLP 2560, heads 16/8 of 64; 32 windows for the moments, 16 train windows for the KL; peak RSS 2.05 GB
+[    40] block 0 mlp: moments in 2.2 s; product r384 + 0 of 2560, mixed r96 + 984 of 2560, neurons r0 + 1224 of 2560; cap 7703136 bits; the top half of the neurons has 0.747 of the energy
+[   180] block 0 mlp  product coded  KL 0.2975 +- 0.0203  E 0.0807  0.9795 b/w  rank 384 kept 0  10.2 + 30.0 s
+[   180] block 0 mlp  mixed   coded  KL 0.1270 +- 0.0074  E 0.0486  0.9645 b/w  rank 96 kept 984  19.7 + 30.0 s
+[   180] block 0 mlp  neurons coded  KL 0.1032 +- 0.0052  E 0.0441  0.9702 b/w  rank 0 kept 1224  19.9 + 30.0 s
+[   199] block 0 attn: moments in 19.8 s; heads [0, 1, 4, 5, 6, 7, 10] on key-value heads [0, 2, 3, 5], 0.947 of the energy; cap 3004416 bits
+[   305] block 0 attn product coded  KL 0.0004 +- 0.0000  E 0.0008  0.9551 b/w  rank 264/168/168/264 kept 0  4.9 + 46.5 s
+[   305] block 0 attn heads   coded  KL 0.0052 +- 0.0004  E 0.0044  0.9369 b/w  rank 0 kept 7  7.8 + 46.5 s
+[   305] block 0 done in 271 s; peak RSS 6.90 GB
+[   312] block 1 mlp: moments in 2.2 s; product r384 + 0 of 2560, mixed r96 + 984 of 2560, neurons r0 + 1224 of 2560; cap 7703136 bits; the top half of the neurons has 0.686 of the energy
+[   463] block 1 mlp  product coded  KL 0.0298 +- 0.0013  E 0.2247  0.9795 b/w  rank 384 kept 0  10.3 + 33.7 s
+[   463] block 1 mlp  mixed   coded  KL 0.0225 +- 0.0011  E 0.1718  0.9645 b/w  rank 96 kept 984  21.4 + 33.7 s
+[   463] block 1 mlp  neurons coded  KL 0.0198 +- 0.0010  E 0.1619  0.9702 b/w  rank 0 kept 1224  17.7 + 33.7 s
+[   489] block 1 attn: moments in 26.2 s; heads [2, 3, 4, 5, 8, 9, 10] on key-value heads [1, 2, 4, 5], 0.658 of the energy; cap 3004416 bits
+[   623] block 1 attn product coded  KL 0.0048 +- 0.0003  E 0.0487  0.9551 b/w  rank 264/168/168/264 kept 0  8.0 + 55.5 s
+[   623] block 1 attn heads   coded  KL 0.0086 +- 0.0006  E 0.0630  0.9369 b/w  rank 0 kept 7  14.8 + 55.5 s
+[   623] block 1 done in 317 s; peak RSS 7.22 GB
+[   628] block 2 mlp: moments in 2.1 s; product r384 + 0 of 2560, mixed r96 + 984 of 2560, neurons r0 + 1224 of 2560; cap 7703136 bits; the top half of the neurons has 0.667 of the energy
+[   749] block 2 mlp  product coded  KL 0.0354 +- 0.0021  E 0.2701  0.9795 b/w  rank 384 kept 0  9.0 + 20.8 s
+[   749] block 2 mlp  mixed   coded  KL 0.0250 +- 0.0012  E 0.2048  0.9645 b/w  rank 96 kept 984  23.4 + 20.8 s
+[   749] block 2 mlp  neurons coded  KL 0.0229 +- 0.0010  E 0.1919  0.9702 b/w  rank 0 kept 1224  26.1 + 20.8 s
+[   758] block 2 attn: moments in 9.4 s; heads [2, 3, 10, 11, 12, 14, 15] on key-value heads [1, 5, 6, 7], 0.541 of the energy; cap 3004416 bits
+[   806] block 2 attn product coded  KL 0.0058 +- 0.0004  E 0.1396  0.9551 b/w  rank 264/168/168/264 kept 0  3.1 + 19.5 s
+[   806] block 2 attn heads   coded  KL 0.0100 +- 0.0009  E 0.2105  0.9369 b/w  rank 0 kept 7  5.7 + 19.5 s
+[   806] block 2 done in 184 s; peak RSS 8.07 GB
+[   809] block 3 mlp: moments in 1.2 s; product r384 + 0 of 2560, mixed r96 + 984 of 2560, neurons r0 + 1224 of 2560; cap 7703136 bits; the top half of the neurons has 0.628 of the energy
+[   900] block 3 mlp  product coded  KL 0.0490 +- 0.0035  E 0.4426  0.9795 b/w  rank 384 kept 0  5.6 + 19.4 s
+[   900] block 3 mlp  mixed   coded  KL 0.0394 +- 0.0028  E 0.3629  0.9645 b/w  rank 96 kept 984  13.1 + 19.4 s
+[   900] block 3 mlp  neurons coded  KL 0.0365 +- 0.0029  E 0.3424  0.9702 b/w  rank 0 kept 1224  13.7 + 19.4 s
+[   910] block 3 attn: moments in 9.6 s; heads [0, 2, 3, 4, 5, 10, 11] on key-value heads [0, 1, 2, 5], 0.704 of the energy; cap 3004416 bits
+[   958] block 3 attn product coded  KL 0.0086 +- 0.0005  E 0.1586  0.9551 b/w  rank 264/168/168/264 kept 0  3.1 + 19.9 s
+[   958] block 3 attn heads   coded  KL 0.0087 +- 0.0004  E 0.1710  0.9369 b/w  rank 0 kept 7  5.7 + 19.9 s
+[   958] block 3 done in 152 s; peak RSS 8.07 GB
+[   961] block 4 mlp: moments in 1.3 s; product r384 + 0 of 2560, mixed r96 + 984 of 2560, neurons r0 + 1224 of 2560; cap 7703136 bits; the top half of the neurons has 0.684 of the energy
+[  1046] block 4 mlp  product coded  KL 0.0432 +- 0.0024  E 0.2935  0.9795 b/w  rank 384 kept 0  5.5 + 17.5 s
+[  1046] block 4 mlp  mixed   coded  KL 0.0307 +- 0.0017  E 0.2199  0.9645 b/w  rank 96 kept 984  13.2 + 17.5 s
+[  1046] block 4 mlp  neurons coded  KL 0.0278 +- 0.0015  E 0.2056  0.9702 b/w  rank 0 kept 1224  13.8 + 17.5 s
+[  1056] block 4 attn: moments in 9.3 s; heads [0, 1, 4, 5, 11, 12, 13] on key-value heads [0, 2, 5, 6], 0.685 of the energy; cap 3004416 bits
+[  1101] block 4 attn product coded  KL 0.0121 +- 0.0008  E 0.1497  0.9551 b/w  rank 264/168/168/264 kept 0  3.1 + 18.0 s
+[  1101] block 4 attn heads   coded  KL 0.0134 +- 0.0011  E 0.1418  0.9369 b/w  rank 0 kept 7  5.7 + 18.0 s
+[  1101] block 4 done in 142 s; peak RSS 8.08 GB
